@@ -1,0 +1,711 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Nonconvergent Bounded Orbits in the Third-Order Rational Difference Equations 94 and 176},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{quoted}[theorem]{Quoted Theorem}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Oct}{\mathcal{O}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\lam}{\lambda}
+\newcommand{\lamb}{\bar{\lambda}}
+\newcommand{\sq}{i\sqrt{5}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+\newcommand{\ub}{\_\allowbreak}
+\DeclareMathOperator{\re}{Re}
+
+\numberwithin{equation}{section}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Nonconvergent Bounded Orbits in the\\[4pt]
+Third-Order Rational Difference Equations \#94 and \#176\par}
+\vspace{10pt}
+{\large Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{6pt}
+{\normalsize December 2026\par}
+\end{center}
+
+\vspace{2pt}
+\begin{abstract}
+\noindent
+Every positive solution of the third-order rational difference equation
+$x_{n+1} = (\alpha + \beta x_n + x_{n-2})/(C x_{n-1} + x_{n-2})$ ($\alpha \ge 0$, $\beta > 0$, $C > 0$; Knopf and Huang, 2007) enters a compact interval in $(0, \infty)$ depending only on $(\alpha, \beta, C)$, and its unique positive equilibrium $\bar{x}$ loses local asymptotic stability across the locus $Q = C\bar{x}^2 + (2 - \beta)\bar{x} + \beta - 1 = 0$ through a complex-conjugate multiplier pair on the unit circle. In their 2008 monograph, Camouzis and Ladas posed Conjectures~5.94.2 ($\alpha = 0$, equation \#94) and~5.176.2 ($\alpha > 0$, equation \#176), asking whether these equations admit positive solutions converging neither to $\bar{x}$ nor to any periodic solution. We establish exact supercritical Neimark--Sacker bifurcation certificates over the single imaginary quadratic field $\Q(\sq)$ at two explicit rational boundary points: $(\alpha, \beta, C) = (0, 5, \frac{1}{2})$ for \#94 and $(\alpha, \beta, C) = (\frac{4}{3}, \frac{11}{3}, \frac{1}{4})$ for \#176 ($\alpha = \frac{4}{3} > 0$). Both points share the equilibrium $\bar{x} = 4$ and the unit-circle quadratic factor $3z^2 - 4z + 3 = 0$ ($\lam, \lamb = \frac{2 \pm \sq}{3}$, $\arccos(\frac{2}{3})/(2\pi) \notin \Q$), with stable real multipliers $-\frac{1}{2}$ and $-\frac{3}{5}$, strict transversality derivatives $m'(\frac{1}{2}) = -\frac{40}{207}$ and $m'(\frac{1}{4}) = -\frac{5}{18}$, and strictly negative Kuznetsov first Lyapunov coefficients $d = -\frac{8291}{1{,}833{,}192} < 0$ and $d = -\frac{9587}{2{,}146{,}176} < 0$. Granting the classical supercritical invariant-curve and continuous-rotation-number existence principle of Marsden--McCracken (1976) and Herman (1979), we further prove and formalize completely in Lean~4 that in every left neighborhood $(C^\ast - \eps, C^\ast)$ ($\eps > 0$, $C^\ast = \frac{1}{2}$ or $\frac{1}{4}$) there is an uncountable set of parameters $C$ admitting positive bounded orbits that converge neither to an equilibrium nor to any periodic sequence.
+\end{abstract}
+
+\smallskip
+\noindent\textbf{Methodology, Classical Interface, and Formal Verification Disclosure.}
+This exposition and its accompanying Lean~4 formalization were developed with AI assistance and verified mechanically against the Lean~4 kernel (\lean{leanprover/lean4:v4.36.0}, pinned Mathlib4 commit \lean{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}) with zero \lean{sorry} placeholders, zero custom axioms, and zero \lean{native\_decide} calls; every headline theorem in \lean{lean/Statement.lean} uses exclusively definitions from Mathlib4 and the Lean core libraries (verified mechanically in \lean{lean/Audit.lean}). All algebraic, spectral, non-resonance, transversality, Taylor-remainder, Lyapunov-coefficient, and uniform eventual boundedness theorems (\lean{neimark\_sacker\_hypotheses\_case\_94} and \lean{neimark\_sacker\_hypotheses\_case\_176}), together with Herman's circle-lift aperiodicity lemma and the entire topological, Intermediate-Value, and uncountability deduction from compact invariant sets to nonconvergent bounded scalar orbits (\lean{conjecture\_5\_94\_2\_conditional} and \lean{conjecture\_5\_176\_2\_conditional}), are proved unconditionally in Lean~4. Because smooth center-manifold reduction and planar Neimark--Sacker invariant-curve existence are not yet in Mathlib4, the classical existence of the compact forward-invariant curves $\Gamma_C \subset (0, \infty)^3$ with continuous rotation number $\rho(C) \to \arccos(\frac{2}{3})/(2\pi)$ as $C \uparrow C^\ast$ (Marsden and McCracken~\cite[Theorems~2.1, 2.3, and~6.2]{MM} and Herman~\cite[Ch.~II, Propositions~2.3, 2.7, and~5.3]{Her}) enters \lean{conjecture\_5\_94\_2\_conditional} and \lean{conjecture\_5\_176\_2\_conditional} as an explicit, transparent pure-Mathlib4 hypothesis. Results established in this work are described as \emph{proved here} (MathSciNet and zbMATH bibliographic searches have not been performed).
+
+\section{Introduction, Main Results, and Proof Intuition}\label{sec:intro}
+
+\subsection{The Equations and Prior Literature}
+
+Consider the third-order rational difference equation
+\begin{equation}\label{eq:176}
+x_{n+1} = \frac{\alpha + \beta x_n + x_{n-2}}{C x_{n-1} + x_{n-2}}, \qquad n = 0, 1, 2, \dots,
+\end{equation}
+with real parameters $\alpha \ge 0$, $\beta > 0$, $C > 0$ and positive initial conditions $x_{-2}, x_{-1}, x_0 \in (0, \infty)$. In the systematic taxonomy of 225 special third-order rational difference equations compiled by Camouzis and Ladas~\cite{CL}, equation~\eqref{eq:176} is designated \textbf{\#94} when $\alpha = 0$~\cite[\S5.94, pp.~269--270]{CL}:
+\begin{equation}\label{eq:94}
+x_{n+1} = \frac{\beta x_n + x_{n-2}}{C x_{n-1} + x_{n-2}},
+\end{equation}
+and \textbf{\#176} when $\alpha > 0$~\cite[\S5.176, p.~383]{CL}. Writing $X_n = (x_{n-2}, x_{n-1}, x_n)$ on the open positive octant $\Oct := (0, \infty)^3$, equation~\eqref{eq:176} is equivalent to iterating the real-analytic state map
+\begin{equation}\label{eq:map-general}
+F_{\alpha, \beta, C}(u, v, w) := \bigl(v,\, w,\, f_{\alpha, \beta, C}(u, v, w)\bigr), \qquad
+f_{\alpha, \beta, C}(u, v, w) := \frac{\alpha + \beta w + u}{C v + u},
+\end{equation}
+which maps $\Oct$ into $\Oct$ smoothly in $(u, v, w)$ and in the parameters $(\alpha, \beta, C)$.
+
+Two foundational theorems of Knopf and Huang~\cite{KnopfHuang2007} govern the global boundedness and linearized stability of~\eqref{eq:176}:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \emph{Uniform eventual positive boundedness} (Knopf and Huang~\cite[Theorem~1, pp.~1060--1061]{KnopfHuang2007}, confirming Conjecture~1 of Amleh, Camouzis, and Ladas~\cite{ACL}; see also Knopf and Huang~\cite{KH2008} on companion higher-order boundedness results; Camouzis and Ladas reproduce the $\alpha = 0$ case as~\cite[Theorem~2.9.1, p.~73]{CL}, noting that $\alpha > 0$ ``is similar and will be omitted''). For every $\alpha \ge 0$, $\beta > 0$, and $C > 0$, there exist explicit constants $0 < L \le U$ depending only on $(\alpha, \beta, C)$ such that every positive solution of~\eqref{eq:176} satisfies $x_n \le U$ for all $n \ge 5$ and $x_n \ge L$ for all $n \ge 9$.
+\item \emph{Exact local stability boundary} (Knopf and Huang~\cite[Theorem~2, p.~1061]{KnopfHuang2007}). Equation~\eqref{eq:176} admits a unique positive equilibrium $\bar{x}$, solving $(C + 1)\bar{x}^2 - (\beta + 1)\bar{x} - \alpha = 0$. Defining
+\begin{equation}\label{eq:Q-def}
+Q := C \bar{x}^2 + (2 - \beta)\bar{x} + \beta - 1,
+\end{equation}
+Knopf and Huang proved that if $\bar{x} \ne 1$, then $\bar{x}$ is locally asymptotically stable when $Q > 0$ and linearly unstable when $Q < 0$. Along the critical locus $Q = 0$ ($\bar{x} \ne 1$), they showed~\cite[p.~1063]{KnopfHuang2007} that the linearized characteristic cubic factors into a real root $r = (1 - \bar{x})/((C + 1)\bar{x}) \in (-1, 1)$ and a complex-conjugate pair of modulus~$1$.
+\end{enumerate}
+
+In~\cite[Conjecture~5.94.2, p.~270]{CL} and~\cite[Conjecture~5.176.2, p.~383]{CL}, Camouzis and Ladas posed the twin open problems of showing that equations~\eqref{eq:94} and~\eqref{eq:176} possess positive solutions that converge neither to $\bar{x}$ nor to a periodic solution. Related bifurcation studies in the literature treat genuinely distinct third-order rational equations with constant terms in a single-lag denominator: He and Qiu~\cite[eq.~(1.1), p.~1513; Theorems~2.1, 2.2, and~3.1, pp.~1514--1521]{HQ} analyze equation \#91, $x_{n+1} = (b x_n + a x_{n-2})/(1 + x_{n-1})$, while Aloqeili and Shareef~\cite[p.~40]{AS} treat $x_{n+1} = (\beta x_n + x_{n-2})/(A + x_{n-1})$. Neither covers the two-lag homogeneous denominator $C x_{n-1} + x_{n-2}$ of \#94 and \#176.
+
+\subsection{Geometric and Algebraic Intuition}
+
+Why is proving the existence of nonconvergent, non-periodic positive orbits delicate, and how do our proofs make both \#94 ($\alpha = 0$) and \#176 ($\alpha > 0$) completely algebraic over $\Q(\sq)$?
+
+\begin{enumerate}[leftmargin=2em,itemsep=3pt]
+\item \textbf{Instability of $\bar{x}$ does not rule out periodic attractors.} When $Q < 0$, trajectories starting near $\bar{x}$ are repelled from $\bar{x}$, and uniform eventual bounds trap them inside $[L, U]^3 \subset \Oct$. Yet in three dimensions a bounded orbit repelled from an equilibrium can easily lock onto an attracting periodic cycle (for instance, inside resonant Arnold tongues). Proving non-convergence to \emph{every} periodic sequence of \emph{every} period $k \ge 1$ requires isolating a compact invariant curve $\Gamma_C$ on which the induced dynamics has an \emph{irrational} rotation number.
+\item \textbf{Shared quadratic arithmetic at two rational boundary points.} For general parameters on $Q = 0$, the equilibrium $\bar{x} = \frac{\beta + 1 + \sqrt{(\beta + 1)^2 + 4\alpha(C + 1)}}{2(C + 1)}$ and the unit-circle multipliers lie in nested quadratic or cubic extensions, making normal-form verification opaque. We exhibit two explicit rational boundary points---one for \#94 ($\alpha = 0$) and one with strictly positive $\alpha > 0$ for \#176---that share the \emph{exact same integer equilibrium $\bar{x} = 4$} and the \emph{exact same unit-circle quadratic factor $3z^2 - 4z + 3 = 0$}:
+\begin{align*}
+\text{Case \#94:}\quad (\alpha, \beta, C^\ast) &= \bigl(0,\, 5,\, \tfrac{1}{2}\bigr), &
+6\det(zI - J_{94}) &= (2z + 1)(3z^2 - 4z + 3),\\
+\text{Case \#176:}\quad (\alpha, \beta, C^\ast) &= \bigl(\tfrac{4}{3},\, \tfrac{11}{3},\, \tfrac{1}{4}\bigr), &
+15\det(zI - J_{176}) &= (5z + 3)(3z^2 - 4z + 3).
+\end{align*}
+In both cases, the critical complex multipliers are $\lam, \lamb = \frac{2 \pm \sq}{3} = e^{\pm i\theta_0}$ with $\theta_0 = \arccos(\frac{2}{3})$. Because $\cos\theta_0 = \frac{2}{3} \notin \{0, \pm\frac{1}{2}, \pm 1\}$ (or directly because $(2 + \sq)^n \equiv 2 + \sq \pmod{3}$ whereas $3^n \equiv 0 \pmod{3}$), $\lam^n \ne 1$ for all $n \ge 1$ and $\theta_0/(2\pi)$ is irrational.
+\item \textbf{Rank-one denominator structure of the Taylor jet.} Shifting coordinates to $(4 + x, 4 + y, 4 + z)$ reveals that in \emph{both} cases the nonlinear map collapses to
+\[
+f(4 + x, 4 + y, 4 + z) = 4 + \frac{\ell(x, y, z)}{1 + L(x, y)},
+\]
+where $\ell$ is the exact linear derivative at $(4, 4, 4)$ and $L(x, y)$ is a linear form in $(x, y)$ alone ($L = \frac{2x + y}{12}$ for \#94; $L_1 = \frac{4x + y}{20}$ for \#176). Expanding $(1 + L)^{-1} = 1 - L + L^2 - L^3/(1 + L)$ immediately expresses the symmetric bilinear and trilinear Taylor tensors $B$ and $T$, together with an exact quartic remainder, as products of $\ell$ and $L$, allowing every step of Kuznetsov's $\R^3$ Lyapunov coefficient formula~(5.54) to be carried out in $\Q(\sq)$.
+\item \textbf{Zero Denjoy smoothness needed for nonconvergence.} An invariant curve produced by the Neimark--Sacker theorem generally has only finite $C^k$ smoothness (or Lipschitz graph regularity in Lanford's proof), so Denjoy's $C^2$ topological-conjugacy theorem does not apply. Fortunately, no conjugacy to a rigid rotation is needed: as $C \uparrow C^\ast$, the Poincaré--Herman rotation number $\rho(C)$ varies continuously and converges to the irrational limit $\arccos(\frac{2}{3})/(2\pi)$. Whether $\rho$ is locally constant near $C^\ast$ or non-constant (crossing uncountably many irrationals by the Intermediate Value Theorem), every interval $(C^\ast - \eps, C^\ast)$ contains an \emph{uncountable} set of parameters with $\rho(C) \notin \Q$. When $\rho(C) \notin \Q$, $F_C$ has no periodic point on $\Gamma_C$; if an orbit $X_n \in \Gamma_C$ satisfied $x_n - p_n \to 0$ for a period-$k$ sequence $(p_n)$, then $X_{n k} \to P = (p_0, p_1, p_2) \in \Gamma_C$ by compactness of $\Gamma_C$, and continuity of $F_C^k$ on $\Oct$ would force $F_C^k(P) = P$, a contradiction.
+\end{enumerate}
+
+\subsection{Summary of Main Theorems}
+
+\begin{theorem}[Exact $\Q(\sq)$ Bifurcation Certificate for Equation \#94]\label{thm:main-94}
+Consider the state map $F_C(u, v, w) = \bigl(v, w, \frac{5w + u}{C v + u}\bigr)$ on $\Oct = (0, \infty)^3$ for equation~\eqref{eq:94} at $\beta = 5$ \textup{(\lean{neimark\ub sacker\ub hypotheses\ub case\ub 94})}.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em,itemsep=2pt]
+\item At $C^\ast = \frac{1}{2}$, $(4, 4, 4)$ is the unique fixed point of $F_{1/2}$ in $\Oct$. For general $C > 0$, the unique positive equilibrium is $\bar{x}(C) = \frac{6}{C + 1}$, where the stability quantity $Q(C) = \frac{2(2C - 1)(C + 7)}{(C + 1)^2}$ satisfies $Q(C) < 0 \iff C < \frac{1}{2}$ and $Q(C) = 0 \iff C = \frac{1}{2}$.
+\item At $(4, 4, 4)$ and $C = \frac{1}{2}$, $f_{1/2}$ is Fr\'echet differentiable with gradient $(-\frac{1}{2}, -\frac{1}{3}, \frac{5}{6})$, and the Jacobian $J_{94}$ of $F_{1/2}$ satisfies
+\[
+6\det(zI - J_{94}) = 6z^3 - 5z^2 + 2z + 3 = (2z + 1)(3z^2 - 4z + 3),
+\]
+with roots $-\frac{1}{2} \in (-1, 1)$ and $\lam, \lamb = \frac{2 \pm \sq}{3} = e^{\pm i\arccos(2/3)}$ satisfying $|\lam| = |\lamb| = 1$, $\lam^n \ne 1$ for all $n \ge 1$ (in particular $n = 1, 2, 3, 4$), and $\arccos(\frac{2}{3})/(2\pi) \notin \Q$.
+\item Along $C$ near $\frac{1}{2}$, the characteristic polynomial at $\bar{x}(C) = \frac{6}{C + 1}$ (multiplied by $6(C + 1)$) is $6(C + 1)z^3 - 5(C + 1)z^2 + 6Cz + (5 - C)$, whose non-real roots have squared modulus $m(C)$ satisfying $m(\frac{1}{2}) = 1$ and $m'(\frac{1}{2}) = -\frac{40}{207} < 0$ (modulus derivative $|\lam|'(\frac{1}{2}) = -\frac{20}{207}$).
+\item With normalized eigenvectors $J_{94} q = \lam q$, $J_{94}^T p_{94} = \lamb p_{94}$, $\langle p_{94}, q\rangle = 1$, non-singular resolvents $\det(I - J_{94}) = 1 \ne 0$ and $\det(\lam^2 I - J_{94}) = \frac{1169 - 140\sq}{729} \ne 0$, and the exact second- and third-order Taylor forms $B_{94}, T_{94}$ of $f_{1/2}$ at $(4, 4, 4)$, Kuznetsov's first Lyapunov coefficient~(5.54) equals
+\[
+d_{94} = -\frac{8291}{1{,}833{,}192} \approx -0.00452271 < 0,
+\]
+and for every $C > 0$, all positive solutions enter a uniform compact interval $[L, U] \subset (0, \infty)$ for $n \ge 9$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Exact $\Q(\sq)$ Bifurcation Certificate for Equation \#176 at $\alpha = \frac{4}{3} > 0$]\label{thm:main-176}
+Consider the state map $F_C(u, v, w) = \bigl(v, w, \frac{4/3 + (11/3)w + u}{C v + u}\bigr)$ on $\Oct = (0, \infty)^3$ for equation~\eqref{eq:176} at the strictly positive parameter pair $(\alpha, \beta) = (\frac{4}{3}, \frac{11}{3})$ \textup{(\lean{neimark\ub sacker\ub hypotheses\ub case\ub 176})}.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em,itemsep=2pt]
+\item For every $C > 0$, the unique positive equilibrium is $\bar{x}(C) = \frac{7 + \sqrt{61 + 12C}}{3(C + 1)}$, with $\bar{x}(\frac{1}{4}) = 4$ and $(4, 4, 4)$ the unique fixed point of $F_{1/4}$ in $\Oct$. The stability quantity factors identically as $Q(C) = (4 - \bar{x}(C))(\bar{x}(C) + 1)$, satisfying $Q(C) < 0 \iff C < \frac{1}{4}$ and $Q(C) = 0 \iff C = \frac{1}{4}$.
+\item At $(4, 4, 4)$ and $C^\ast = \frac{1}{4}$, $f_{1/4}$ is Fr\'echet differentiable with gradient $(-\frac{3}{5}, -\frac{1}{5}, \frac{11}{15})$, and the Jacobian $J_{176}$ of $F_{1/4}$ satisfies
+\[
+15\det(zI - J_{176}) = 15z^3 - 11z^2 + 3z + 9 = (5z + 3)(3z^2 - 4z + 3),
+\]
+with stable real root $-\frac{3}{5} \in (-1, 1)$ and the \emph{exact same} unit-circle pair $\lam, \lamb = \frac{2 \pm \sq}{3}$.
+\item Along $C$ near $\frac{1}{4}$, the characteristic polynomial at $\bar{x}(C)$ (multiplied by $3(C + 1)\bar{x}(C)$) is $3(C + 1)\bar{x}(C)z^3 - 11z^2 + 3C\bar{x}(C)z + 3(\bar{x}(C) - 1)$, whose non-real roots have squared modulus $m(C)$ satisfying $m(\frac{1}{4}) = 1$ and $m'(\frac{1}{4}) = -\frac{5}{18} < 0$ (modulus derivative $|\lam|'(\frac{1}{4}) = -\frac{5}{36}$).
+\item With normalized eigenvectors $J_{176} q = \lam q$, $J_{176}^T p_{176} = \lamb p_{176}$, $\langle p_{176}, q\rangle = 1$, non-singular resolvents $\det(I - J_{176}) = \frac{16}{15} \ne 0$ and $\det(\lam^2 I - J_{176}) = \frac{5908 - 952\sq}{3645} \ne 0$, and the exact second- and third-order Taylor forms $B_{176}, T_{176}$ of $f_{1/4}$ at $(4, 4, 4)$, Kuznetsov's first Lyapunov coefficient~(5.54) equals
+\[
+d_{176} = -\frac{9587}{2{,}146{,}176} \approx -0.00446701 < 0,
+\]
+and for every $C > 0$, all positive solutions enter a uniform compact interval $[L, U] \subset (0, \infty)$ for $n \ge 9$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Uncountable-Parameter Nonconvergent Bounded Orbits for \#94 and \#176]\label{thm:main-deduction}
+Fix either $(\alpha, \beta, C^\ast) = (0, 5, \frac{1}{2})$ for equation~\#94 (Conjecture~5.94.2; \lean{conjecture\ub 5\ub 94\ub 2\ub conditional}) or $(\alpha, \beta, C^\ast) = (\frac{4}{3}, \frac{11}{3}, \frac{1}{4})$ for equation~\#176 (Conjecture~5.176.2; \lean{conjecture\ub 5\ub 176\ub 2\ub conditional}). Suppose there exist $\delta > 0$, a family of nonempty compact subsets $\Gamma_C \subset \Oct$ for $C \in (C^\ast - \delta, C^\ast)$ with $F_{\alpha, \beta, C}(\Gamma_C) \subseteq \Gamma_C$, and a continuous function $\rho : (C^\ast - \delta, C^\ast] \to \R$ with $\rho(C^\ast) = \arccos(\frac{2}{3})/(2\pi)$ such that whenever $\rho(C) \notin \Q$, $F_{\alpha, \beta, C}$ has no periodic point on $\Gamma_C$ (supplied for both systems by Theorems~\ref{thm:main-94}--\ref{thm:main-176} via Marsden and McCracken~\cite[Theorems~2.1, 2.3, and~6.2]{MM} and Herman~\cite[Ch.~II, Propositions~2.3, 2.7, and~5.3]{Her}; see Proposition~\ref{prop:curve} and Lemma~\ref{lem:rot-lift}).
+
+Then (proved unconditionally in Lean~4 from the stated hypothesis) for \emph{every} $\eps > 0$, the set of parameters $C \in (C^\ast - \eps, C^\ast)$ for which equation~\eqref{eq:176} possesses a positive solution $(x_n)_{n=-2}^\infty$ satisfying:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=1pt]
+\item $0 < m \le x_n \le M$ for all $n \ge -2$ for some constants $0 < m \le M$,
+\item $(x_n)$ does not converge to any real constant $c \in \R$, and
+\item $\lim_{n \to \infty}(x_n - p_n) \ne 0$ (or fails to exist) for every periodic sequence $(p_n)$ of every period $k \ge 1$,
+\end{enumerate}
+is \emph{uncountable}.
+\end{theorem}
+
+\section{Uniform Boundedness and Classical Bifurcation Preliminaries}\label{sec:classical}
+
+\subsection{Uniform Eventual Absorbing Bounds}
+
+To keep this white paper self-contained, we first record the short proof of the uniform eventual absorbing bounds~\cite[Theorem~1, pp.~1060--1061]{KnopfHuang2007}, matching \lean{PrintedBounds.lean}.
+
+\begin{theorem}[Uniform Eventual Absorbing Bounds~\cite{KnopfHuang2007}; \lean{uniform\_eventual\_absorbing\_bounds}]\label{thm:absorbing-bounds}
+Let $\alpha \ge 0$, $\beta > 0$, and $C > 0$, and put
+\begin{gather*}
+K := \min\!\left(\frac{\beta}{C^2},\, C,\, 1\right) > 0, \qquad
+D := \frac{2\alpha}{K} + 2, \qquad
+E := \frac{2\beta}{K},\\
+U := 2\max\!\left(\frac{\alpha + \beta D}{K},\, \frac{\beta E}{C},\, 1\right), \qquad
+L := \min\!\left(\frac{\beta^2}{U C(C + 1)},\, 1\right) > 0.
+\end{gather*}
+Then every positive solution $(x_n)_{n=-2}^\infty$ of~\eqref{eq:176} satisfies $x_n \le U$ for all $n \ge 5$ and $L \le x_n \le U$ for all $n \ge 9$.
+\end{theorem}
+\begin{proof}
+Fix any $n \ge -1$ and write $u = x_{n-1}$, $v = x_n$, $w = x_{n+1}$, $p = x_{n+2}$, $q = x_{n+3} \in (0, \infty)$, so $p(Cv + u) = \alpha + \beta w + u$ and $q(Cw + v) = \alpha + \beta p + v$. Multiplying gives
+\[
+(Cq + p)(Cv + u)(Cw + v) = C(\alpha + \beta p + v)(Cv + u) + (\alpha + \beta w + u)(Cw + v).
+\]
+Expanding the right-hand side and keeping only four positive terms while dropping all remaining nonnegative terms yields
+\begin{align*}
+(Cq + p)(Cv + u)(Cw + v)
+&> \beta v w + C^2 v^2 + u(C w + v) + C u v\\
+&\ge K C^2 v w + K C v^2 + K(C u w + u v) + C u v > K(Cv + u)(Cw + v),
+\end{align*}
+using $K C^2 \le \beta$, $K \le C$, $K \le 1$, and $C u v > 0$. Dividing by $(Cv + u)(Cw + v) > 0$ gives display~(3) of~\cite[p.~1060]{KnopfHuang2007}: $C x_{m+2} + x_{m+1} > K$ for all $m \ge -1$, i.e.\ $C x_{j-1} + x_{j-2} > K$ for all $j \ge 2$.
+
+Next, for any $j \ge 3$, put $\mathrm{den}_j := C x_{j-1} + x_{j-2} > K$. Since $x_{j-2} < \mathrm{den}_j$, if $x_j \le 1$ then $K x_j \le K \le \alpha + K + \beta x_{j-1}$, whereas if $x_j > 1$ then $K(x_j - 1) < \mathrm{den}_j(x_j - 1) = \alpha + \beta x_{j-1} + x_{j-2} - \mathrm{den}_j < \alpha + \beta x_{j-1}$, so in both cases $K x_j \le \alpha + K + \beta x_{j-1}$. Dividing by $K$ and doubling gives $x_j \le \frac{2\alpha}{K} + 2 + \frac{2\beta}{K} x_{j-1} = D + E x_{j-1}$ for all $j \ge 3$ (display~(4)).
+
+Now fix $n \ge 5$, so $n - 1 \ge 4 \ge 3$ satisfies $x_{n-1} \le D + E x_{n-2}$ and $\mathrm{den}_n = C x_{n-2} + x_{n-3} > K$. Put $M := \frac{1}{2}U = \max((\alpha + \beta D)/K, \beta E/C, 1)$. Then $\alpha + \beta D \le M K < M\,\mathrm{den}_n$, $\beta E x_{n-2} \le M C x_{n-2}$, and $x_{n-3} \le M x_{n-3}$, whence
+\begin{align*}
+x_n\,\mathrm{den}_n &= \alpha + \beta x_{n-1} + x_{n-3} \le (\alpha + \beta D) + \beta E x_{n-2} + x_{n-3}\\
+&\le M\,\mathrm{den}_n + M(C x_{n-2} + x_{n-3}) = 2M\,\mathrm{den}_n,
+\end{align*}
+giving $x_n \le 2M = U$ for all $n \ge 5$ (display~(5)). Finally, for $n \ge 9$, both $x_{n-3}$ and $x_{n-4}$ have indices $\ge 5$ and hence lie in $(0, U]$, so $C x_{n-3} + x_{n-4} \le U(C + 1)$, which gives $x_{n-1} = \frac{\alpha + \beta x_{n-2} + x_{n-4}}{C x_{n-3} + x_{n-4}} \ge \frac{\beta x_{n-2}}{U(C + 1)}$. Because $L U C(C + 1) \le \beta^2$ and $L \le 1$, we obtain
+\begin{align*}
+x_n(C x_{n-2} + x_{n-3}) &= \alpha + \beta x_{n-1} + x_{n-3} \ge \frac{\beta^2}{U(C + 1)} x_{n-2} + x_{n-3}\\
+&\ge L C x_{n-2} + L x_{n-3} = L(C x_{n-2} + x_{n-3}),
+\end{align*}
+proving $x_n \ge L$ for all $n \ge 9$ (display~(6)).
+\end{proof}
+
+\subsection{Quoted Classical Bifurcation and Circle-Homeomorphism Theorems}
+
+We state precisely the classical theorems cited in Proposition~\ref{prop:curve} and Lemma~\ref{lem:rot-lift}. Throughout, $\alpha, \beta, C$ denote the parameters of~\eqref{eq:176}, $\mu = C^\ast - C$ denotes the bifurcation parameter, $\sigma = |\lam(C)| - 1$ denotes the normal-form radial parameter, and $T$ denotes the symmetric trilinear third-order derivative form.
+
+\begin{quoted}[Center manifold for maps with parameter; Marsden and McCracken~{\cite[Theorem~2.1, p.~28; Theorem~2.3, pp.~30--31; Remark~2.6(2), p.~44; p.~207]{MM}}]\label{q:cm}
+Let $\Psi : V_0 \subset \R^m \to \R^m$ be a $C^{k+1}$ map ($k \ge 1$) on a neighborhood of $0$ with $\Psi(0) = 0$ such that $D\Psi(0)$ has spectral radius~$1$, and let $Y$ be the generalized eigenspace of $D\Psi(0)$ for its unit-modulus eigenvalues ($d = \dim Y$). Then there exist a neighborhood $V \subseteq V_0$ of $0$ and a $C^k$ submanifold $M \subset V$ of dimension~$d$ through $0$, tangent to $Y$ and represented as the graph of a $C^k$ map $u^\ast$ from a ball in $Y$ into a complementary subspace, which is locally invariant ($x \in M,\, \Psi(x) \in V \implies \Psi(x) \in M$) and locally attracting for orbits remaining in $V$. Applied to the suspended map $\Psi(X, \mu) = (\Phi_\mu(X), \mu)$ of a $C^{k+1}$ family with $\Phi_\mu(0) = 0$, the constant-$\mu$ slices $M_\mu$ form a $C^k$ family of locally invariant two-dimensional center manifolds when $D\Phi_0(0)$ has a simple conjugate pair on $S^1$ and all remaining eigenvalues strictly inside the open unit disc.
+\end{quoted}
+
+\begin{quoted}[Planar normal form and invariant closed curve; Marsden and McCracken~{\cite[\S6, Lemma~6.1, pp.~208--209; Theorem~6.2 and proof, pp.~210--218; \S6A, pp.~219--223]{MM}} and Kuznetsov~{\cite[Lemma~4.7, Theorem~4.5, Theorem~4.6, Lemma~4.8, pp.~139--154]{Kuz}}]\label{q:curve}
+Let $\Phi_\mu$ be a planar family fixing $0$ with multipliers $r(\mu)e^{\pm i\varphi(\mu)}$ satisfying $r(0) = 1$, $\varphi(0) = \theta_0 \in (0, \pi)$,
+\[
+\textup{(C.1)}\quad r'(0) > 0, \qquad\qquad
+\textup{(C.2)}\quad e^{i m \theta_0} \ne 1 \quad (m = 1, 2, 3, 4; \text{ or } m \le 5 \text{ in~\cite[p.~208]{MM}}).
+\]
+Putting $\sigma = r(\mu) - 1$, polynomial coordinate changes of degree at most~$4$ bring $\Phi_\sigma$ to $(r, \varphi) \mapsto \bigl((1 + \sigma)r - f_1(\sigma)r^3,\, \varphi + \theta(\sigma) + f_3(\sigma)r^2\bigr) + O(|x|^5)$, where $f_1(0) = -d(0)$ and $d(0) = \re(e^{-i\theta_0} c_1(0))$ is Kuznetsov's first Lyapunov coefficient. If $d(0) < 0$ ($f_1(0) > 0$, supercritical case), then in the rescaled annulus coordinate $u$ of width $O(\sigma)$ around $r = \sqrt{\sigma/f_1(\sigma)}$, $\Phi_\sigma$ takes the form
+\begin{equation}\label{eq:B8}
+\tilde{u} = (1 - 2\sigma)u + \sigma^{3/2} H_\sigma(u, \varphi), \qquad
+\tilde{\varphi} = \varphi + \omega(\sigma) + \sigma^{3/2} K_\sigma(u, \varphi),
+\end{equation}
+where $\omega(\sigma) \to \theta_0$ as $\sigma \downarrow 0$, $H_\sigma, K_\sigma$ are $2\pi$-periodic in $\varphi$, and $\lambda_\ast := \sup_{|u| \le 1}(|H_\sigma| + |K_\sigma| + |DH_\sigma| + |DK_\sigma|)$ stays bounded as $\sigma \downarrow 0$. For all sufficiently small $\sigma > 0$, the graph transform $\mathcal{F}_\sigma$ on $\{u \in C(\R/2\pi\Z) : \|u\|_\infty \le 1,\, \mathrm{Lip}(u) \le 1\}$ is a contraction of factor $1 - 2\sigma + O(\sigma^{3/2})$ whose unique fixed point $u_\sigma$ defines an attracting invariant closed curve $\Gamma_\sigma$.
+\end{quoted}
+
+\begin{remark}[Equivalence of $f_1(0) > 0$ and $d(0) < 0$, and $C^k$ regularity count]\label{rem:regularity}
+In~\cite[\S6A, p.~223]{MM}, removing quadratic terms and non-resonant cubic terms leaves the resonant coefficient $a$ of $|z|^2 z$ invariant and sets $f_1(0) = -\re(e^{-i\theta_0} a)$, whereas~\cite[pp.~140--141]{Kuz} defines $d(0) = +\re(e^{-i\theta_0} c_1(0))$ from the identical two-step reduction; scaling $z \mapsto \gamma z$ ($\gamma \ne 0$) or conjugating $z \mapsto \bar{z}$ multiplies $\re(e^{-i\theta_0} c_1(0))$ by $|\gamma|^2 > 0$, so $f_1(0) > 0 \iff d(0) < 0$. Moreover, as noted in~\cite[pp.~217--218]{MM}, Lanford's contraction proof uses only the Taylor expansion of $\Phi_\sigma$ at $0$ to order~$4$ with $O(|x|^5)$ remainder ($C^1$-bounded in $u, \varphi$ after rescaling to~\eqref{eq:B8}), for which $C^5$ joint smoothness in $(X, \mu)$ suffices; fixing $k = 6$ in Quoted Theorem~\ref{q:cm} before choosing the neighborhood $V$ provides a $C^6$ planar family $F_C|_{M_\mu}$ on a single uniform neighborhood of $(\bar{X}_{C^\ast}, 0)$.
+\end{remark}
+
+\begin{quoted}[First Lyapunov coefficient in $\R^n$; Kuznetsov~{\cite[\S5.4.2, formula~(5.54), p.~187]{Kuz}}]\label{q:d554}
+Let $X \mapsto A X + \frac{1}{2}B(X, X) + \frac{1}{6}T(X, X, X) + O(\|X\|^4)$ on $\R^n$ have simple multipliers $e^{\pm i\theta_0}$ as its unique unit-circle eigenvalues, with $e^{i m\theta_0} \ne 1$ ($m = 1, 2, 3, 4$) and all remaining eigenvalues off the unit circle. Choose $q, p \in \C^n$ with $A q = e^{i\theta_0} q$, $A^T p = e^{-i\theta_0} p$, and $\langle p, q\rangle := \sum_{j=1}^n \bar{p}_j q_j = 1$. Then the center-manifold restriction in the coordinate $z = \langle p, X\rangle$ has first Lyapunov coefficient
+\begin{multline}\label{eq:554}
+d(0) = \frac{1}{2}\re\Bigl\{e^{-i\theta_0}\Bigl[\bigl\langle p, T(q, q, \bar{q})\bigr\rangle
+  + 2\bigl\langle p, B\bigl(q, (I_n - A)^{-1} B(q, \bar{q})\bigr)\bigr\rangle\\
+  + \bigl\langle p, B\bigl(\bar{q}, (e^{2i\theta_0} I_n - A)^{-1} B(q, q)\bigr)\bigr\rangle\Bigr]\Bigr\}.
+\end{multline}
+\end{quoted}
+
+\begin{quoted}[Rotation number of circle homeomorphisms; Herman~{\cite[Ch.~II, Propositions~2.3, 2.7, and~5.3, pp.~20--24]{Her}}]\label{q:rot}
+Let $g : \R \to \R$ be an orientation-preserving homeomorphism satisfying $g(\varphi + 2\pi) = g(\varphi) + 2\pi$. Then $\rho(g) := \lim_{n \to \infty} \frac{g^n(\varphi) - \varphi}{2\pi n}$ exists uniformly in $\varphi \in \R$ and is independent of $\varphi$; $\rho(g)$ is irrational if and only if the induced circle homeomorphism on $\R/2\pi\Z$ has no periodic point; and $g \mapsto \rho(g)$ is continuous with respect to uniform convergence of lifts.
+\end{quoted}
+
+The direction of Quoted Theorem~\ref{q:rot} needed for nonconvergence ($\rho(g) \notin \Q \implies$ no periodic point; Herman~\cite[Lemma~5.2, p.~24]{Her}) is completely elementary and is formalized unconditionally in Lean~4:
+
+\begin{lemma}[Circle-lift aperiodicity; \lean{herman\_circle\_lift\_aperiodic}]\label{lem:lift-aperiodic}
+Let $g : \R \to \R$ satisfy $g(\varphi + 2\pi) = g(\varphi) + 2\pi$ for all $\varphi \in \R$, and suppose $\lim_{n \to \infty}\frac{g^n(\varphi) - \varphi}{2\pi n} = \rho$ with $\rho \notin \Q$. Then $g^k(\varphi) \ne \varphi + 2\pi m$ for every $\varphi \in \R$, every integer $k \ge 1$, and every $m \in \Z$.
+\end{lemma}
+\begin{proof}
+By induction on $|z|$, $g(\theta + 2\pi z) = g(\theta) + 2\pi z$ for all $z \in \Z$ and $\theta \in \R$, and hence $g^j(\theta + 2\pi z) = g^j(\theta) + 2\pi z$ for all $j \in \N$. If $g^k(\varphi) = \varphi + 2\pi m$ for some $k \ge 1$ and $m \in \Z$, induction on $n \in \N$ gives $g^{nk}(\varphi) = \varphi + 2\pi n m$. Evaluating the convergent difference quotient along the subsequence $n k \to \infty$ gives $\rho = \lim_{n \to \infty} \frac{2\pi n m}{2\pi n k} = \frac{m}{k} \in \Q$, contradicting $\rho \notin \Q$.
+\end{proof}
+
+\section{Complete Exact \texorpdfstring{$\Q(\sq)$}{Q(i sqrt 5)} Proof for Equation \#94 at \texorpdfstring{$(\beta, C) = (5, \frac{1}{2})$}{(beta, C) = (5, 1/2)}}\label{sec:case94}
+
+Throughout Sections~\ref{sec:case94} and~\ref{sec:case176}, write $s := \sq \in \C$, so $s^2 = -5$ and $\bar{s} = -s$. Every identity in this section is proved both by hand below and mechanically in Lean~4 across the modules \lean{Spectrum.lean}, \lean{Equilibrium.lean}, \lean{Linearization.lean}, \lean{Transversality.lean}, and \lean{Lyapunov.lean}.
+
+\subsection{Shared Unit-Circle Quadratic Factor \texorpdfstring{$3z^2 - 4z + 3$}{3z\^2 - 4z + 3}}
+
+\begin{proposition}[Shared critical multipliers; \lean{shared\_unit\_circle\_spectrum}]\label{prop:shared-spectrum}
+Let $\lam := \frac{2 + s}{3}$ and $\lamb := \frac{2 - s}{3}$. Then $3z^2 - 4z + 3 = 3(z - \lam)(z - \lamb)$, $|\lam| = |\lamb| = 1$, $\lam = e^{i\theta_0}$ with $\theta_0 = \arccos(\frac{2}{3})$, $\lam^n \ne 1$ for every integer $n \ge 1$ (in particular $\lam^k \ne 1$ for $k = 1, 2, 3, 4$), and $\theta_0/(2\pi) \notin \Q$.
+\end{proposition}
+\begin{proof}
+Since $s^2 = -5$, $(z - \frac{2 + s}{3})(z - \frac{2 - s}{3}) = z^2 - \frac{4}{3}z + \frac{4 - s^2}{9} = z^2 - \frac{4}{3}z + 1$, giving $3(z - \lam)(z - \lamb) = 3z^2 - 4z + 3$ and $|\lam|^2 = \lam\lamb = 1$. Since $\re\lam = \frac{2}{3} \in [-1, 1]$ and $\operatorname{Im}\lam = \frac{\sqrt{5}}{3} = \sqrt{1 - (2/3)^2} > 0$, we have $\lam = \cos\theta_0 + i\sin\theta_0 = e^{i\theta_0}$ for $\theta_0 = \arccos(\frac{2}{3})$. Explicitly,
+\begin{equation}\label{eq:lam-powers}
+\lam^2 = \frac{-1 + 4s}{9}, \qquad
+\lam^3 = \frac{-22 + 7s}{27}, \qquad
+\lam^4 = \frac{-79 - 8s}{81}.
+\end{equation}
+More generally, writing $(3\lam)^n = (2 + s)^n = a_n + b_n s$ with $a_n, b_n \in \Z$, we have $(a_1, b_1) = (2, 1)$ and $(a_{n+1}, b_{n+1}) = (2a_n - 5b_n, a_n + 2b_n)$. Inductively, if $a_n \equiv 2$ and $b_n \equiv 1 \pmod{3}$, then $a_{n+1} \equiv 4 - 5 = -1 \equiv 2 \pmod{3}$ and $b_{n+1} \equiv 2 + 2 = 4 \equiv 1 \pmod{3}$. If $\lam^n = 1$ for some $n \ge 1$, then $a_n + b_n s = 3^n$, forcing $a_n = 3^n \equiv 0 \pmod{3}$, a contradiction. Finally, if $\theta_0/(2\pi) = p/q \in \Q$ with $q \ge 1$, then $\lam^q = e^{i q \theta_0} = e^{2\pi i p} = 1$, impossible (in Lean~4, irrationality is also verified directly from Mathlib's \lean{niven} since $\cos\theta_0 = \frac{2}{3} \notin \{0, \pm\frac{1}{2}, \pm 1\}$).
+\end{proof}
+
+\subsection{Equilibrium, Linearization, and Transversality for \#94}
+
+\begin{proposition}[Equilibrium and stability boundary for \#94]\label{prop:eq-94}
+For $\beta, C > 0$ and $x > 0$ \textup{(\lean{equilibrium\_and\_boundary\_case\_94})}, $x = (\beta x + x)/(C x + x) \iff x = (\beta + 1)/(C + 1)$. At $\beta = 5$, $\bar{x}(C) = \frac{6}{C + 1}$, $(4, 4, 4)$ is the unique fixed point of $F_{0, 5, 1/2}$ in $\Oct$, and
+\[
+Q_{94}(C) = C\left(\frac{6}{C + 1}\right)^2 - 3\left(\frac{6}{C + 1}\right) + 4 = \frac{2(2C - 1)(C + 7)}{(C + 1)^2},
+\]
+so $Q_{94}(C) < 0 \iff C < \frac{1}{2}$ and $Q_{94}(C) = 0 \iff C = \frac{1}{2}$ on $(0, \infty)$.
+\end{proposition}
+\begin{proof}
+Since $C x + x = (C + 1)x > 0$, $(\beta x + x)/(Cx + x) = (\beta + 1)/(C + 1)$. If $F_{0, 5, 1/2}(u, v, w) = (u, v, w)$ in $\Oct$, then $v = u$ and $w = v$, so $u = (5u + u)/(\frac{1}{2}u + u) = 4$. Clearing $(C + 1)^2 > 0$ gives $(C + 1)^2 Q_{94}(C) = 36C - 18(C + 1) + 4(C + 1)^2 = 4C^2 + 26C - 14 = 2(2C - 1)(C + 7)$; since $C + 7 > 0$ and $(C + 1)^2 > 0$ for $C > 0$, the sign of $Q_{94}(C)$ agrees with that of $2C - 1$.
+\end{proof}
+
+\begin{proposition}[Linearization and characteristic polynomial for \#94]\label{prop:lin-94}
+For $\beta, C > 0$ \textup{(\lean{linearization\_and\_spectrum\_case\_94})}, the smooth rational map $f_{0, \beta, C}(u, v, w) = (\beta w + u)/(C v + u)$ has partial derivatives at $e = (\beta + 1)/(C + 1)$ equal to
+\[
+f_u = \frac{C - \beta}{(\beta + 1)(C + 1)}, \qquad f_v = -\frac{C}{C + 1}, \qquad f_w = \frac{\beta}{\beta + 1}.
+\]
+At $(\beta, C) = (5, \frac{1}{2})$, $e = 4$, $(f_u, f_v, f_w) = (-\frac{1}{2}, -\frac{1}{3}, \frac{5}{6})$, and $6\det(zI - J_{94}) = 6z^3 - 5z^2 + 2z + 3 = (2z + 1)(3z^2 - 4z + 3)$, with roots $-\frac{1}{2}$ ($|-\frac{1}{2}| < 1$) and $\lam, \lamb$. Along $\beta = 5$ and $C > 0$, $6(C + 1)\det(zI - J_{94}(C))$ equals
+\begin{equation}\label{eq:P-94}
+P_{94}(C, z) := 6(C + 1)z^3 - 5(C + 1)z^2 + 6Cz + (5 - C).
+\end{equation}
+\end{proposition}
+\begin{proof}
+At $(e, e, e)$, the numerator is $(\beta + 1)e$ and the denominator is $(C + 1)e = \beta + 1$. Differentiating the quotient gives $f_u = \frac{(C + 1)e - (\beta + 1)e}{(C + 1)^2 e^2} = \frac{C - \beta}{(\beta + 1)(C + 1)}$, $f_v = \frac{-C(\beta + 1)e}{(C + 1)^2 e^2} = -\frac{C}{C + 1}$, and $f_w = \frac{\beta}{(C + 1)e} = \frac{\beta}{\beta + 1}$. Because $F(u, v, w) = (v, w, f(u, v, w))$ is a companion map, its Jacobian has rows $(0, 1, 0)$, $(0, 0, 1)$, $(f_u, f_v, f_w)$ and characteristic polynomial $z^3 - f_w z^2 - f_v z - f_u$, which yields~\eqref{eq:P-94} at $\beta = 5$ and $(2z + 1)(3z^2 - 4z + 3)$ at $C = \frac{1}{2}$.
+\end{proof}
+
+\begin{proposition}[Transversality for \#94 at $C = \frac{1}{2}$; \lean{transversality\_case\_94}]\label{prop:trans-94}
+Near $C = \frac{1}{2}$, the polynomial $P_{94}(C, z)$ of~\eqref{eq:P-94} has a unique real root $r(C)$ and a complex-conjugate non-real pair of squared modulus $m(C)$ satisfying $r(\frac{1}{2}) = -\frac{1}{2}$, $r'(\frac{1}{2}) = \frac{8}{23}$, $m(\frac{1}{2}) = 1$, $m'(\frac{1}{2}) = -\frac{40}{207}$, and modulus derivative $|\lam|'(\frac{1}{2}) = -\frac{20}{207} < 0$.
+\end{proposition}
+\begin{proof}
+We give the real-root inversion proof formalized in \lean{Transversality.lean} (noting that direct implicit differentiation of $P_{94}(C, \lam(C)) = 0$ at $(\frac{1}{2}, \lam)$ gives $\partial_z P_{94} = 27\lam^2 - 15\lam + 3 = -10 + 7s$ and $\partial_C P_{94} = 6\lam^3 - 5\lam^2 + 6\lam - 1 = 4(\lam - 1) = \frac{4}{3}(-1 + s)$, hence $\lam'(\frac{1}{2}) = -\frac{4}{23} + \frac{4}{345}s$ and $\re(\lamb\lam') = -\frac{20}{207}$).
+
+For real $r$ near $-\frac{1}{2}$, $P_{94}(C, r) = 0$ is linear in $C$:
+\[
+C = C_{\mathrm{par}}(r) := -\frac{6r^3 - 5r^2 + 5}{6r^3 - 5r^2 + 6r - 1}.
+\]
+At $r = -\frac{1}{2}$, the numerator of $-C_{\mathrm{par}}(r)$ is $-\frac{6}{8} - \frac{5}{4} + 5 = 3$ with derivative $\frac{18}{4} + 5 = \frac{19}{2}$, and the denominator is $-\frac{6}{8} - \frac{5}{4} - 3 - 1 = -6$ with derivative $\frac{18}{4} + 5 + 6 = \frac{31}{2}$. Thus $C_{\mathrm{par}}(-\frac{1}{2}) = \frac{1}{2}$ and
+\[
+C_{\mathrm{par}}'\!\left(-\frac{1}{2}\right) = -\frac{\frac{19}{2}(-6) - 3\cdot\frac{31}{2}}{(-6)^2} = \frac{57 + \frac{93}{2}}{36} = \frac{207}{72} = \frac{23}{8} \ne 0.
+\]
+By the one-variable inverse function theorem, $C_{\mathrm{par}}$ has a differentiable local inverse $r(C)$ near $C = \frac{1}{2}$ with $r(\frac{1}{2}) = -\frac{1}{2}$ and $r'(\frac{1}{2}) = \frac{8}{23}$. Dividing $P_{94}(C, z)$ by $z - r(C)$ yields
+\[
+P_{94}(C, z) = 6(C + 1)\bigl(z - r(C)\bigr)\Bigl(z^2 - \bigl(\tfrac{5}{6} - r(C)\bigr)z + m(C)\Bigr), \qquad
+m(C) := -\frac{5 - C}{6(C + 1)r(C)}.
+\]
+At $C = \frac{1}{2}$, $m(\frac{1}{2}) = -\frac{9/2}{9\cdot(-1/2)} = 1$, and the quadratic discriminant $(\frac{5}{6} - r(\frac{1}{2}))^2 - 4m(\frac{1}{2}) = \frac{16}{9} - 4 = -\frac{20}{9} < 0$ stays negative by continuity on a neighborhood of $\frac{1}{2}$, so the non-real roots have squared modulus $m(C)$. Logarithmic differentiation at $C = \frac{1}{2}$ gives
+\[
+m'\!\left(\frac{1}{2}\right) = m\!\left(\frac{1}{2}\right)\left(-\frac{1}{5 - \frac{1}{2}} - \frac{1}{\frac{1}{2} + 1} - \frac{r'(\frac{1}{2})}{r(\frac{1}{2})}\right) = -\frac{2}{9} - \frac{2}{3} + \frac{16}{23} = -\frac{40}{207},
+\]
+and $\frac{d}{dC}\sqrt{m(C)}\big|_{C=1/2} = \frac{1}{2}m'(\frac{1}{2}) = -\frac{20}{207}$.
+\end{proof}
+
+\subsection{Taylor Forms, Eigenvectors, and First Lyapunov Coefficient for \#94}
+
+\begin{proposition}[Taylor expansion and first Lyapunov coefficient for \#94]\label{prop:lyap-94}
+At $(\beta, C) = (5, \frac{1}{2})$ \textup{(\lean{taylor\_and\_lyapunov\_case\_94})}, write $h = (x, y, z) \in \R^3$, $\ell(h) := -\frac{1}{2}x - \frac{1}{3}y + \frac{5}{6}z$, and $L(h) := \frac{2x + y}{12}$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em,itemsep=2pt]
+\item Whenever $6 + x + \frac{1}{2}y \ne 0$, $f_{0, 5, 1/2}(4 + x, 4 + y, 4 + z) = 4 + \frac{\ell(h)}{1 + L(h)} = 4 + \ell(h) + \frac{1}{2}B_{94}(h, h) + \frac{1}{6}T_{94}(h, h, h) + \frac{R_{4, 94}(h)}{6 + x + y/2}$, where the symmetric multilinear forms
+\begin{align}
+B_{94}(h, k) &:= -\bigl(\ell(h)L(k) + \ell(k)L(h)\bigr), \nonumber\\
+T_{94}(h, k, m) &:= 2\bigl(\ell(h)L(k)L(m) + \ell(k)L(h)L(m) + \ell(m)L(h)L(k)\bigr) \label{eq:BT-94}
+\end{align}
+are the exact second- and third-order derivative tensors of $f_{0, 5, 1/2}$ at $(4, 4, 4)$, and the homogeneous quartic $R_{4, 94}(h) = -6\ell(h)L(h)^3$ satisfies $|R_{4, 94}(h)/(6 + x + y/2)| \le \frac{5}{144}\|h\|_\infty^4 \le \|h\|_\infty^4$ whenever $|x|, |y| \le 1$.
+\item The vectors
+\begin{equation}\label{eq:qp-94}
+q = (1, \lam, \lam^2), \qquad
+p_{94} = \left(\frac{11}{46} - \frac{2}{115}s,\, \frac{8}{23} + \frac{13}{230}s,\, -\frac{6}{23} + \frac{21}{115}s\right)
+\end{equation}
+satisfy $J_{94} q = \lam q$, $J_{94}^T p_{94} = \lamb p_{94}$, $\langle p_{94}, q\rangle = 1$, and $\langle p_{94}, \bar{q}\rangle = 0$.
+\item Both $I - J_{94}$ and $\lam^2 I - J_{94}$ are invertible ($\det(I - J_{94}) = 1$, $\det(\lam^2 I - J_{94}) = \frac{1169 - 140s}{729} \ne 0$), and Kuznetsov's formula~\eqref{eq:554} evaluates to
+\[
+d_{94} = -\frac{8291}{1{,}833{,}192} < 0.
+\]
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) Since $\frac{1}{2}(4 + y) + (4 + x) = 6 + x + \frac{1}{2}y = 6(1 + L(h))$ and $5(4 + z) + (4 + x) = 24 + x + 5z = 24(1 + L(h)) + 6\ell(h)$, dividing gives $4 + \ell/(1 + L)$. Using $\frac{1}{1 + L} = 1 - L + L^2 - \frac{L^3}{1 + L}$ and $6(1 + L) = 6 + x + \frac{1}{2}y$ yields the exact decomposition with $\frac{1}{2}B_{94}(h, h) = -\ell(h)L(h)$, $\frac{1}{6}T_{94}(h, h, h) = \ell(h)L(h)^2$, and
+\begin{multline*}
+R_{4, 94}(x, y, z) = -6\ell(h)L(h)^3 = \frac{x^4}{72} + \frac{13x^3 y}{432} - \frac{5x^3 z}{216} + \frac{7x^2 y^2}{288} - \frac{5x^2 y z}{144}\\
++ \frac{5x y^3}{576} - \frac{5x y^2 z}{288} + \frac{y^4}{864} - \frac{5y^3 z}{1728}.
+\end{multline*}
+The sum of the absolute values of the nine rational coefficients of $R_{4, 94}$ is $\frac{270}{1728} = \frac{5}{32}$. For $|x|, |y| \le 1$, we have $6 + x + \frac{1}{2}y \ge \frac{9}{2}$, whence
+\[
+\left|\frac{R_{4, 94}(h)}{6 + x + \frac{1}{2}y}\right| \le \frac{5/32}{9/2}\|h\|_\infty^4 = \frac{5}{144}\|h\|_\infty^4 \le \|h\|_\infty^4.
+\]
+Because $f_{0, 5, 1/2}$ is $C^\infty$ near $(4, 4, 4)$, uniqueness of the degree-$3$ Taylor polynomial and polarization of symmetric multilinear forms identify $B_{94}$ and $T_{94}$ with the second- and third-order derivative tensors of $f_{0, 5, 1/2}$.
+
+(b) Since $J_{94}$ is a companion matrix with bottom row $(-\frac{1}{2}, -\frac{1}{3}, \frac{5}{6})$, $J_{94} q = (\lam, \lam^2, -\frac{1}{2} - \frac{1}{3}\lam + \frac{5}{6}\lam^2) = \lam q$. The adjoint equation $J_{94}^T p = \lamb p$ reads $-\frac{1}{2}p_3 = \lamb p_1$, $p_1 - \frac{1}{3}p_3 = \lamb p_2$, $p_2 + \frac{5}{6}p_3 = \lamb p_3$, satisfied by $p_0 = (-\frac{1}{2}\lam, \lamb - \frac{5}{6}, 1) = (-\frac{2 + s}{6}, \frac{-1 - 2s}{6}, 1)$ since $\lamb^{-1} = \lam$. Conjugating $p_0$ gives $\bar{p}_0 = (-\frac{2 - s}{6}, \frac{-1 + 2s}{6}, 1)$, so
+\[
+\langle p_0, q\rangle = \frac{-2 + s}{6} + \frac{-1 + 2s}{6}\cdot\frac{2 + s}{3} + \frac{-1 + 4s}{9} = \frac{(-6 - 12 - 2) + (3 + 3 + 8)s}{18} = \frac{-10 + 7s}{9}.
+\]
+Dividing $p_0$ by $\overline{\langle p_0, q\rangle} = \frac{-10 - 7s}{9}$ (which has norm squared $\frac{100 + 5\cdot 49}{81} = \frac{345}{81} = \frac{115}{27}$, multiplying $p_0$ by $\frac{3(-10 + 7s)}{115}$) produces $p_{94}$ in~\eqref{eq:qp-94}. Directly in $\Q(s)$ ($s^2 = -5$),
+\begin{align*}
+-\tfrac{1}{2}p_{94, 3} &= \tfrac{3}{23} - \tfrac{21}{230}s = \tfrac{2 - s}{3}\bigl(\tfrac{11}{46} - \tfrac{2}{115}s\bigr) = \lamb p_{94, 1},\\
+p_{94, 1} - \tfrac{1}{3}p_{94, 3} &= \tfrac{41}{138} - \tfrac{53}{690}s = \tfrac{2 - s}{3}\bigl(\tfrac{8}{23} + \tfrac{13}{230}s\bigr) = \lamb p_{94, 2},\\
+p_{94, 2} + \tfrac{5}{6}p_{94, 3} &= \tfrac{3}{23} + \tfrac{48}{230}s = \tfrac{2 - s}{3}\bigl(-\tfrac{6}{23} + \tfrac{21}{115}s\bigr) = \lamb p_{94, 3},
+\end{align*}
+and $\bar{p}_{94, 1} + \bar{p}_{94, 2}\lam + \bar{p}_{94, 3}\lam^2 = (\frac{11}{46} + \frac{2}{115}s) + (\frac{8}{23} - \frac{13}{230}s)\frac{2 + s}{3} + (-\frac{6}{23} - \frac{21}{115}s)\frac{-1 + 4s}{9} = 1$, while $\lam\langle p_{94}, \bar{q}\rangle = \langle \lamb p_{94}, \bar{q}\rangle = \langle J_{94}^T p_{94}, \bar{q}\rangle = \langle p_{94}, J_{94}\bar{q}\rangle = \lamb\langle p_{94}, \bar{q}\rangle$ with $\lam \ne \lamb$ gives $\langle p_{94}, \bar{q}\rangle = 0$.
+
+(c) Since $\ell(q) = \lam^3$, $\ell(\bar{q}) = \lamb^3$, $L(q) = \frac{2 + \lam}{12}$, and $(2 + \lam)(2 + \lamb) = \frac{23}{3}$, equations~\eqref{eq:lam-powers} and~\eqref{eq:BT-94} give
+\[
+B_{94}(q, q) = -2\lam^3\frac{2 + \lam}{12} = \frac{211}{486} - \frac{17}{243}s, \quad
+B_{94}(q, \bar{q}) = \frac{47}{162}, \quad
+T_{94}(q, q, \bar{q}) = -\frac{629}{2916} + \frac{67}{5832}s.
+\]
+For any $z \in \C$ with $\chi_{94}(z) := \det(zI - J_{94}) = z^3 - \frac{5}{6}z^2 + \frac{1}{3}z + \frac{1}{2} \ne 0$, the companion resolvent satisfies $(zI - J_{94})^{-1}(0, 0, b)^T = \frac{b}{\chi_{94}(z)}(1, z, z^2)^T$. Here $\chi_{94}(1) = 1$ and $\chi_{94}(\lam^2) = \frac{1169 - 140s}{729} \ne 0$, yielding $h_{11} := (I - J_{94})^{-1}(0, 0, B_{94}(q, \bar{q}))^T = \frac{47}{162}(1, 1, 1)^T$ and
+\[
+h_{20} := (\lam^2 I - J_{94})^{-1}\bigl(0, 0, B_{94}(q, q)\bigr)^T = \left(\frac{159}{574} - \frac{3}{287}s,\, -\frac{13}{1722} + \frac{107}{861}s,\, -\frac{4267}{15{,}498} - \frac{19}{1107}s\right)^T.
+\]
+Because the first two components of $B$ and $T$ vanish, $\langle p_{94}, (0, 0, w)^T\rangle = \bar{p}_{94, 3} w$ with $\bar{p}_{94, 3} = -\frac{6}{23} - \frac{21}{115}s$. Evaluating the three inner products in~\eqref{eq:554} gives
+\begin{align*}
+\bigl\langle p_{94}, T(q, q, \bar{q})\bigr\rangle &= \frac{995}{14{,}904} + \frac{113}{3105}s,\\
+2\bigl\langle p_{94}, B(q, h_{11})\bigr\rangle &= -\frac{1457}{22{,}356} - \frac{329}{27{,}945}s,\\
+\bigl\langle p_{94}, B(\bar{q}, h_{20})\bigr\rangle &= -\frac{16{,}559}{1{,}425{,}816} - \frac{92{,}809}{3{,}564{,}540}s.
+\end{align*}
+Multiplying their sum by $e^{-i\theta_0} = \lamb = \frac{2 - s}{3}$ gives $-\frac{8291}{916{,}596} + \frac{76{,}907}{32{,}080{,}860}s$, and taking half the real part yields $d_{94} = -\frac{8291}{1{,}833{,}192} < 0$. Combining Propositions~\ref{prop:shared-spectrum}--\ref{prop:lyap-94} with Theorem~\ref{thm:absorbing-bounds} completes the proof of Theorem~\ref{thm:main-94}.
+\end{proof}
+
+\section{Complete Exact \texorpdfstring{$\Q(\sq)$}{Q(i sqrt 5)} Proof for Equation \#176 at \texorpdfstring{$(\alpha, \beta, C) = (\frac{4}{3}, \frac{11}{3}, \frac{1}{4})$}{(alpha, beta, C) = (4/3, 11/3, 1/4)}}\label{sec:case176}
+
+We now establish the complete parallel $\Q(\sq)$ package for equation \#176 ($\alpha > 0$, Conjecture~5.176.2) at $(\alpha, \beta, C^\ast) = (\frac{4}{3}, \frac{11}{3}, \frac{1}{4})$, matching \lean{NonconvergentOrbits/Case176Exact.lean}.
+
+\subsection{Equilibrium, Stability Factorization, and Linearization for \#176}
+
+\begin{proposition}[Moving equilibrium and stability factorization for \#176]\label{prop:eq-176}
+Fix $(\alpha, \beta) = (\frac{4}{3}, \frac{11}{3})$ ($\alpha > 0$) \textup{(\lean{equilibrium\_and\_boundary\_case\_176})}. For every $C > 0$:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em,itemsep=2pt]
+\item A positive number $x > 0$ satisfies $x = (\frac{4}{3} + \frac{11}{3}x + x)/(C x + x)$ if and only if $3(C + 1)x^2 - 14x - 4 = 0$, which has the unique positive root
+\begin{equation}\label{eq:xbar-176}
+\bar{x}(C) = \frac{7 + \sqrt{61 + 12C}}{3(C + 1)} > 0.
+\end{equation}
+At $C = \frac{1}{4}$, $61 + 12\cdot\frac{1}{4} = 64 = 8^2$, so $\bar{x}(\frac{1}{4}) = 4$, and $(4, 4, 4)$ is the unique fixed point of $F_{4/3, 11/3, 1/4}$ in $\Oct$.
+\item The stability quantity~\eqref{eq:Q-def} factors identically as
+\begin{equation}\label{eq:Q-176}
+Q_{176}(C) = C\bar{x}(C)^2 + \left(2 - \frac{11}{3}\right)\bar{x}(C) + \left(\frac{11}{3} - 1\right) = \bigl(4 - \bar{x}(C)\bigr)\bigl(\bar{x}(C) + 1\bigr),
+\end{equation}
+and satisfies $Q_{176}(C) < 0 \iff C < \frac{1}{4}$ and $Q_{176}(C) = 0 \iff C = \frac{1}{4}$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) Clearing $C x + x = (C + 1)x > 0$ gives $(C + 1)x^2 = \frac{4}{3} + \frac{14}{3}x$, i.e.\ $3(C + 1)x^2 - 14x - 4 = 0$. Multiplying by $3(C + 1) > 0$ completes the square:
+\[
+\bigl(3(C + 1)x - 7\bigr)^2 = 49 + 12(C + 1) = 61 + 12C.
+\]
+Since $x > 0$ and $C > 0$, $3(C + 1)x - 7 > -7 > -\sqrt{61 + 12C}$, forcing $3(C + 1)x - 7 = +\sqrt{61 + 12C}$ and~\eqref{eq:xbar-176}. If $F_{4/3, 11/3, 1/4}(u, v, w) = (u, v, w)$ in $\Oct$, then $u = v = w$ solves $u = (\frac{4}{3} + \frac{14}{3}u)/(\frac{5}{4}u)$, so $u = 4$.
+
+(b) Substituting $C\bar{x}^2 = \frac{14}{3}\bar{x} + \frac{4}{3} - \bar{x}^2$ into~\eqref{eq:Q-def} gives $Q_{176}(C) = -\bar{x}^2 + 3\bar{x} + 4 = (4 - \bar{x})(\bar{x} + 1)$. Moreover, subtracting $\frac{15}{4}\bar{x}^2$ from $3(C + 1)\bar{x}^2 = 14\bar{x} + 4$ gives the identity
+\[
+12\left(C - \frac{1}{4}\right)\bar{x}(C)^2 = -15\bar{x}(C)^2 + 56\bar{x}(C) + 16 = \bigl(4 - \bar{x}(C)\bigr)\bigl(15\bar{x}(C) + 4\bigr).
+\]
+Because $\bar{x}(C) > 0$, the factors $\bar{x}(C)^2$, $\bar{x}(C) + 1$, and $15\bar{x}(C) + 4$ are strictly positive, so $Q_{176}(C)$ and $C - \frac{1}{4}$ share the exact sign of $4 - \bar{x}(C)$.
+\end{proof}
+
+\begin{proposition}[Linearization and shared unit-circle spectrum for \#176]\label{prop:lin-176}
+For $(\alpha, \beta) = (\frac{4}{3}, \frac{11}{3})$ and $C > 0$ \textup{(\lean{linearization\_and\_spectrum\_case\_176})}, put $e = \bar{x}(C)$. The partial derivatives of $f_{4/3, 11/3, C}(u, v, w) = (\frac{4}{3} + \frac{11}{3}w + u)/(C v + u)$ at $(e, e, e)$ are
+\[
+f_u = \frac{1 - e}{(C + 1)e}, \qquad f_v = -\frac{C}{C + 1}, \qquad f_w = \frac{11}{3(C + 1)e},
+\]
+and $3(C + 1)e\det(zI - J_{176}(C))$ equals
+\begin{equation}\label{eq:P-176}
+P_{176}(C, z) := 3(C + 1)\bar{x}(C) z^3 - 11 z^2 + 3 C \bar{x}(C) z + 3\bigl(\bar{x}(C) - 1\bigr).
+\end{equation}
+At $C = \frac{1}{4}$, $e = 4$, $(C + 1)e = 5$, $(f_u, f_v, f_w) = (-\frac{3}{5}, -\frac{1}{5}, \frac{11}{15})$, and
+\[
+P_{176}\!\left(\tfrac{1}{4}, z\right) = 15\det(zI - J_{176}) = 15z^3 - 11z^2 + 3z + 9 = (5z + 3)(3z^2 - 4z + 3),
+\]
+whose roots are $-\frac{3}{5}$ ($|-\frac{3}{5}| < 1$) and the shared unit-circle pair $\lam, \lamb = \frac{2 \pm \sq}{3}$ of Proposition~\ref{prop:shared-spectrum}.
+\end{proposition}
+\begin{proof}
+At $(e, e, e)$, the denominator is $D = (C + 1)e$ and the numerator is $\frac{4}{3} + \frac{14}{3}e = (C + 1)e^2 = D e$. Thus $f_u = \frac{D - De}{D^2} = \frac{1 - e}{(C + 1)e}$, $f_v = \frac{-C De}{D^2} = -\frac{C}{C + 1}$, and $f_w = \frac{11/3}{D} = \frac{11}{3(C + 1)e}$. Multiplying $z^3 - f_w z^2 - f_v z - f_u$ by $3(C + 1)e$ gives~\eqref{eq:P-176}, which at $C = \frac{1}{4}$ and $e = 4$ becomes $15z^3 - 11z^2 + 3z + 9 = (5z + 3)(3z^2 - 4z + 3)$.
+\end{proof}
+
+\subsection{Transversality at \texorpdfstring{$(\alpha, \beta, C) = (\frac{4}{3}, \frac{11}{3}, \frac{1}{4})$}{(alpha, beta, C) = (4/3, 11/3, 1/4)}}
+
+\begin{proposition}[Transversality for \#176 at $C = \frac{1}{4}$; \lean{transversality\_case\_176}]\label{prop:trans-176}
+Near $C = \frac{1}{4}$, the polynomial $P_{176}(C, z)$ of~\eqref{eq:P-176} has a unique real root $r(C)$ and a complex-conjugate non-real pair of squared modulus $m(C)$ satisfying $\bar{x}'(\frac{1}{4}) = -3$, $r(\frac{1}{4}) = -\frac{3}{5}$, $r'(\frac{1}{4}) = \frac{139}{300}$, $m(\frac{1}{4}) = 1$, $m'(\frac{1}{4}) = -\frac{5}{18} < 0$, and modulus derivative $|\lam|'(\frac{1}{4}) = -\frac{5}{36} < 0$.
+\end{proposition}
+\begin{proof}
+Differentiating $3(C + 1)\bar{x}(C)^2 - 14\bar{x}(C) - 4 = 0$ at $C = \frac{1}{4}$, $\bar{x} = 4$ gives $3\cdot 16 + (6\cdot\frac{5}{4}\cdot 4 - 14)\bar{x}'(\frac{1}{4}) = 48 + 16\bar{x}'(\frac{1}{4}) = 0$, so $\bar{x}'(\frac{1}{4}) = -3$ (also immediate by differentiating~\eqref{eq:xbar-176}). Notice first via implicit differentiation of $P_{176}(C, \lam(C)) = 0$ at $(\frac{1}{4}, \lam)$ that $\partial_z P_{176} = 45\lam^2 - 22\lam + 3 = \frac{-50 + 38s}{3}$, while $\frac{d}{dC}[(C + 1)\bar{x}]|_{1/4} = 4 - \frac{15}{4} = \frac{1}{4}$ and $\frac{d}{dC}[C\bar{x}]|_{1/4} = 4 - \frac{3}{4} = \frac{13}{4}$ give $\partial_C P_{176} = \frac{3}{4}\lam^3 + \frac{39}{4}\lam - 9 = \frac{-28 + 31s}{9}$. Hence $\lam'(\frac{1}{4}) = -\partial_C P_{176}/\partial_z P_{176} = -\frac{1}{4} + \frac{1}{60}s$, $\re(\lamb\lam'(\frac{1}{4})) = \frac{1}{3}(2\cdot(-\frac{1}{4}) + 5\cdot\frac{1}{60}) = -\frac{5}{36}$, and $m'(\frac{1}{4}) = 2\re(\lamb\lam'(\frac{1}{4})) = -\frac{5}{18}$.
+
+To establish existence and differentiability of $r(C)$ and $m(C)$ without invoking a complex implicit function theorem (matching \lean{Case176Exact.lean}), observe the exact polynomial elimination identity valid for all $C, x, r \in \R$:
+\begin{align}\label{eq:elim-176}
+x\bigl(3(C + 1)x r^3 - 11r^2 + 3Cx r + 3(x - 1)\bigr)
+&= (r^3 + r)\bigl(3(C + 1)x^2 - 14x - 4\bigr) \nonumber\\
+&\quad + A(r)x^2 + B(r)x + D(r),
+\end{align}
+where $A(r) := 3(1 - r)$, $B(r) := 14r^3 - 11r^2 + 14r - 3$, and $D(r) := 4r^3 + 4r$. At $r_0 = -\frac{3}{5}$, we have $A(r_0) = \frac{24}{5}$, $B(r_0) = -\frac{2298}{125}$, $D(r_0) = -\frac{408}{125}$, and the quadratic discriminant is an exact rational square:
+\[
+\Delta(r_0) := B(r_0)^2 - 4 A(r_0) D(r_0) = \frac{5{,}280{,}804 + 979{,}200}{15{,}625} = \frac{6{,}260{,}004}{15{,}625} = \left(\frac{2502}{125}\right)^2 > 0.
+\]
+Define for $r$ near $-\frac{3}{5}$:
+\[
+x_{\mathrm{par}}(r) := \frac{-B(r) + \sqrt{B(r)^2 - 4 A(r) D(r)}}{2 A(r)}, \qquad
+C_{\mathrm{par}}(r) := \frac{14 x_{\mathrm{par}}(r) + 4}{3 x_{\mathrm{par}}(r)^2} - 1.
+\]
+At $r_0 = -\frac{3}{5}$, $x_{\mathrm{par}}(-\frac{3}{5}) = \frac{2298/125 + 2502/125}{48/5} = 4$ and $C_{\mathrm{par}}(-\frac{3}{5}) = \frac{60}{48} - 1 = \frac{1}{4}$. Differentiating at $r_0 = -\frac{3}{5}$ ($A'(r_0) = -3$, $B'(r_0) = \frac{1058}{25}$, $D'(r_0) = \frac{208}{25}$) gives $x_{\mathrm{par}}'(-\frac{3}{5}) = -\frac{900}{139}$ and $\frac{dC}{dx}\big|_{x=4} = -\frac{14\cdot 4 + 8}{3\cdot 64} = -\frac{1}{3}$, so $C_{\mathrm{par}}'(-\frac{3}{5}) = (-\frac{1}{3})(-\frac{900}{139}) = \frac{300}{139} \ne 0$. By the one-variable inverse function theorem, $C_{\mathrm{par}}$ has a local inverse $r(C)$ near $C = \frac{1}{4}$ with $r(\frac{1}{4}) = -\frac{3}{5}$ and $r'(\frac{1}{4}) = \frac{139}{300}$. For $C$ near $\frac{1}{4}$, $x_{\mathrm{par}}(r(C)) > 0$ satisfies $3(C + 1)x^2 - 14x - 4 = 0$ by definition of $C_{\mathrm{par}}$, hence $x_{\mathrm{par}}(r(C)) = \bar{x}(C)$ by Proposition~\ref{prop:eq-176}(a); then~\eqref{eq:elim-176} gives $P_{176}(C, r(C)) = 0$. Factoring out $z - r(C)$ yields
+\begin{gather*}
+P_{176}(C, z) = 3(C + 1)\bar{x}(C)\bigl(z - r(C)\bigr)\Bigl(z^2 - \Bigl(\tfrac{11}{3(C + 1)\bar{x}(C)} - r(C)\Bigr)z + m(C)\Bigr),\\
+m(C) := -\frac{\bar{x}(C) - 1}{(C + 1)\bar{x}(C) r(C)}.
+\end{gather*}
+At $C = \frac{1}{4}$, $m(\frac{1}{4}) = -\frac{3}{5\cdot(-3/5)} = 1$, the quadratic discriminant is $(\frac{4}{3})^2 - 4 = -\frac{20}{9} < 0$, and logarithmic differentiation gives
+\[
+m'\!\left(\frac{1}{4}\right) = \frac{\bar{x}'(\frac{1}{4})}{4 - 1} - \frac{1}{\frac{1}{4} + 1} - \frac{\bar{x}'(\frac{1}{4})}{4} - \frac{r'(\frac{1}{4})}{-\frac{3}{5}} = -1 - \frac{4}{5} + \frac{3}{4} + \frac{139}{180} = -\frac{50}{180} = -\frac{5}{18},
+\]
+matching implicit differentiation.
+\end{proof}
+
+\subsection{Taylor Forms, Eigenvectors, and First Lyapunov Coefficient for \#176}
+
+\begin{proposition}[Taylor expansion and first Lyapunov coefficient for \#176]\label{prop:lyap-176}
+At $(\alpha, \beta, C) = (\frac{4}{3}, \frac{11}{3}, \frac{1}{4})$ \textup{(\lean{taylor\_and\_lyapunov\_case\_176})}, write $h = (x, y, z) \in \R^3$, $\ell_1(h) := -\frac{3}{5}x - \frac{1}{5}y + \frac{11}{15}z$, and $L_1(h) := \frac{4x + y}{20}$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em,itemsep=2pt]
+\item Whenever $5 + x + \frac{1}{4}y \ne 0$, $f_{4/3, 11/3, 1/4}(4 + x, 4 + y, 4 + z) = 4 + \frac{\ell_1(h)}{1 + L_1(h)} = 4 + \ell_1(h) + \frac{1}{2}B_{176}(h, h) + \frac{1}{6}T_{176}(h, h, h) + \frac{R_{4, 176}(h)}{5 + x + y/4}$, where
+\begin{align}
+B_{176}(h, k) &:= -\bigl(\ell_1(h)L_1(k) + \ell_1(k)L_1(h)\bigr), \nonumber\\
+T_{176}(h, k, m) &:= 2\bigl(\ell_1(h)L_1(k)L_1(m) + \ell_1(k)L_1(h)L_1(m) + \ell_1(m)L_1(h)L_1(k)\bigr) \label{eq:BT-176}
+\end{align}
+are the exact second- and third-order derivative tensors of $f_{4/3, 11/3, 1/4}$ at $(4, 4, 4)$, and the homogeneous quartic $R_{4, 176}(h) = -5\ell_1(h)L_1(h)^3$ satisfies $|R_{4, 176}(h)/(5 + x + y/4)| \le \frac{23}{720}\|h\|_\infty^4 \le \|h\|_\infty^4$ for $|x|, |y| \le 1$.
+\item With $q = (1, \lam, \lam^2)$ and
+\begin{equation}\label{eq:p-176}
+p_{176} = \left(\frac{29}{108} - \frac{13}{540}s,\, \frac{25}{81} + \frac{53}{810}s,\, -\frac{25}{108} + \frac{19}{108}s\right),
+\end{equation}
+we have $J_{176} q = \lam q$, $J_{176}^T p_{176} = \lamb p_{176}$, $\langle p_{176}, q\rangle = 1$, and $\langle p_{176}, \bar{q}\rangle = 0$.
+\item Both $I - J_{176}$ and $\lam^2 I - J_{176}$ are invertible ($\det(I - J_{176}) = \frac{16}{15} \ne 0$, $\det(\lam^2 I - J_{176}) = \frac{5908 - 952s}{3645} \ne 0$), and Kuznetsov's formula~\eqref{eq:554} evaluates to
+\[
+d_{176} = -\frac{9587}{2{,}146{,}176} < 0.
+\]
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) Here $\frac{1}{4}(4 + y) + (4 + x) = 5 + x + \frac{1}{4}y = 5(1 + L_1(h))$ and $\frac{4}{3} + \frac{11}{3}(4 + z) + (4 + x) = 20 + x + \frac{11}{3}z = 20(1 + L_1(h)) + 5\ell_1(h)$, giving $4 + \ell_1/(1 + L_1)$ and $R_{4, 176}(h) = -5\ell_1(h)L_1(h)^3$:
+\begin{multline*}
+R_{4, 176}(x, y, z) = \frac{3x^4}{125} + \frac{13x^3 y}{500} - \frac{11x^3 z}{375} + \frac{21x^2 y^2}{2000} - \frac{11x^2 y z}{500}\\
++ \frac{3x y^3}{1600} - \frac{11x y^2 z}{2000} + \frac{y^4}{8000} - \frac{11y^3 z}{24{,}000}.
+\end{multline*}
+The $\ell^1$ sum of the nine coefficients of $R_{4, 176}$ equals $\frac{23}{192}$, and for $|x|, |y| \le 1$ we have $5 + x + \frac{1}{4}y \ge \frac{15}{4}$, so $|R_{4, 176}(h)/(5 + x + \frac{1}{4}y)| \le \frac{23/192}{15/4}\|h\|_\infty^4 = \frac{23}{720}\|h\|_\infty^4 \le \|h\|_\infty^4$. Uniqueness of Taylor polynomials and polarization identify $B_{176}, T_{176}$ with the derivative tensors at $(4, 4, 4)$.
+
+(b) The adjoint vector $p_0 = (-\frac{3}{5}\lam, \lamb - \frac{11}{15}, 1) = (-\frac{2 + s}{5}, \frac{-1 - 5s}{15}, 1)$ solves $J_{176}^T p_0 = \lamb p_0$ with $\langle p_0, q\rangle = \frac{-50 + 38s}{45}$, so dividing $p_0$ by $\overline{\langle p_0, q\rangle} = \frac{-50 - 38s}{45}$ (multiplying by $\frac{-50 + 38s}{216}$) yields $p_{176}$ in~\eqref{eq:p-176}. Direct multiplication in $\Q(s)$ ($s^2 = -5$) verifies $-\frac{3}{5}p_{176, 3} = \lamb p_{176, 1}$, $p_{176, 1} - \frac{1}{5}p_{176, 3} = \lamb p_{176, 2}$, $p_{176, 2} + \frac{11}{15}p_{176, 3} = \lamb p_{176, 3}$, $\langle p_{176}, q\rangle = 1$, and $\langle p_{176}, \bar{q}\rangle = 0$.
+
+(c) Since $\ell_1(q) = \lam^3$, $\ell_1(\bar{q}) = \lamb^3$, and $L_1(q) = \frac{4 + \lam}{20}$, equations~\eqref{eq:lam-powers} and~\eqref{eq:BT-176} give
+\[
+B_{176}(q, q) = \frac{343}{810} - \frac{38}{405}s, \qquad
+B_{176}(q, \bar{q}) = \frac{91}{270}, \qquad
+T_{176}(q, q, \bar{q}) = -\frac{2011}{8100} + \frac{287}{16{,}200}s.
+\]
+With $\chi_{176}(z) := \det(zI - J_{176}) = z^3 - \frac{11}{15}z^2 + \frac{1}{5}z + \frac{3}{5}$, we have $\chi_{176}(1) = \frac{16}{15}$ and $\chi_{176}(\lam^2) = \frac{5908 - 952s}{3645} \ne 0$, whence $(I - J_{176})^{-1}(0, 0, \frac{91}{270})^T = \frac{91}{288}(1, 1, 1)^T =: h_{11}$ and
+\[
+h_{20} := (\lam^2 I - J_{176})^{-1}\bigl(0, 0, B_{176}(q, q)\bigr)^T = \left(\frac{351}{1288} - \frac{9}{644}s,\, \frac{1}{1288} + \frac{79}{644}s,\, -\frac{3161}{11{,}592} - \frac{11}{828}s\right)^T.
+\]
+Multiplying by $\bar{p}_{176, 3} = -\frac{25}{108} - \frac{19}{108}s$ gives the three terms of~\eqref{eq:554}:
+\begin{align*}
+\bigl\langle p_{176}, T(q, q, \bar{q})\bigr\rangle &= \frac{8521}{116{,}640} + \frac{23{,}081}{583{,}200}s,\\
+2\bigl\langle p_{176}, B(q, h_{11})\bigr\rangle &= -\frac{15{,}743}{233{,}280} - \frac{17{,}563}{1{,}166{,}400}s,\\
+\bigl\langle p_{176}, B(\bar{q}, h_{20})\bigr\rangle &= -\frac{3811}{260{,}820} - \frac{68{,}497}{2{,}608{,}200}s.
+\end{align*}
+Multiplying their sum by $\lamb = \frac{2 - s}{3}$ gives $-\frac{9587}{1{,}073{,}088} + \frac{69{,}569}{37{,}558{,}080}s$, whose real part divided by $2$ equals $d_{176} = -\frac{9587}{2{,}146{,}176} < 0$. Combining Propositions~\ref{prop:shared-spectrum} and~\ref{prop:eq-176}--\ref{prop:lyap-176} with Theorem~\ref{thm:absorbing-bounds} proves Theorem~\ref{thm:main-176}.
+\end{proof}
+
+\section{From Invariant Curves to Uncountably Many Nonconvergent Parameters}\label{sec:dynamics}
+
+\subsection{Existence of the Invariant Curve and Continuous Rotation Number}
+
+\begin{proposition}[Application of the classical bifurcation theorems]\label{prop:curve}
+Fix either $(\alpha, \beta, C^\ast) = (0, 5, \frac{1}{2})$ or $(\alpha, \beta, C^\ast) = (\frac{4}{3}, \frac{11}{3}, \frac{1}{4})$, and assume Quoted Theorems~\ref{q:cm}--\ref{q:d554}. Then there exists $\delta > 0$ such that for every $C \in (C^\ast - \delta, C^\ast)$, the map $F_C := F_{\alpha, \beta, C}$ possesses a nonempty compact invariant closed curve $\Gamma_C \subset \Oct$ homeomorphic to $S^1$ with $F_C(\Gamma_C) = \Gamma_C$, lying at distance $O(\sqrt{C^\ast - C})$ from $\bar{X}_C = (\bar{x}(C), \bar{x}(C), \bar{x}(C)) \notin \Gamma_C$, on which $F_C$ acts in the normal-form angle coordinate by the second equation of~\eqref{eq:B8} with $\sigma = \sigma(C) = |\lam(C)| - 1 > 0$.
+\end{proposition}
+\begin{proof}
+Fix $k = 6$ (Remark~\ref{rem:regularity}), write $\mu = C^\ast - C$, and translate coordinates by $\bar{X}_C$ (which is real-analytic in $C$ near $C^\ast$). The suspended map $\Psi(\tilde{X}, \mu) = (F_{C^\ast - \mu}(\bar{X}_{C^\ast - \mu} + \tilde{X}) - \bar{X}_{C^\ast - \mu}, \mu)$ is real-analytic near $(0, 0)$, hence $C^7$. By Theorem~\ref{thm:main-94}(b) (for \#94) or Theorem~\ref{thm:main-176}(b) (for \#176), $D\Psi(0, 0)$ has eigenvalues $\lam, \lamb, 1$ on $S^1$ and a fourth real eigenvalue ($-\frac{1}{2}$ or $-\frac{3}{5}$) strictly inside $(-1, 1)$. Quoted Theorem~\ref{q:cm} yields a $C^6$ three-dimensional center manifold whose constant-$\mu$ slices $M_\mu$ form a $C^6$ planar family fixing $0$ with multipliers $\lam(C^\ast - \mu), \lamb(C^\ast - \mu)$. By Theorem~\ref{thm:main-94}(c) or~\ref{thm:main-176}(c), $\frac{d}{d\mu}|\lam(C^\ast - \mu)|\big|_{\mu=0} > 0$ ($\frac{20}{207}$ or $\frac{5}{36}$), verifying~(C.1); Proposition~\ref{prop:shared-spectrum} gives $\lam^m \ne 1$ for all $m \ge 1$, verifying~(C.2); and Quoted Theorem~\ref{q:d554} with Theorem~\ref{thm:main-94}(d) or~\ref{thm:main-176}(d) gives $d(0) < 0$ ($-\frac{8291}{1{,}833{,}192}$ or $-\frac{9587}{2{,}146{,}176}$). Quoted Theorem~\ref{q:curve} therefore produces the invariant closed curve $\Gamma_C$ for small $\sigma(C) > 0$ ($C \in (C^\ast - \delta, C^\ast)$), and since $\bar{X}_{C^\ast} = (4, 4, 4) \in \Oct$ and $\operatorname{dist}(\Gamma_C, \bar{X}_C) = O(\sqrt{C^\ast - C})$, shrinking $\delta > 0$ ensures $\Gamma_C \subset \Oct$.
+\end{proof}
+
+\begin{lemma}[Continuity and critical limit of the rotation number on $\Gamma_C$]\label{lem:rot-lift}
+In the setting of Quoted Theorem~\ref{q:curve} and Proposition~\ref{prop:curve}, define for $\sigma \in (0, \sigma_0)$ the lift $g_\sigma(\varphi) := \varphi + \omega(\sigma) + \sigma^{3/2} K_\sigma(u_\sigma(\varphi), \varphi)$. Then $g_\sigma$ is a strictly increasing homeomorphism of $\R$ with $g_\sigma(\varphi + 2\pi) = g_\sigma(\varphi) + 2\pi$ conjugating $F_C|_{\Gamma_C}$ on $\R/2\pi\Z$, $\sigma \mapsto g_\sigma$ is continuous into $(C(\R), \|\cdot\|_\infty)$, and $\rho(C) := \rho(g_{\sigma(C)})$ (with $\rho(C^\ast) := \arccos(\frac{2}{3})/(2\pi)$) is continuous on $(C^\ast - \delta, C^\ast]$ and satisfies $\rho(C) \notin \Q \implies F_C$ has no periodic point on $\Gamma_C$.
+\end{lemma}
+\begin{proof}
+Because $\mathcal{F}_\sigma(u_\sigma) = u_\sigma$ with $\mathrm{Lip}(u_\sigma) \le 1$ and $|DK_\sigma| \le \lambda_\ast$, we have $g_\sigma(\varphi_2) - g_\sigma(\varphi_1) \ge (1 - 2\lambda_\ast \sigma^{3/2})(\varphi_2 - \varphi_1)$~\cite[(6.5), p.~214]{MM}, so for small $\sigma_0 > 0$, $g_\sigma$ is strictly increasing and $2\pi$-periodic in $g_\sigma(\varphi) - \varphi$. For fixed $u$, the angle-inversion equation $\varphi = \hat{\varphi} + \omega(\sigma) + \sigma^{3/2} K_\sigma(u(\hat{\varphi}), \hat{\varphi})$ has slope $\ge 1 - 2\lambda_\ast \sigma^{3/2} > \frac{1}{2}$ and depends continuously on $\sigma$ uniformly in $\hat{\varphi}$, so $\mathcal{F}_{\sigma'}(u) \to \mathcal{F}_\sigma(u)$ uniformly as $\sigma' \to \sigma$. Using a uniform contraction factor $\kappa < 1$ of $\mathcal{F}_{\sigma'}$ near $\sigma$, $\|u_{\sigma'} - u_\sigma\|_\infty \le (1 - \kappa)^{-1}\|\mathcal{F}_{\sigma'}(u_\sigma) - \mathcal{F}_\sigma(u_\sigma)\|_\infty \to 0$, whence $g_{\sigma'} \to g_\sigma$ uniformly on $\R$. Quoted Theorem~\ref{q:rot} then gives continuity of $\rho(C)$ on $(C^\ast - \delta, C^\ast)$ and aperiodicity whenever $\rho(C) \notin \Q$. Finally, $|g_\sigma(\varphi) - \varphi - \omega(\sigma)| \le \lambda_\ast \sigma^{3/2}$ for all $\varphi \in \R$ implies $|\rho(g_\sigma) - \omega(\sigma)/(2\pi)| \le \lambda_\ast \sigma^{3/2}/(2\pi) \to 0$ as $\sigma = \sigma(C) \downarrow 0$ ($C \uparrow C^\ast$), while $\omega(\sigma) \to \theta_0 = \arccos(\frac{2}{3})$.
+\end{proof}
+
+\subsection{Complete Proof of the Uncountable-Parameter Nonconvergence Deduction}
+
+We now write out the complete proof of Theorem~\ref{thm:main-deduction}, formalized unconditionally in Lean~4 in \lean{NonconvergentOrbits/NonconvergenceDeduction.lean} (\lean{uncountable\_nonconvergent\_parameters}).
+
+\begin{proof}[Proof of Theorem~\ref{thm:main-deduction}]
+Given any $\eps > 0$, put $\eta := \min(\delta, \eps, \frac{1}{2}C^\ast) > 0$ and $a := C^\ast - \eta < C^\ast =: b$. Then $(a, b) \subseteq (C^\ast - \delta, C^\ast) \cap (C^\ast - \eps, C^\ast) \cap (0, \infty)$, and $\rho$ is continuous on $(a, b]$ with $\rho(b) = \arccos(\frac{2}{3})/(2\pi) \notin \Q$ by Proposition~\ref{prop:shared-spectrum}.
+
+\emph{Step 1: Uncountability of $I_\eta := \{C \in (a, b) : \rho(C) \notin \Q\}$.}
+Consider two cases. If $\rho(C) = \rho(b)$ for every $C \in (a, b)$, then since $\rho(b) \notin \Q$, we have $I_\eta = (a, b)$, which is uncountable because $a < b$. Otherwise, there exists $c_1 \in (a, b)$ with $\rho(c_1) \ne \rho(b)$. Put $u := \min(\rho(c_1), \rho(b))$ and $v := \max(\rho(c_1), \rho(b))$, so $u < v$. Since $[c_1, b] \subseteq (a, b]$, $\rho$ is continuous on $[c_1, b]$, so by the Intermediate Value Theorem every $y \in (u, v)$ satisfies $y = \rho(C)$ for some $C \in [c_1, b]$. Because $u < y < v$, $y$ equals neither $\rho(c_1)$ nor $\rho(b)$, so $C \ne b$ and hence $C \in [c_1, b) \subset (a, b)$. Thus $(u, v) \cap (\R \setminus \Q) \subseteq \rho(I_\eta)$. Since $(u, v)$ is uncountable and $(u, v) \cap \Q$ is countable, $(u, v) \cap (\R \setminus \Q)$ is uncountable; because the image under $\rho$ of a countable set would be countable, $I_\eta$ is uncountable.
+
+\emph{Step 2: Nonconvergent positive bounded orbits for every $C \in I_\eta$.}
+Fix any $C \in I_\eta$, so $C > 0$, $\rho(C) \notin \Q$, and $F_C := F_{\alpha, \beta, C}$ has no periodic point on $\Gamma_C$. Since $\Gamma_C$ is nonempty, choose $X_0 \in \Gamma_C$, set $X_n := F_C^n(X_0) \in \Gamma_C$ for all $n \ge 0$ (by forward invariance), and define the scalar sequence $x_n := \pi_1(X_{n+2})$ for $n \ge -2$ (in Lean indexing, $x(m) := \pi_1(F_C^m(X_0))$ for $m \in \N$). Because $F_C(u, v, w) = (v, w, f_C(u, v, w))$, we have $(x(m), x(m+1), x(m+2)) = F_C^m(X_0) \in \Gamma_C \subset \Oct$ and $x(m+3) = f_C(x(m), x(m+1), x(m+2))$ for every $m \in \N$. Since $\Gamma_C \subset \Oct$ is compact and nonempty, the continuous first-coordinate projection attains a positive minimum $m > 0$ and a finite maximum $M$ on $\Gamma_C$, proving~(i): $0 < m \le x(n) \le M$ for all $n \in \N$.
+
+To prove~(iii), suppose for contradiction that $\lim_{n \to \infty}(x(n) - p(n)) = 0$ for some sequence $p : \N \to \R$ of period $k \ge 1$ ($p(n + k) = p(n)$). For each $j \in \{0, 1, 2\}$ and all $n \in \N$, induction gives $p(nk + j) = p(j)$, so $x(nk + j) - p(j) = x(nk + j) - p(nk + j) \to 0$ as $n \to \infty$. Putting $P := (p(0), p(1), p(2)) \in \R^3$, we obtain
+\[
+F_C^{nk}(X_0) = \bigl(x(nk),\, x(nk + 1),\, x(nk + 2)\bigr) \xrightarrow[n \to \infty]{} P.
+\]
+Since $\Gamma_C$ is compact, it is closed in $\R^3$, so $P \in \Gamma_C \subset \Oct$. Because $C > 0$, the denominator $C v + u$ is strictly positive on the open set $\Oct$, so $F_C$ maps $\Oct$ continuously into $\Oct$, and hence $F_C^k$ is continuous at $P \in \Oct$. Passing to the limit as $n \to \infty$ in $F_C^{(n+1)k}(X_0) = F_C^k(F_C^{nk}(X_0))$ yields $P = F_C^k(P)$, a periodic point of period $k \ge 1$ on $\Gamma_C$, contradicting the hypothesis on $\Gamma_C$ when $\rho(C) \notin \Q$. Finally, (ii) is the special case $k = 1$ ($p(n) \equiv c$). Since $I_\eta \subseteq \{C \in (C^\ast - \eps, C^\ast) : \text{(i)--(iii) hold}\}$, the latter set is uncountable.
+\end{proof}
+
+\subsection{Scope and Quantifier Interpretation of Conjectures 5.94.2 and 5.176.2}\label{sec:scope}
+
+Camouzis and Ladas state Conjecture~5.94.2~\cite[p.~270]{CL} verbatim as: ``Show that Eq.(5.94.1) has solutions that do not converge to the equilibrium point $\bar{x}$ or to a periodic solution,'' and state Conjecture~5.176.2~\cite[p.~383]{CL} identically for $\alpha > 0$. Because Conjecture~5.94.1 on the same page conjectures global convergence to $\bar{x}$ throughout the local stability region, these statements cannot mean ``for all positive parameters.'' As supported by the summary table~\cite[p.~455]{CL} and by contrast with region-qualified conjectures such as Conjectures~5.80.2~\cite[p.~237]{CL} and~5.95.2~\cite[p.~271]{CL} (which open with ``Assume that \dots''), the natural existential reading is that such positive parameters and initial conditions exist. Theorem~\ref{thm:main-deduction} establishes this existential reading across an \emph{uncountable} set of parameters accumulating at $C^\ast = \frac{1}{2}$ for \#94 ($\beta = 5$) and at $C^\ast = \frac{1}{4}$ for \#176 ($\alpha = \frac{4}{3} > 0$, $\beta = \frac{11}{3}$). Global behavior far from the bifurcation boundary, behavior at rational rotation numbers (where periodic orbits exist on $\Gamma_C$ by Quoted Theorem~\ref{q:rot}), and global attractivity for $C > C^\ast$ remain open.
+
+\section{Independent Three-Route Exact Verification and Numerical Checks}\label{sec:numerics}
+
+\subsection{Three Independent Exact \texorpdfstring{$\Q(\sq)$}{Q(i sqrt 5)} Routes to \texorpdfstring{$d_{94}$}{d\_94} and \texorpdfstring{$d_{176}$}{d\_176}}
+
+In addition to the Lean~4 kernel proofs, the standalone Python standard-library script \lean{checks/verify\_nonconvergent\_94\_176.py} (under $1$~second runtime) independently computes $d_{94}$ and $d_{176}$ in exact $\Q(\sq)$ arithmetic via three distinct algebraic routes:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \emph{Route 1:} Generic rational power-series expansion of $N/D$, Gaussian elimination over $\Q(\sq)$ for $(I - A)^{-1}$ and $(\lam^2 I - A)^{-1}$, and Kuznetsov's $\R^3$ projection formula~\eqref{eq:554}.
+\item \emph{Route 2:} Kuznetsov's center-manifold multilinear coefficients $g_{20}, g_{11}, g_{02}, g_{21}$~\cite[(5.53), p.~187]{Kuz} substituted into the planar formula~\cite[(4.28), p.~142]{Kuz}.
+\item \emph{Route 3 (independent of~\eqref{eq:554}):} Direct decomposition $X = (4, 4, 4) + z q + \bar{z}\bar{q} + y r$ along the stable real eigenvector $r = (1, \mu_{\mathrm{real}}, \mu_{\mathrm{real}}^2)$, coefficient-by-coefficient solution of the quadratic center-manifold invariance equation $y = w_{20} z^2 + w_{11} z\bar{z} + w_{02} \bar{z}^2$, explicit homological removal $z = w + h(w, \bar{w})$ of all quadratic terms in the restricted planar map, and extraction of $\re(\lamb c_1)$ from the conjugated $w^2\bar{w}$ coefficient $c_1$.
+\end{enumerate}
+All three routes agree identically over $\Q$: $d_{94} = -\frac{8291}{1{,}833{,}192}$ and $d_{176} = -\frac{9587}{2{,}146{,}176}$.
+
+\subsection{Square-Root Amplitude Scaling and Rotation-Number Tables}
+
+For $C = C^\ast(1 - \delta)$ ($\delta > 0$ small), the normal form predicts an attracting invariant curve of radius $\sqrt{-\sigma(C)/d}$ in $z = \langle p, X - \bar{X}_C\rangle$, where $\sigma(C) = |\lam(C)| - 1 \approx |{|\lam|'(C^\ast)}|\, C^\ast \delta$. Since $X - \bar{X}_C \approx z q + \bar{z}\bar{q}$ with $q_1 = 1$ and $\bar{x}(C^\ast) = 4$, the relative oscillation half-width $(\max x_n - \min x_n)/(2\bar{x}(C))$ satisfies the asymptotic square-root laws
+\begin{align*}
+\text{Case \#94 }\bigl(C = \tfrac{1}{2}(1 - \delta)\bigr): \quad
+\frac{\max x_n - \min x_n}{2\bar{x}(C)} &\approx \frac{1}{2}\sqrt{\frac{10/207}{8291/1{,}833{,}192}}\,\sqrt{\delta} \approx 1.6341\,\sqrt{\delta},\\
+\text{Case \#176 }\bigl(C = \tfrac{1}{4}(1 - \delta)\bigr): \quad
+\frac{\max x_n - \min x_n}{2\bar{x}(C)} &\approx \frac{1}{2}\sqrt{\frac{5/144}{9587/2{,}146{,}176}}\,\sqrt{\delta} \approx 1.3940\,\sqrt{\delta}.
+\end{align*}
+Tables~\ref{tab:amp94} and~\ref{tab:amp176} compare floating-point orbit simulations against the normal-form predictions across two decades of $\delta$; on the stable side $C = C^\ast(1 + \delta)$, trajectories converge to $\bar{x}(C)$ with residual oscillation below $10^{-11}$.
+
+\begin{table}[!htbp]
+\centering
+\caption{Equation \#94 at $(\beta, C) = \bigl(5, \frac{1}{2}(1 - \delta)\bigr)$: simulated vs.\ predicted relative half-width and rotation number (theoretical limit $\arccos(\frac{2}{3})/(2\pi) \approx 0.133860$).}\label{tab:amp94}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$\delta$ & $0.03$ & $0.01$ & $0.003$ & $0.001$ & $0.0003$ \\
+\midrule
+Simulated relative half-width & $0.29011$ & $0.16475$ & $0.08972$ & $0.05172$ & $0.02831$ \\
+Predicted $2\sqrt{-\sigma(C)/d_{94}}/\bar{x}(C)$ & $0.28150$ & $0.16312$ & $0.08946$ & $0.05167$ & $0.02830$ \\
+Simulated $/ \sqrt{\delta}$ (limit $1.6341$) & $1.6750$ & $1.6475$ & $1.6381$ & $1.6355$ & $1.6345$ \\
+Simulated rotation number $\rho(C)$ & $0.133645$ & $0.133789$ & $0.133839$ & $0.133853$ & $0.133858$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Equation \#176 at $(\alpha, \beta, C) = \bigl(\frac{4}{3}, \frac{11}{3}, \frac{1}{4}(1 - \delta)\bigr)$: simulated vs.\ predicted relative half-width and rotation number (theoretical limit $\arccos(\frac{2}{3})/(2\pi) \approx 0.133860$).}\label{tab:amp176}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$\delta$ & $0.03$ & $0.01$ & $0.003$ & $0.001$ & $0.0003$ \\
+\midrule
+Simulated relative half-width & $0.24613$ & $0.14029$ & $0.07650$ & $0.04411$ & $0.02415$ \\
+Predicted $2\sqrt{-\sigma(C)/d_{176}}/\bar{x}(C)$ & $0.24072$ & $0.13926$ & $0.07633$ & $0.04408$ & $0.02414$ \\
+Simulated $/ \sqrt{\delta}$ (limit $1.3940$) & $1.4210$ & $1.4029$ & $1.3967$ & $1.3949$ & $1.3943$ \\
+Simulated rotation number $\rho(C)$ & $0.133684$ & $0.133802$ & $0.133843$ & $0.133854$ & $0.133859$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\appendix
+
+\section{One-to-One Theorem-to-Lean Concordance}\label{app:concordance}
+
+Table~\ref{tab:concordance} maps every theorem, proposition, and lemma in this white paper to its exact pure-Mathlib4 declaration in \lean{lean/Statement.lean} (audited mechanically in \lean{lean/Audit.lean}).
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.44\textwidth}>{\raggedright\arraybackslash}p{0.52\textwidth}@{}}
+\caption{Concordance between white-paper results and Lean~4 declarations in \lean{lean/Statement.lean}.}\label{tab:concordance}\\
+\toprule
+White-Paper Result & Plain Mathlib4 Theorem (\lean{lean/Statement.lean}) \\
+\midrule
+\endfirsthead
+\toprule
+White-Paper Result & Plain Mathlib4 Theorem (\lean{lean/Statement.lean}) \\
+\midrule
+\endhead
+Theorem~\ref{thm:absorbing-bounds} (Uniform eventual absorbing bounds $[L, U]$) & \lean{uniform\_eventual\_absorbing\_bounds} \\
+Proposition~\ref{prop:shared-spectrum} (shared $(2\pm\sq)/3$ spectrum, $\lam^n \ne 1$, $\theta_0/2\pi \notin \Q$) & \lean{shared\_unit\_circle\_spectrum} \\
+Lemma~\ref{lem:lift-aperiodic} (Herman 1979 circle-lift aperiodicity) & \lean{herman\_circle\_lift\_aperiodic} \\
+Proposition~\ref{prop:eq-94} (\#94 equilibrium, 3D fixed point, $Q_{94}$ sign) & \lean{equilibrium\_and\_boundary\_case\_94} \\
+Proposition~\ref{prop:lin-94} (\#94 Fr\'echet derivative, moving cubic, roots) & \lean{linearization\_and\_spectrum\_case\_94} \\
+Proposition~\ref{prop:trans-94} (\#94 transversality $m'(\frac{1}{2}) = -\frac{40}{207}$, $|\lam|'(\frac{1}{2}) = -\frac{20}{207}$) & \lean{transversality\_case\_94} \\
+Proposition~\ref{prop:lyap-94} (\#94 Taylor forms, $R_{4,94}$ bound, $d_{94} = -\frac{8291}{1833192}$) & \lean{taylor\_and\_lyapunov\_case\_94} \\
+Theorem~\ref{thm:main-94} (complete \#94 Neimark--Sacker package) & \lean{neimark\_sacker\_hypotheses\_case\_94} \\
+Theorem~\ref{thm:main-deduction} for \#94 (Conjecture~5.94.2 uncountable set) & \lean{conjecture\_5\_94\_2\_conditional} \\
+Proposition~\ref{prop:eq-176} (\#176 moving $\bar{x}(C)$, 3D fixed point, $Q_{176}$ sign) & \lean{equilibrium\_and\_boundary\_case\_176} \\
+Proposition~\ref{prop:lin-176} (\#176 Fr\'echet derivative, moving cubic, roots) & \lean{linearization\_and\_spectrum\_case\_176} \\
+Proposition~\ref{prop:trans-176} (\#176 transversality $m'(\frac{1}{4}) = -\frac{5}{18}$, $|\lam|'(\frac{1}{4}) = -\frac{5}{36}$) & \lean{transversality\_case\_176} \\
+Proposition~\ref{prop:lyap-176} (\#176 Taylor forms, $R_{4,176}$ bound, $d_{176} = -\frac{9587}{2146176}$) & \lean{taylor\_and\_lyapunov\_case\_176} \\
+Theorem~\ref{thm:main-176} (complete \#176 Neimark--Sacker package at $(\frac{4}{3}, \frac{11}{3}, \frac{1}{4})$) & \lean{neimark\_sacker\_hypotheses\_case\_176} \\
+Theorem~\ref{thm:main-deduction} for \#176 (Conjecture~5.176.2 uncountable set) & \lean{conjecture\_5\_176\_2\_conditional} \\
+\bottomrule
+\end{longtable}
+
+\clearpage
+\begingroup
+\raggedright
+\begin{thebibliography}{99}
+
+\bibitem{ACL}
+A.~M. Amleh, E.~Camouzis, and G.~Ladas, \emph{On the boundedness character of rational equations, part~2}, J.\ Difference Equ.\ Appl.\ \textbf{12} (2006), no.~6, 637--650, \texttt{doi:10.1080/10236190500539279}.
+
+\bibitem{AS}
+M.~Aloqeili and A.~Shareef, \emph{Neimark--Sacker bifurcation of a third order difference equation}, Fundam.\ J.\ Math.\ Appl.\ \textbf{2} (2019), no.~1, 40--49, \texttt{doi:10.33401/fujma.527572}.
+
+\bibitem{CL}
+E.~Camouzis and G.~Ladas, \emph{Dynamics of Third-Order Rational Difference Equations with Open Problems and Conjectures}, Advances in Discrete Mathematics and Applications, vol.~5, Chapman \& Hall/CRC, Boca Raton, FL, 2008.
+
+\bibitem{HQ}
+Z.~He and J.~Qiu, \emph{Neimark--Sacker bifurcation of a third-order rational difference equation}, J.\ Difference Equ.\ Appl.\ \textbf{19} (2013), no.~9, 1513--1522, \texttt{doi:10.1080/10236198.2013.764998}.
+
+\bibitem{Her}
+M.~R. Herman, \emph{Sur la conjugaison diff\'erentiable des diff\'eomorphismes du cercle \`a des rotations}, Publ.\ Math.\ Inst.\ Hautes \'Etudes Sci.\ \textbf{49} (1979), 5--233, \texttt{doi:10.1007/BF02684798}.
+
+\bibitem{KnopfHuang2007}
+P.~M. Knopf and Y.~S. Huang, \emph{On the boundedness and local stability of $x_{n+1} = (\alpha + \beta x_n + x_{n-2})/(C x_{n-1} + x_{n-2})$}, J.\ Difference Equ.\ Appl.\ \textbf{13} (2007), no.~11, 1059--1063, \texttt{doi:10.1080/10236190701414801}.
+
+\bibitem{KH2008}
+P.~M. Knopf and Y.~S. Huang, \emph{On the boundedness character of some rational difference equations}, J.\ Difference Equ.\ Appl.\ \textbf{14} (2008), no.~7, 769--777, \texttt{doi:10.1080/10236190701852695}.
+
+\bibitem{Kuz}
+Yu.~A. Kuznetsov, \emph{Elements of Applied Bifurcation Theory}, 3rd ed., Applied Mathematical Sciences, vol.~112, Springer-Verlag, New York, 2004.
+
+\bibitem{MM}
+J.~E. Marsden and M.~McCracken, \emph{The Hopf Bifurcation and Its Applications}, Applied Mathematical Sciences, vol.~19, Springer-Verlag, New York, 1976, \texttt{doi:10.1007/978-1-4612-6374-6}.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

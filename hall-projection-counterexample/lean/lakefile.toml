@@ -1,0 +1,359 @@
+name = "hall_projection_counterexample"
+defaultTargets = ["Statement", "Audit"]
+moreLeanArgs = ["-j2"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "BrownianMotion"
+
+[[lean_lib]]
+name = "Audit"
+
+[[lean_lib]]
+name = "BallExpectation"
+
+[[lean_lib]]
+name = "BallIncrement"
+
+[[lean_lib]]
+name = "BallReplacement"
+
+[[lean_lib]]
+name = "BarrierPatch"
+
+[[lean_lib]]
+name = "BrownianBall"
+
+[[lean_lib]]
+name = "BrownianContinuous"
+
+[[lean_lib]]
+name = "BrownianExit"
+
+[[lean_lib]]
+name = "BrownianHistory"
+
+[[lean_lib]]
+name = "BrownianMaximal"
+
+[[lean_lib]]
+name = "BrownianMoments"
+
+[[lean_lib]]
+name = "BrownianRadial"
+
+[[lean_lib]]
+name = "BrownianSigns"
+
+[[lean_lib]]
+name = "CanonicalLaw"
+
+[[lean_lib]]
+name = "CanonicalPhases"
+
+[[lean_lib]]
+name = "CapBarrier"
+
+[[lean_lib]]
+name = "CapInterior"
+
+[[lean_lib]]
+name = "CapMinorant"
+
+[[lean_lib]]
+name = "CapScales"
+
+[[lean_lib]]
+name = "CappedExit"
+
+[[lean_lib]]
+name = "CompactExpectation"
+
+[[lean_lib]]
+name = "ConcreteBrownian"
+
+[[lean_lib]]
+name = "ConditionalPhase"
+
+[[lean_lib]]
+name = "Connected"
+
+[[lean_lib]]
+name = "ConstructedDimensions"
+
+[[lean_lib]]
+name = "DirichletUniqueness"
+
+[[lean_lib]]
+name = "DirichletValue"
+
+[[lean_lib]]
+name = "DomainCompacts"
+
+[[lean_lib]]
+name = "DomainExpectation"
+
+[[lean_lib]]
+name = "EnvelopeBoundary"
+
+[[lean_lib]]
+name = "ExhaustLimit"
+
+[[lean_lib]]
+name = "FiniteSigns"
+
+[[lean_lib]]
+name = "FirstExit"
+
+[[lean_lib]]
+name = "FourthRoot"
+
+[[lean_lib]]
+name = "FreshTaylor"
+
+[[lean_lib]]
+name = "FullSphere"
+
+[[lean_lib]]
+name = "GaussianPhase"
+
+[[lean_lib]]
+name = "GaussianTranslation"
+
+[[lean_lib]]
+name = "GridExistence"
+
+[[lean_lib]]
+name = "GridLimit"
+
+[[lean_lib]]
+name = "GridMeasurable"
+
+[[lean_lib]]
+name = "GridMinorant"
+
+[[lean_lib]]
+name = "GridMoment"
+
+[[lean_lib]]
+name = "GridProjection"
+
+[[lean_lib]]
+name = "GridStop"
+
+[[lean_lib]]
+name = "GuardedStep"
+
+[[lean_lib]]
+name = "HallConclusion"
+
+[[lean_lib]]
+name = "HallConjecture"
+
+[[lean_lib]]
+name = "HarmonicIntegral"
+
+[[lean_lib]]
+name = "HarmonicSimilarity"
+
+[[lean_lib]]
+name = "HessianExpectation"
+
+[[lean_lib]]
+name = "HistoryAverage"
+
+[[lean_lib]]
+name = "HitInclusion"
+
+[[lean_lib]]
+name = "HitMeasurable"
+
+[[lean_lib]]
+name = "IncrementEstimate"
+
+[[lean_lib]]
+name = "JointIncrement"
+
+[[lean_lib]]
+name = "LiftData"
+
+[[lean_lib]]
+name = "MinorantReplacement"
+
+[[lean_lib]]
+name = "NodeTimes"
+
+[[lean_lib]]
+name = "ObservedSigns"
+
+[[lean_lib]]
+name = "ObstacleDomain"
+
+[[lean_lib]]
+name = "PerronClasses"
+
+[[lean_lib]]
+name = "PerronIntegral"
+
+[[lean_lib]]
+name = "PerronLift"
+
+[[lean_lib]]
+name = "PerronMonotone"
+
+[[lean_lib]]
+name = "PerronSequence"
+
+[[lean_lib]]
+name = "PerronSolution"
+
+[[lean_lib]]
+name = "PhaseExceptions"
+
+[[lean_lib]]
+name = "PhaseScales"
+
+[[lean_lib]]
+name = "PhysicalHitBound"
+
+[[lean_lib]]
+name = "PhysicalPhases"
+
+[[lean_lib]]
+name = "PhysicalRegularity"
+
+[[lean_lib]]
+name = "PoissonBoundary"
+
+[[lean_lib]]
+name = "PoissonJet"
+
+[[lean_lib]]
+name = "PoissonLaplacian"
+
+[[lean_lib]]
+name = "PoissonLaw"
+
+[[lean_lib]]
+name = "PoissonLocalization"
+
+[[lean_lib]]
+name = "PoissonMass"
+
+[[lean_lib]]
+name = "PoissonOrder"
+
+[[lean_lib]]
+name = "PrefixWords"
+
+[[lean_lib]]
+name = "PublishedPoisson"
+
+[[lean_lib]]
+name = "QuadraticLaplacian"
+
+[[lean_lib]]
+name = "RadialMass"
+
+[[lean_lib]]
+name = "Results"
+
+[[lean_lib]]
+name = "RiccatiHitBound"
+
+[[lean_lib]]
+name = "RiccatiOptimality"
+
+[[lean_lib]]
+name = "RiccatiPhases"
+
+[[lean_lib]]
+name = "RiccatiScales"
+
+[[lean_lib]]
+name = "RiccatiTree"
+
+[[lean_lib]]
+name = "RimBarrier"
+
+[[lean_lib]]
+name = "RimCoordinates"
+
+[[lean_lib]]
+name = "RimEstimates"
+
+[[lean_lib]]
+name = "RimJet"
+
+[[lean_lib]]
+name = "RimMagnitudes"
+
+[[lean_lib]]
+name = "RimPower"
+
+[[lean_lib]]
+name = "RimScale"
+
+[[lean_lib]]
+name = "RimSum"
+
+[[lean_lib]]
+name = "RimTrace"
+
+[[lean_lib]]
+name = "Schedule"
+
+[[lean_lib]]
+name = "ShellSeparation"
+
+[[lean_lib]]
+name = "SmoothLocalization"
+
+[[lean_lib]]
+name = "SourceBarrier"
+
+[[lean_lib]]
+name = "SphereSymmetry"
+
+[[lean_lib]]
+name = "SqrtJet"
+
+[[lean_lib]]
+name = "StandardTime"
+
+[[lean_lib]]
+name = "Statement"
+
+[[lean_lib]]
+name = "StoppedSteps"
+
+[[lean_lib]]
+name = "StrictComparison"
+
+[[lean_lib]]
+name = "TaylorCentre"
+
+[[lean_lib]]
+name = "TaylorUniform"
+
+[[lean_lib]]
+name = "TreePhases"
+
+[[lean_lib]]
+name = "TreeWords"
+
+[[lean_lib]]
+name = "VisitsLocal"
+
+[[lean_lib]]
+name = "WeakMaximum"
+
+[[lean_lib]]
+name = "WienerHit"
+
+[[lean_lib]]
+name = "WienerLanding"

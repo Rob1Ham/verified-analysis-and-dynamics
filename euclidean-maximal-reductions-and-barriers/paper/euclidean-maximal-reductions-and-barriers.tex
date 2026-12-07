@@ -1,0 +1,1124 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\DeclareFontFamily{OMS}{lmsy}{\skewchar\font48 }
+\DeclareFontShape{OMS}{lmsy}{m}{n}{<-> lmsy10}{}
+\DeclareFontShape{OMS}{lmsy}{b}{n}{<-> lmsy10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Euclidean Maximal Reductions, Restricted Weak-Type (1,1) Regimes, and High-Dimensional Structural Barriers},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\vspace*{-24pt}
+\begin{center}
+{\Large\bfseries Euclidean Maximal Reductions, Restricted Weak-Type $(1,1)$\\[2pt]
+Regimes, and High-Dimensional Structural Barriers\par}
+\vspace{4pt}
+{\normalsize Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{2pt}
+{\small December 2026\par}
+\end{center}
+
+\vspace{1pt}
+\begin{abstract}
+\noindent
+Let $\mathcal{M}$ and $\mathcal{H}_*$ denote the centered Euclidean Hardy--Littlewood ball and heat maximal operators on $\R^n$ ($n \ge 1$), with weak-type $(1,1)$ constants $c_n$ and $h_n$. Whether $c_n = O(1)$ or $h_n = O(1)$ globally across dimension remains open. We establish a unified collection of unconditional identities, restricted weak-type $(1,1)$ bounds, scale-localization reductions, and sharp high-dimensional structural barriers, all mechanically verified in Lean~4: (i)~the sharp pointwise comparison $\mathcal{M}f \le A_n\mathcal{H}_*|f| \le \sqrt{\pi e/2}\,\sqrt{n}\,\mathcal{H}_*|f|$ ($A_n = \Gamma(\frac{n}{2}+1)(\frac{2e}{n})^{n/2}$) for arbitrary $f : \R^n \to \R$, with optimality across all $t > 0$ and conditional weak-$(1,1)$ transfer; (ii)~cubic Tauberian bounds, Rellich--Cordes collar quartic absorption, the pointwise $C^3$ curl-free Hessian null-Lagrangian identity $(\Delta\psi)^2 - \|D^2\psi\|_{\HS}^2 = \operatorname{div}((\Delta\psi)\nabla\psi - (D^2\psi)\nabla\psi)$, the compactly supported all-dimension Miranda--Nirenberg constant $9$ (and sharp 1D single-lobe constant $9/\pi^2$), and sub-$\Lambda$ vertical spatial square-function control $\le \Lambda m$; (iii)~$t = 0$ stopping-time $T_\tau^*$ minimax duality, paraboloid outer micro-shell $< \frac{2}{e-1}$ and star-shaped focal $\le \frac{e}{e-1}$ bounds, radial maximal constant $\le 4$, and deterministic top-down $(1+\tau)$-blossom localization reducing $\R^n$ to $[1, n]$ (factor~$2$), $[1, \sqrt{n}]$ (factor~$3$), and $[1, 2]$ (factor $\lceil\log_2 n\rceil + 1$); (iv)~Aurenhammer flag-nerve disjointness, $< 4\max(1, S/r_{\min})$ ball-union exposed surface area, sign-immune reverse-Markov non-grazing, and octave-separated windowed laminar trees; (v)~ambient sphere $< 5.35$ and polar $L\log L(S^{n-1})$ factorization via the centered spherical-cap maximal operator on $S^{n-1}$, product/Clifford-torus Bellman cascades, and solid-ellipsoid $\mathrm{GL}(\R^n)$ invariance vs.\ oblate surface amplification; and (vi)~structural barriers including an $\Omega(\sqrt{n})$ cylindrical-shell pedestal + strip-cloud jump, $3^{n/2}$ strictly exposed ultra-collapsed Laguerre cells paired with a $3^{n/2}$ Rota Brownian-bridge ratio, and a $(3\sqrt{3}/4)^n / n^{3/2}$ spherical-sagitta symmetric crowding blowup.
+\end{abstract}
+
+\smallskip
+{\small\noindent\textbf{Methodology, Open-Conjecture Status, and Hypothesis Transparency.}
+This exposition and its Lean~4 formalization were developed with AI assistance and verified against the Lean~4 kernel (\lean{leanprover/\allowbreak lean4:\allowbreak v4.36.0}, Mathlib4 \lean{fc4f59e577\allowbreak feb1a49566\allowbreak 71bc04ac18\allowbreak aaaf8cd842}) with zero \lean{sorry}, zero custom axioms, and zero \lean{native\_decide}; every theorem in \lean{lean/Statement.lean} uses only Mathlib4 and Lean~4 core declarations (\lean{lean/Audit.lean}). \emph{Scope and explicit hypotheses:} The global Stein--Str\"omberg conjecture ($c_n = O(1)$ and $h_n = O(1)$ on $L^1(\R^n)$) \textbf{remains open}. Theorems~\ref{thm:ss-bridge}, \ref{thm:tauberian}, \ref{thm:rellich-pt}, \ref{thm:miranda-nine} (global IBP on $C_c^3(\R^n)$), \ref{thm:sznagy-stampacchia}(a)--(c), \ref{thm:minimax-lp}--\ref{thm:radial-four}, \ref{thm:blossom}(a),(c), \ref{thm:laguerre-nerve}--\ref{thm:nongrazing}, \ref{thm:concavity-kcell}, \ref{thm:windowed-tree}(a), \ref{thm:sphere-polar}, \ref{thm:ellipsoid-gl}, \ref{thm:oblate-slab}, \ref{thm:pedestal-sqrt}(a)--(b), and~\ref{thm:three-pow-half}--\ref{thm:cesaro-tm-disk} are proved unconditionally from first principles. Conversely, Theorems~\ref{thm:ss-transfer}, \ref{thm:window-log13}, \ref{thm:collar-encroach}, \ref{thm:poon-inhom}, \ref{thm:sznagy-stampacchia}(d), \ref{thm:blossom}(b), \ref{thm:dyadic-nongrazing}, \ref{thm:windowed-tree}(b), \ref{thm:bellman-cascades}, and~\ref{thm:pedestal-sqrt}(c) state all external analytic or single-window inputs explicitly: \lean{HeatMaximalWeakBound} in Theorem~\ref{thm:ss-transfer} (an unassumed \lean{Prop} from~\cite{SpectorStockdale2026}), scale localization \lean{hNT} in Theorem~\ref{thm:window-log13}, integrated collar/Poon/Stampacchia dissipation interfaces in Theorems~\ref{thm:collar-encroach}, \ref{thm:poon-inhom}, \ref{thm:sznagy-stampacchia}(d), and~\ref{thm:pedestal-sqrt}(c), single-window minimax \lean{hWin} in Theorem~\ref{thm:blossom}(b), ray transversality \lean{hray\_pred} in Theorem~\ref{thm:dyadic-nongrazing}, \lean{MovingBallChainFluxHypothesis} in Theorem~\ref{thm:windowed-tree}(b), and 1D factor tails in Theorem~\ref{thm:bellman-cascades}. Absent full MathSciNet/zbMATH checks, results are described as \emph{proved here}.\par}
+
+\section{Context and the Optimal Ball-to-Heat Bridge}\label{sec:bridge}
+
+\subsection{Background and Literature}
+
+For $n \ge 1$ and $f : \R^n \to \R$, write $\omega_n := \pi^{n/2}/\Gamma(\frac{n}{2}+1) = \vol(B(0, 1))$ for the volume of the Euclidean unit ball, and define the centered Hardy--Littlewood ball maximal operator and centered heat maximal operator by
+\[
+\mathcal{M}f(x) := \sup_{r > 0} \frac{1}{\omega_n r^n}\int_{B(x, r)} |f(y)|\,dy,
+\qquad
+\mathcal{H}_* f(x) := \sup_{t > 0} \left|\int_{\R^n} h_t(x - y) f(y)\,dy\right|,
+\]
+where $h_t(z) := (4\pi t)^{-n/2} e^{-\|z\|^2/(4t)}$ ($t > 0$) is the Euclidean heat kernel. Let $c_n$ and $h_n$ denote the smallest constants in the weak-type $(1,1)$ inequalities $\alpha\,\vol(\{\mathcal{M}f > \alpha\}) \le c_n\|f\|_{L^1(\R^n)}$ and $\alpha\,\vol(\{\mathcal{H}_* f > \alpha\}) \le h_n\|f\|_{L^1(\R^n)}$.
+
+Stein~\cite{Stein1982} established dimension-free strong-type $(p, p)$ bounds for $\mathcal{M}$ for all $1 < p \le \infty$, and Stein and Str\"omberg~\cite{SteinStromberg1983} proved $c_n = O(n)$ for Euclidean balls and $O(n\log n)$ for general convex bodies via the spherical maximal operator, asking whether $c_n$ is bounded independently of $n$; on the unit sphere $S^{n-1}$, Knopf~\cite{Knopf1986,Knopf1987} (see also~\cite{Knopf1980} and H.-Q.~Li~\cite{Li2013}) developed harmonic-measure projection, ergodic Ces\`aro heat integration-by-parts subordination, and tangent-hyperplane Euclidean transference. Dimension-free $L^p$ bounds for convex bodies were further established by Bourgain~\cite{Bourgain1986AJM,Bourgain1986IJM,Bourgain2014}, Carbery~\cite{Carbery1986}, and M\"uller~\cite{Muller1990}; at the $L^1$ endpoint, Aldaz~\cite{Aldaz2011,Aldaz2017} proved that cube weak-type $(1,1)$ constants diverge with dimension, whereas for radial functions on $\R^n$ Men\'arguez and Soria~\cite{MenarguezSoria1992} proved a dimension-free weak-$(1,1)$ bound $\le 4$. In one dimension, Melas~\cite{Melas2003} determined the exact centered weak-$(1,1)$ constant, and Nazarov, Treil, and Volberg~\cite{NTV2003} introduced Bellman-function techniques for dyadic and maximal operators. In metric microdoubling settings, Naor and Tao~\cite{NaorTao2010} introduced random martingale scale localization, while recent preprints investigate partial-balayage principles~\cite{Lin2026}, parabolic comparisons $c_n \lesssim \sqrt{n}\,h_n$~\cite{SpectorStockdale2026}, and variational and $L^p$-norm asymptotics of maximal operators~\cite{CarneiroWeigt2026,CHMNW2026}.
+
+Geometrically, in high dimension $n \gg 1$, almost all of the volume of $B(0, r)$ concentrates in an outer annulus of thickness $O(r/n)$ near $\|y\| = r$, whereas the Gaussian $h_t(y)$ concentrates near $\|y\| \approx \sqrt{2nt}$ with radial standard deviation $O(\sqrt{t})$. Matching the Gaussian shell to the sphere $\|y\| = r$ forces $t_* = \frac{r^2}{2n}$, where the radial thickness mismatch $O(r/\sqrt{n})$ vs.\ $O(r/n)$ produces an unavoidable $\Theta(\sqrt{n})$ pointwise kernel loss $A_n = \Gamma(\frac{n}{2}+1)(\frac{2e}{n})^{n/2} \sim \sqrt{\pi n}$ as $n \to \infty$, bounded across all $n \ge 1$ by $A_1\sqrt{n} = \sqrt{\pi e/2}\,\sqrt{n}$.
+
+\subsection{Optimal Pointwise Ball-to-Heat Comparison and Conditional Transfer}
+
+\begin{theorem}[Pointwise Ball-to-Heat Comparison and Sharpness; \lean{spector\_\allowbreak stockdale\_\allowbreak pointwise\_\allowbreak comparison\_\allowbreak and\_\allowbreak optimality}]\label{thm:ss-bridge}
+Let $n \ge 1$, $r > 0$, and $t_* = \frac{r^2}{2n}$, and set $A_n := \Gamma(\frac{n}{2} + 1)(\frac{2e}{n})^{n/2}$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Exact and universal kernel domination.)} For every $y \in \R^n$,
+\begin{equation}\label{eq:kernel-bridge}
+\frac{\mathbf{1}_{B(0, r)}(y)}{\vol(B(0, r))}
+\le A_n\,h_{t_*}(y)
+\le \sqrt{\frac{\pi e}{2}}\,\sqrt{n}\,h_{t_*}(y).
+\end{equation}
+\item \emph{(All-time optimality of $A_n$ and $\sqrt{\pi e/2}$.)} If $t > 0$ and $c \in \R$ satisfy $\mathbf{1}_{B(0, r)}(z) \le c\,\vol(B(0, r))\,h_t(z)$ for all $z \in \R^n$, then $c \ge A_n$. In dimension $n = 1$, $A_1 = \sqrt{\pi e/2} \approx 2.06636568$, so $\sqrt{\pi e/2}$ is the smallest prefactor valid across all $n \ge 1$.
+\item \emph{(Pointwise maximal inequalities and bounded-input non-vacuity.)} For every arbitrary measurable/non-measurable function $f : \R^n \to \R$ and every $x \in \R^n$ (interpreting integrals as Lebesgue outer/lower integrals on $[0, \infty]$),
+\[
+\mathcal{M}f(x)
+\le A_n \sup_{s > 0}\int_{\R^n} h_s(x - z)\,|f(z)|\,dz
+\le \sqrt{\frac{\pi e}{2}}\,\sqrt{n}\,\sup_{s > 0}\int_{\R^n} h_s(x - z)\,|f(z)|\,dz,
+\]
+and if $|f(z)| \le M$ for all $z \in \R^n$, then $\sup_{s > 0}\int_{\R^n} h_s(x - z)|f(z)|\,dz \le M$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) If $\|y\| \ge r$, the left-hand side of~\eqref{eq:kernel-bridge} is $0 \le A_n h_{t_*}(y)$. If $\|y\| < r$, then at $t_* = r^2/(2n)$ we have $-\|y\|^2/(4t_*) > -r^2/(4t_*) = -n/2$ and $(4\pi t_*)^{-n/2} = (\frac{n}{2\pi r^2})^{n/2}$, whence
+\[
+\vol(B(0, r))\,h_{t_*}(y)
+> \frac{\pi^{n/2} r^n}{\Gamma(\frac{n}{2}+1)}\Bigl(\frac{n}{2\pi r^2}\Bigr)^{n/2} e^{-n/2}
+= \left[\Gamma\Bigl(\frac{n}{2}+1\Bigr)\Bigl(\frac{2e}{n}\Bigr)^{n/2}\right]^{-1}
+= A_n^{-1}.
+\]
+To prove $A_n \le \sqrt{\pi e/2}\,\sqrt{n}$, define $\phi(x) := \log\Gamma(x + 1) - (x + \frac{1}{2})\log x + x$ for $x > 0$, so that $\frac{A_n}{\sqrt{n}} = \frac{\Gamma(n/2+1)}{(n/2)^{n/2}\sqrt{n}}\,e^{n/2} = \frac{1}{\sqrt{2}}\,\exp(\phi(\frac{n}{2}))$. Using $\log\frac{x+1}{x} = \log\frac{1 + \frac{1}{2x+1}}{1 - \frac{1}{2x+1}} = 2\sum_{k=0}^\infty \frac{(2x+1)^{-(2k+1)}}{2k+1} \ge \frac{2}{2x+1}$, the functional equation $\Gamma(x + 2) = (x + 1)\Gamma(x + 1)$ yields
+\[
+\phi(x + 1) - \phi(x)
+= \log(x + 1) - \Bigl(x + \frac{3}{2}\Bigr)\log(x + 1) + \Bigl(x + \frac{1}{2}\Bigr)\log x + 1
+= 1 - \Bigl(x + \frac{1}{2}\Bigr)\log\Bigl(1 + \frac{1}{x}\Bigr) \le 0.
+\]
+Thus $\phi(\frac{n}{2})$ is nonincreasing under $n \mapsto n + 2$. At $n = 1$, $\Gamma(\frac{3}{2}) = \frac{\sqrt{\pi}}{2}$ gives $A_1 = \frac{\sqrt{\pi}}{2}\sqrt{2e} = \sqrt{\pi e/2}$; at $n = 2$, $\Gamma(2) = 1$ gives $A_2 = e < \sqrt{\pi e} = \sqrt{\pi e/2}\,\sqrt{2}$ since $e < 2.72 < 3.14 < \pi$. Two-step induction on $n$ gives $A_n \le \sqrt{\pi e/2}\,\sqrt{n}$ for all $n \ge 1$.
+
+(b) Suppose $\mathbf{1}_{B(0,r)}(z)/\vol(B(0,r)) \le c\,h_t(z)$ for all $z \in \R^n$. Approaching $r e_1 \in \partial B(0, r)$ along $(1 - \varepsilon)r e_1$ ($\varepsilon \downarrow 0$) and using continuity of $h_t$ gives $\vol(B(0, r))^{-1} \le c\,h_t(r e_1)$. For any $t > 0$, put $u := t_*/t = \frac{r^2}{2nt} > 0$; since $\log u \le u - 1$, one has $u^{n/2} e^{-nu/2} \le e^{-n/2}$, which rearranges to $h_t(r e_1) \le h_{t_*}(r e_1) = (\vol(B(0, r)) A_n)^{-1}$. Hence $c \ge A_n$, and setting $n = 1$ gives $c \ge A_1 = \sqrt{\pi e/2}$.
+
+(c) For every $x \in \R^n$ and $r > 0$, applying~\eqref{eq:kernel-bridge} at $y = x - z$, multiplying by $|f(z)|$, and integrating in $z$ bounds $\vol(B(x, r))^{-1}\int_{B(x, r)}|f(z)|\,dz$ by $A_n\int_{\R^n} h_{t_*}(x - z)|f(z)|\,dz \le A_n\sup_{s>0}\int_{\R^n} h_s(x - z)|f(z)|\,dz \le \sqrt{\pi e/2}\,\sqrt{n}\sup_{s>0}\int_{\R^n} h_s(x - z)|f(z)|\,dz$; taking $\sup_{r > 0}$ yields both maximal inequalities. Finally, if $|f| \le M$, translation invariance and $\int_{\R^n} h_s(z)\,dz = (\int_{\R} (4\pi s)^{-1/2} e^{-u^2/(4s)}\,du)^n = 1$ yield $\int_{\R^n} h_s(x - z)|f(z)|\,dz \le M$ for every $s > 0$.
+\end{proof}
+
+\begin{theorem}[Conditional Weak-Type $(1,1)$ Transfer; \lean{heat\_\allowbreak maximal\_\allowbreak weak\_\allowbreak bound\_\allowbreak implies\_\allowbreak ball\_\allowbreak weak\_\allowbreak bound}]\label{thm:ss-transfer}
+Define the propositions (cf.\ Spector and Stockdale~\cite[Theorems~1.2 and~1.1]{SpectorStockdale2026}, neither assumed outside this implication):
+\begin{align*}
+\mathsf{HeatMaximalWeakBound} &:\iff \exists\,C > 0,\;\forall\,n \ge 1,\;\forall\,f \in L^1(\R^n),\\
+&\qquad \|\mathcal{H}_* f\|_{L^{1,\infty}(\R^n)} \le C\log(1 + n)\|f\|_{L^1(\R^n)},\\
+\mathsf{SpectorStockdaleMainTheorem} &:\iff \exists\,C' > 0,\;\forall\,n \ge 1,\;\forall\,f \in L^1(\R^n),\\
+&\qquad \|\mathcal{M}f\|_{L^{1,\infty}(\R^n)} \le C'\sqrt{n}\log(1 + n)\|f\|_{L^1(\R^n)}.
+\end{align*}
+Then $\mathsf{HeatMaximalWeakBound} \implies \mathsf{SpectorStockdaleMainTheorem}$; moreover, for every $C \in \R$, if $\|\mathcal{H}_* g\|_{L^{1,\infty}(\R^n)} \le C\log(1+n)\|g\|_{L^1(\R^n)}$ holds for all $n \ge 1$ and $g \in L^1(\R^n)$, then $\|\mathcal{M}f\|_{L^{1,\infty}(\R^n)} \le \sqrt{\pi e/2}\,C\sqrt{n}\log(1+n)\|f\|_{L^1(\R^n)}$ holds for all $n \ge 1$ and $f \in L^1(\R^n)$.
+\end{theorem}
+
+\begin{proof}
+Let $f \in L^1(\R^n)$ and set $g := |f| \in L^1(\R^n)$, so $\|g\|_{L^1(\R^n)} = \|f\|_{L^1(\R^n)}$ and $\int_{\R^n} h_t(x - y)|f(y)|\,dy = |\int_{\R^n} h_t(x - y) g(y)\,dy|$ for every $t > 0$, whence $\sup_{t > 0}\int_{\R^n} h_t(x - y)|f(y)|\,dy = \mathcal{H}_* g(x)$. By Theorem~\ref{thm:ss-bridge}(c), setting $K_n := \sqrt{\pi e/2}\,\sqrt{n} > 0$, for every threshold $a > 0$ we have $\{\mathcal{M}f > a\} \subseteq \{\mathcal{H}_* g > a/K_n\}$. Applying the assumed weak-$(1,1)$ bound for $\mathcal{H}_*$ to $g$ at threshold $b = a/K_n > 0$ gives
+\begin{align*}
+a\,\vol\bigl(\{\mathcal{M}f > a\}\bigr)
+&\le K_n\cdot \frac{a}{K_n}\vol\bigl(\{\mathcal{H}_* g > a/K_n\}\bigr) \\
+&\le K_n\,C\log(1 + n)\|g\|_{L^1(\R^n)}
+= \sqrt{\frac{\pi e}{2}}\,C\sqrt{n}\log(1 + n)\|f\|_{L^1(\R^n)}.
+\end{align*}
+Taking the supremum over $a > 0$ establishes the explicit constant transfer with $C' = \sqrt{\pi e/2}\,C$.
+\end{proof}
+
+\section{Parabolic Tauberian Bounds, Collar Absorption, and Curl-Free Hessian Null Lagrangians}\label{sec:parabolic}
+
+\subsection{Analytic Mechanism and Intuition}
+
+A natural parabolic approach to bounding $h_n$ caps the initial datum at threshold $\kappa > 0$ via a caloric balayage domain $\Omega \subset \R^n$ of volume $\le m/\kappa$ ($m = \|f\|_{L^1}$), so that on $\Omega^c$ the heat evolution $\Phi(y, t) = (e^{t\Delta}\tilde{f})(y)$ satisfies an ergodic Ces\`aro average $\le \kappa$ in logarithmic time $v = \log t$, and then attempts to control $\sup_{t > 0}\Phi(y, t)$ by a temporal Littlewood--Paley square function $\int_0^\infty t(\partial_t\Phi)^2\,dt$. In high dimension, two obstructions immediately confront a naive $L^2$ energy argument:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Temporal Tauberian exponent:} Pointwise excursions of $\Phi(y, \cdot)$ above $\lambda \gg \kappa$ against an ergodic Ces\`aro mean $\le \kappa$ force a rapid drop over a log-time interval of length $\delta \asymp \kappa/\Phi_*$, so 1D Cauchy--Schwarz yields a \emph{cubic} lower bound $\int_{\{\Phi > 2\kappa\}} t(\partial_t\Phi)^2\,dt \gtrsim \Phi_*^3/\kappa$ rather than quadratic $\Phi_*^2$. Optimizing the cap threshold $\kappa = \lambda/(8 + B)$ converts an exterior above-$2\kappa$ temporal square-function bound $Q$ into a cube-root weak-$(1,1)$ bound $16 + O(Q^{1/3})$, and combining Naor--Tao scale localization to $[t_{\min}, n^2 t_{\min}]$ with $O(\log n)$ dyadic octaves yields $(\log n)^{1/3} Q_{\mathrm{oct}}^{1/3}$ (Theorems~\ref{thm:tauberian}--\ref{thm:window-log13}).
+\item \emph{Spatiotemporal Rellich coupling, Cordes Hessian terms, and spatial curl-freeness:} Isolating $t(\partial_t\Phi)^2$ on $\{\Phi > 2\kappa\}$ via a smooth ramp $\psi_2(\Phi)$ requires a Rellich multiplier that cancels mixed third derivatives $\partial_{y_i}\partial_t\Phi$ (Theorem~\ref{thm:rellich-pt}), leaving a collar flux $\sim \kappa^{-2}\int_{\{\kappa < \Phi < 2\kappa\}} t|\nabla\Phi|^4$. Completing the Hilbert--Schmidt Hessian square absorbs the indefinite Cordes term $\langle\nabla\Phi, (D^2\Phi)\nabla\Phi\rangle$ into $\|D^2\Phi\|_{\HS}^2 + \kappa^{-2}|\nabla\Phi|^4$ (Theorem~\ref{thm:collar-encroach}), while on $\R^n$ the curl-free Hessian null Lagrangian $(\Delta\psi)^2 - \|D^2\psi\|_{\HS}^2 = \operatorname{div}((\Delta\psi)\nabla\psi - (D^2\psi)\nabla\psi)$ equates $\|D^2\psi\|_{L^2}$ to $\|\Delta\psi\|_{L^2}$ with zero dimension loss, yielding the all-dimension Miranda--Nirenberg constant $9$ (and sharp 1D constant $9/\pi^2 < 1$; Theorems~\ref{thm:miranda-nine}--\ref{thm:sznagy-stampacchia}).
+\end{enumerate}
+
+\subsection{Tauberian Optimization, Collar Quartic Absorption, and Hessian Identities}
+
+\begin{theorem}[Ball Microdoubling and Cubic Tauberian Constants; \lean{euclidean\_\allowbreak ball\_\allowbreak microdoubling\_\allowbreak and\_\allowbreak cubic\_\allowbreak tauberian}]\label{thm:tauberian}
+For every $n \ge 1$, $x \in \R^n$, and $r > 0$, one has $(1 + \frac{1}{n})^n < e < 5$ and $\vol(B(x, (1 + \frac{1}{n})r)) < e\,\vol(B(x, r))$. Furthermore:
+\begin{enumerate}[label=(\alph*)]
+\item If $Q_{\mathrm{glob}} \ge 0$ and $h_n \le 16 + 2(1 - \frac{1}{2}e^{1/4})^{-2/3} Q_{\mathrm{glob}}^{1/3}$, then $h_n \le 16 + 3.967\,Q_{\mathrm{glob}}^{1/3} \le 16 + 4\,Q_{\mathrm{glob}}^{1/3}$.
+\item If $Q_{\mathrm{oct}} \ge 0$ and $H_{\mathrm{oct}} \le 16 + 2^{4/3}(1 - \frac{1}{2}e^{1/4})^{-2/3} Q_{\mathrm{oct}}^{1/3}$, then $H_{\mathrm{oct}} \le 16 + 4.998\,Q_{\mathrm{oct}}^{1/3} \le 16 + 5\,Q_{\mathrm{oct}}^{1/3}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For $n \ge 1$, strict concavity of $\log$ (equivalently $1 + u < e^u$ for $u = \frac{1}{n} > 0$) gives $\log(1 + \frac{1}{n}) < \frac{1}{n}$, so $n\log(1 + \frac{1}{n}) < 1$ and $(1 + \frac{1}{n})^n < e$; the standard rational Taylor bracket $e < 2.72 < 5$ gives $e < 5$. Since $\vol(B(x, \rho)) = \omega_n \rho^n$ with $\omega_n r^n > 0$, we obtain $\vol(B(x, (1 + \frac{1}{n})r)) = (1 + \frac{1}{n})^n \vol(B(x, r)) < e\,\vol(B(x, r))$.
+
+To explain the origin of the exact Tauberian prefactors in~(a)--(b) (formalized in \lean{HeatWindowedTauberian.lean}), if $F(v) = \Phi(y, e^v) \ge 0$ obeys the ergodic exponential Ces\`aro average bound $\int_0^\infty e^{-a} F(v - a)\,da \le \kappa$ and reaches $M_I = F(v_0) > 8\kappa$, then on $[v_0, v_0 + \delta]$ with $\delta = 2\kappa/M_I < \frac{1}{4}$ one has $\min_{[v_0, v_0+\delta]} F \le \frac{e^\delta}{e^\delta - 1}\kappa \le \frac{e^{1/4}}{2} M_I$ (since $e^\delta - 1 \ge \delta$), so $F_+ := \max(F - 2\kappa, 0)$ drops by at least $(1 - \frac{1}{2}e^{1/4})M_I$ across length $\delta$, giving $\int_{v_0}^{v_0+\delta} (F_+')^2\,dv \ge (1 - \frac{1}{2}e^{1/4})^2 \frac{M_I^2}{\delta} = \frac{1}{2}(1 - \frac{1}{2}e^{1/4})^2 \frac{M_I^3}{\kappa}$ (doubled to $c_0 = (1 - \frac{1}{2}e^{1/4})^2$ when both $[v_0 - \delta, v_0]$ and $[v_0, v_0 + \delta]$ lie inside the padded window, and equal to $\frac{1}{2}c_0$ on an unpadded window of log-length $\ge \frac{1}{2}$ such as $[0, \log 2]$). Balancing $|\Omega| \le m/\kappa$ and Chebyshev's inequality on $\{\Phi_* > \lambda\} \setminus \Omega$ at $\kappa = \lambda/(8 + c_0^{-1/3} Q^{1/3})$ produces $16 + 2 c_0^{-1/3} Q^{1/3}$.
+
+For the numerical brackets in~(a)--(b), from $e^u \le (1 - u)^{-1}$ or the Taylor remainder at $u = \frac{1}{4}$, one has
+\[
+e^{1/4} = \sum_{k=0}^4 \frac{4^{-k}}{k!} + \sum_{k=5}^\infty \frac{4^{-k}}{k!}
+< 1 + \frac{1}{4} + \frac{1}{32} + \frac{1}{384} + \frac{1}{6144} + \frac{4^{-5}}{120}\cdot\frac{4}{3}
+< 1.284026,
+\]
+whence $1 - \frac{1}{2}e^{1/4} > 1 - 0.642013 = 0.357987$. Cubing both sides of $2(1 - \frac{1}{2}e^{1/4})^{-2/3} < 3.967$ is equivalent to $8 < 3.967^3 (1 - \frac{1}{2}e^{1/4})^2$: since $3.967^3 > 62.429$ and $0.357987^2 > 0.128154$, their product exceeds $8.0005 > 8$. Likewise, $2^{4/3}(1 - \frac{1}{2}e^{1/4})^{-2/3} < 4.998$ is equivalent to $16 < 4.998^3 (1 - \frac{1}{2}e^{1/4})^2$, and $4.998^3 \times 0.128154 > 124.850 \times 0.128154 > 16.00002 > 16$. Since $Q_{\mathrm{glob}}^{1/3}, Q_{\mathrm{oct}}^{1/3} \ge 0$ and $3.967 < 4$, $4.998 < 5$, both chains follow.
+\end{proof}
+
+\begin{theorem}[Conditional $(\log n)^{1/3}$ Windowed Heat Synthesis; \lean{windowed\_\allowbreak heat\_\allowbreak log\_\allowbreak one\_\allowbreak third\_\allowbreak synthesis}]\label{thm:window-log13}
+Let $n \ge 3$, $Q_{\mathrm{oct}} \ge 0$, and $H_{\mathrm{win}}, Q_{\mathrm{win}} : \R \times \R \to \R$. Assume:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{(Polynomial-window scale localization \lean{hNT}, cf.~\cite{NaorTao2010}.)} $C_{\mathrm{NT}} \ge 0$, and for every $M \in \R$, if $H_{\mathrm{win}}(t_{\min}, n^2 t_{\min}) \le M$ for all $t_{\min} > 0$, then $h_n \le C_{\mathrm{NT}}(1 + M)$;
+\item \emph{(Padded windowed cubic Tauberian bound \lean{hTaub}.)} For all $0 < t_a \le t_b$, one has $Q_{\mathrm{win}}(e^{-1/4}t_a, e^{1/4}t_b) \ge 0$ and
+\[
+H_{\mathrm{win}}(t_a, t_b)
+\le 16 + 2\bigl(1 - \tfrac{1}{2}e^{1/4}\bigr)^{-2/3} Q_{\mathrm{win}}\bigl(e^{-1/4}t_a,\, e^{1/4}t_b\bigr)^{1/3};
+\]
+\item \emph{(Dyadic time-octave additivity \lean{hOct}.)} For every $t_{\min} > 0$, $Q_{\mathrm{win}}(e^{-1/4}t_{\min}, e^{1/4}n^2 t_{\min}) \le (3\log n + 2)Q_{\mathrm{oct}}$ (reflecting covering $[e^{-1/4}t_{\min}, e^{1/4}n^2 t_{\min}]$ by $K_n = \lceil\frac{2\log n + 1/2}{\log 2}\rceil \le 3\log n + 2$ octaves).
+\end{enumerate}
+Then
+\[
+h_n \le C_{\mathrm{NT}}\bigl(17 + 3.967(3\log n + 2)^{1/3} Q_{\mathrm{oct}}^{1/3}\bigr)
+\le 17\,C_{\mathrm{NT}}\bigl(1 + (\log n)^{1/3} Q_{\mathrm{oct}}^{1/3}\bigr).
+\]
+\end{theorem}
+
+\begin{proof}
+Fix any $t_{\min} > 0$ and apply~(ii) to $t_a = t_{\min} \le n^2 t_{\min} = t_b$. Since $Q_{\mathrm{win}}(e^{-1/4}t_{\min},\allowbreak e^{1/4}n^2 t_{\min}) \ge 0$, Theorem~\ref{thm:tauberian}(a) and monotonicity of $u \mapsto u^{1/3}$ on $[0, \infty)$ combined with~(iii) give
+\begin{align*}
+H_{\mathrm{win}}(t_{\min}, n^2 t_{\min})
+&\le 16 + 3.967\,Q_{\mathrm{win}}\bigl(e^{-1/4}t_{\min},\, e^{1/4}n^2 t_{\min}\bigr)^{1/3} \\
+&\le 16 + 3.967\,(3\log n + 2)^{1/3} Q_{\mathrm{oct}}^{1/3} =: M.
+\end{align*}
+Since $t_{\min} > 0$ is arbitrary and $C_{\mathrm{NT}} \ge 0$, hypothesis~(i) gives $h_n \le C_{\mathrm{NT}}(1 + M) = C_{\mathrm{NT}}(17 + 3.967(3\log n + 2)^{1/3} Q_{\mathrm{oct}}^{1/3})$, proving the first inequality. For $n \ge 3$, $e < 3 \le n$ implies $\log n > 1$, so $3\log n + 2 < 5\log n$. Since $5 < 8 = 2^3$, we have $(3\log n + 2)^{1/3} \le 5^{1/3}(\log n)^{1/3} < 2(\log n)^{1/3}$, whence $3.967(3\log n + 2)^{1/3} < 7.934(\log n)^{1/3} \le 17(\log n)^{1/3}$. Multiplying by $C_{\mathrm{NT}} \ge 0$ and $Q_{\mathrm{oct}}^{1/3} \ge 0$ yields the second inequality.
+\end{proof}
+
+\begin{theorem}[Pointwise $C^2$ Rellich Spatiotemporal Cancellation; \lean{rellich\_\allowbreak spatiotemporal\_\allowbreak divergence\_\allowbreak cancellation}]\label{thm:rellich-pt}
+For every $C^2$ function $\Phi : \R^n \times \R \to \R$, every point $(y, t) \in \R^n \times \R$, and every $\psi : \R \to \R$ differentiable at $\Phi(y, t)$,
+\begin{align*}
+&\sum_{i=1}^n \partial_{y_i}\bigl(\psi(\Phi)\,t\,\partial_t\Phi\,\partial_{y_i}\Phi\bigr)
++ \partial_t\Bigl(-\tfrac{1}{2}\psi(\Phi)\,t\,\|\nabla_y\Phi\|^2\Bigr) \\
+&\qquad = -\psi(\Phi)\,t\,(\partial_t\Phi - \Delta_y\Phi)\,\partial_t\Phi
++ \psi(\Phi)\,t\,(\partial_t\Phi)^2
+- \tfrac{1}{2}\psi'(\Phi)\,t\,(-\partial_t\Phi)\,\|\nabla_y\Phi\|^2
+- \tfrac{1}{2}\psi(\Phi)\,\|\nabla_y\Phi\|^2.
+\end{align*}
+\end{theorem}
+
+\begin{proof}
+Since $\Phi \in C^2(\R^n \times \R)$ and $\psi$ is differentiable at $\Phi(y, t)$, the product and chain rules give for each coordinate $i \in \{1, \dots, n\}$ at $(y, t)$:
+\[
+\partial_{y_i}\bigl(\psi(\Phi)\,t\,\partial_t\Phi\,\partial_{y_i}\Phi\bigr)
+= \psi'(\Phi)\,t\,\partial_t\Phi\,(\partial_{y_i}\Phi)^2
++ \psi(\Phi)\,t\,(\partial_{y_i}\partial_t\Phi)\,\partial_{y_i}\Phi
++ \psi(\Phi)\,t\,\partial_t\Phi\,\partial_{y_i y_i}^2\Phi.
+\]
+Summing over $i = 1, \dots, n$ and writing $\|\nabla_y\Phi\|^2 = \sum_{i=1}^n (\partial_{y_i}\Phi)^2$ and $\Delta_y\Phi = \sum_{i=1}^n \partial_{y_i y_i}^2\Phi$ yields
+\[
+\sum_{i=1}^n \partial_{y_i}\bigl(\psi(\Phi)\,t\,\partial_t\Phi\,\partial_{y_i}\Phi\bigr)
+= \psi'(\Phi)\,t\,\partial_t\Phi\,\|\nabla_y\Phi\|^2
++ \psi(\Phi)\,t\sum_{i=1}^n (\partial_{y_i}\partial_t\Phi)\,\partial_{y_i}\Phi
++ \psi(\Phi)\,t\,\partial_t\Phi\,\Delta_y\Phi.
+\]
+Differentiating $-\frac{1}{2}\psi(\Phi)\,t\,\|\nabla_y\Phi\|^2$ with respect to $t$ at $(y, t)$ likewise gives
+\[
+\partial_t\Bigl(-\tfrac{1}{2}\psi(\Phi)\,t\,\|\nabla_y\Phi\|^2\Bigr)
+= -\tfrac{1}{2}\psi'(\Phi)\,t\,\partial_t\Phi\,\|\nabla_y\Phi\|^2
+- \tfrac{1}{2}\psi(\Phi)\,\|\nabla_y\Phi\|^2
+- \psi(\Phi)\,t\sum_{i=1}^n (\partial_t\partial_{y_i}\Phi)\,\partial_{y_i}\Phi.
+\]
+Because $\Phi$ is $C^2$, Schwarz's theorem gives $\partial_{y_i}\partial_t\Phi(y, t) = \partial_t\partial_{y_i}\Phi(y, t)$ for every $i$, so the mixed third-order sums cancel identically upon adding the two displays. Finally, combining $(\psi' - \frac{1}{2}\psi')\,t\,\partial_t\Phi\,\|\nabla_y\Phi\|^2 = -\frac{1}{2}\psi'(\Phi)\,t\,(-\partial_t\Phi)\,\|\nabla_y\Phi\|^2$ and rewriting $\psi(\Phi)\,t\,\partial_t\Phi\,\Delta_y\Phi = -\psi(\Phi)\,t\,(\partial_t\Phi - \Delta_y\Phi)\,\partial_t\Phi + \psi(\Phi)\,t\,(\partial_t\Phi)^2$ yields the stated identity.
+\end{proof}
+
+\begin{theorem}[Coupled Order-0/Order-1 Collar Quartic Absorption and Volume Encroachment; \lean{coupled\_\allowbreak collar\_\allowbreak quartic\_\allowbreak absorption\_\allowbreak and\_\allowbreak volume\_\allowbreak encroachment}]\label{thm:collar-encroach}
+Let $(X, \mu)$ be a measure space, $n \ge 1$, $\Omega_{\mathrm{st}} \subseteq X$, $\kappa, m > 0$, and $\Lambda_{\mathrm{grad}} \ge 0$. Let $\Phi, t, \partial_t\Phi, w : X \to \R$, $g : X \to \R^n$, and $H : X \to \R^{n \times n}$ satisfy $t \ge 0$ $\mu$-a.e.\ and $w \ge 0$ $\mu|_{\Omega_{\mathrm{st}}}$-a.e. Set $\psi_2(s) := \min(1, \max(\frac{s - \kappa}{\kappa}, 0))^2$, $\tilde{\psi}_2'(s) := \frac{2(s - \kappa)}{\kappa^2}\mathbf{1}_{(\kappa, 2\kappa)}(s)$, and $\mathcal{C} := \{p \in X : \kappa < \Phi(p) < 2\kappa\}$ (assumed measurable), with all below integrands $\mu$-integrable. Assume:
+\begin{enumerate}[label=(\roman*)]
+\item $\kappa m\,Q_{>2\kappa} \le \int_X \psi_2(\Phi)\,t\,(\partial_t\Phi)^2\,d\mu$;
+\item \emph{(Order-0 Bochner identity.)}
+\begin{align*}
+&\int_X \psi_2(\Phi)\,t\,(\partial_t\Phi)^2\,d\mu + \int_X \psi_2(\Phi)\,t\,\|H\|_{\HS}^2\,d\mu \\
+&\qquad + \int_X \tilde{\psi}_2'(\Phi)\,t\,\langle g, H g\rangle\,d\mu + \int_{\Omega_{\mathrm{st}}} t\,\tilde{\psi}_2'(\Phi)\,w\,\|g\|^2\,d\mu = I_{\mathrm{src}}^{(0)};
+\end{align*}
+\item \emph{(Order-1 Rellich inequality.)} $\int_X \psi_2(\Phi)\,t\,(\partial_t\Phi)^2\,d\mu \le I_{\mathrm{src}}^{(2)} + \int_{\mathcal{C}} \frac{\Phi - \kappa}{\kappa^2}\,t\,(-\partial_t\Phi)\,\|g\|^2\,d\mu$;
+\item \emph{(Collar Dirichlet and Li--Yau ratio bounds.)} $\int_{\mathcal{C}} \|g\|^2\,d\mu \le \kappa m$, and $\frac{t(p)\,\|g(p)\|^2}{\Phi(p)^2} \le \Lambda_{\mathrm{grad}}$ for all $p \in \mathcal{C}$.
+\end{enumerate}
+Setting $I_{\mathrm{quart}} := \kappa^{-2}\int_{\mathcal{C}} t\,\|g\|^4\,d\mu$, one has
+\[
+\kappa m\,Q_{>2\kappa}
+\le \min\bigl(2 I_{\mathrm{src}}^{(2)},\, I_{\mathrm{src}}^{(0)}\bigr) + I_{\mathrm{quart}}
+\le \min\bigl(2 I_{\mathrm{src}}^{(2)},\, I_{\mathrm{src}}^{(0)}\bigr) + 4\Lambda_{\mathrm{grad}}\kappa m.
+\]
+Moreover, if $\Omega \subseteq \R^n$ has finite Lebesgue measure $\vol(\Omega) \le m/\kappa$ and $C_D, t_{\mathrm{enc}} > 0$ are such that $\Lambda > \log C_D \implies \exists\,x_c \in \R^n,\; B(x_c, 2\sqrt{t_{\mathrm{enc}}(\Lambda - \log C_D)}) \subseteq \Omega$, then with $R_{\mathrm{vol}} := (m/(\kappa\omega_n))^{1/n}$ one has
+\[
+\Lambda \le \log C_D + \frac{R_{\mathrm{vol}}^2}{4 t_{\mathrm{enc}}},
+\qquad\text{and}\qquad
+C_D < \sqrt{n} \implies \Lambda < \frac{1}{2}\log n + \frac{R_{\mathrm{vol}}^2}{4 t_{\mathrm{enc}}}.
+\]
+\end{theorem}
+
+\begin{proof}
+On $\mathcal{C} = \{\kappa < \Phi < 2\kappa\}$, $\sqrt{\psi_2(\Phi)} = \frac{\Phi - \kappa}{\kappa}$, so $\frac{2}{\kappa}\sqrt{\psi_2(\Phi)} = \tilde{\psi}_2'(\Phi)$. Hence at every $p \in X$, expanding the Frobenius norm of the matrix $\sqrt{\psi_2(\Phi)}\,H + \kappa^{-1}\mathbf{1}_{\mathcal{C}}\,g\otimes g$ yields
+\[
+0 \le \sum_{i, j=1}^n \Bigl(\sqrt{\psi_2(\Phi)}\,H_{ij} + \kappa^{-1}\mathbf{1}_{\mathcal{C}}\,g_i g_j\Bigr)^2
+= \psi_2(\Phi)\|H\|_{\HS}^2 + \tilde{\psi}_2'(\Phi)\langle g, H g\rangle + \kappa^{-2}\mathbf{1}_{\mathcal{C}}\|g\|^4.
+\]
+Multiplying by $t \ge 0$ ($\mu$-a.e.), dropping the nonnegative potential term $t\,\tilde{\psi}_2'(\Phi)\,w\,\|g\|^2 \ge 0$ on $\Omega_{\mathrm{st}}$, and substituting into~(ii) yields $\int_X \psi_2(\Phi) t (\partial_t\Phi)^2\,d\mu \le I_{\mathrm{src}}^{(0)} + I_{\mathrm{quart}}$. Independently, on $\mathcal{C}$ Young's inequality $ab \le \frac{1}{2}a^2 + \frac{1}{2}b^2$ with $a = \frac{\Phi - \kappa}{\kappa}\sqrt{t}\,(-\partial_t\Phi)$ and $b = \kappa^{-1}\sqrt{t}\,\|g\|^2$ gives
+\[
+\frac{\Phi - \kappa}{\kappa^2}\,t\,(-\partial_t\Phi)\,\|g\|^2
+\le \frac{1}{2}\psi_2(\Phi)\,t\,(\partial_t\Phi)^2 + \frac{1}{2\kappa^2}\,t\,\|g\|^4;
+\]
+integrating over $\mathcal{C}$, substituting into~(iii), and subtracting $\frac{1}{2}\int_X \psi_2(\Phi) t (\partial_t\Phi)^2\,d\mu$ gives $\int_X \psi_2(\Phi) t (\partial_t\Phi)^2\,d\mu \le 2 I_{\mathrm{src}}^{(2)} + I_{\mathrm{quart}}$. Combining both estimates with~(i) proves $\kappa m Q_{>2\kappa} \le \min(2 I_{\mathrm{src}}^{(2)}, I_{\mathrm{src}}^{(0)}) + I_{\mathrm{quart}}$. On $\mathcal{C}$, $\Phi < 2\kappa$ and~(iv) give $t\|g\|^4 = \frac{t\|g\|^2}{\Phi^2}\Phi^2\|g\|^2 \le 4\kappa^2\Lambda_{\mathrm{grad}}\|g\|^2$, so $I_{\mathrm{quart}} \le 4\Lambda_{\mathrm{grad}}\int_{\mathcal{C}}\|g\|^2\,d\mu \le 4\Lambda_{\mathrm{grad}}\kappa m$.
+
+For the encroachment bound, if $\Lambda \le \log C_D$ then $\Lambda \le \log C_D + \frac{R_{\mathrm{vol}}^2}{4 t_{\mathrm{enc}}}$ since $\frac{R_{\mathrm{vol}}^2}{4 t_{\mathrm{enc}}} > 0$. If $\Lambda > \log C_D$, put $r_{\mathrm{enc}} := 2\sqrt{t_{\mathrm{enc}}(\Lambda - \log C_D)} > 0$: from $B(x_c, r_{\mathrm{enc}}) \subseteq \Omega$ we obtain $\omega_n r_{\mathrm{enc}}^n = \vol(B(x_c, r_{\mathrm{enc}})) \le \vol(\Omega) \le m/\kappa = \omega_n R_{\mathrm{vol}}^n$. Cancelling $\omega_n > 0$ and taking $n$-th roots gives $2\sqrt{t_{\mathrm{enc}}(\Lambda - \log C_D)} \le R_{\mathrm{vol}}$, i.e., $\Lambda \le \log C_D + \frac{R_{\mathrm{vol}}^2}{4 t_{\mathrm{enc}}}$; if $C_D < \sqrt{n}$, strict monotonicity of $\log$ gives $\log C_D < \frac{1}{2}\log n$.
+\end{proof}
+
+\begin{theorem}[Cutoff-Free Inhomogeneous Rellich--Poon Bound; \lean{cutoff\_\allowbreak free\_\allowbreak rellich\_\allowbreak poon\_\allowbreak inhomogeneous\_\allowbreak bound}]\label{thm:poon-inhom}
+Let $(\alpha, \mathcal{A})$ be a measurable space, $(E, \|\cdot\|)$ a real normed vector space, $0 < \tau_* \le t_0$, $(\gamma_\tau)_{\tau \in [\tau_*, t_0]}$ a family of measures on $\alpha$ such that $\gamma_{\tau_*}$ is a probability measure, $E_\Phi : \R \to \R$, $A, F : \R \times \alpha \to \R$, and $G : \alpha \to E$. Assume:
+\begin{enumerate}[label=(\roman*)]
+\item $E_\Phi(t_0) = 0$ and $E_\Phi(\tau_*) = \tau_*\int_\alpha \|G(y)\|^2\,d\gamma_{\tau_*}(y)$, with $G$ and $\|G\|^2$ $\gamma_{\tau_*}$-integrable;
+\item For every $\tau \in [\tau_*, t_0]$, the functions $A_\tau(A_\tau - F_\tau)$, $(A_\tau - \frac{1}{2}F_\tau)^2$, and $F_\tau^2$ are $\gamma_\tau$-integrable, and $\frac{d}{d\tau}E_\Phi(\tau) = 2\tau\int_\alpha A_\tau(y)(A_\tau(y) - F_\tau(y))\,d\gamma_\tau(y)$;
+\item The functions $\tau \mapsto 2\tau\int_\alpha (A_\tau - \frac{1}{2}F_\tau)^2\,d\gamma_\tau$ and $\tau \mapsto \frac{\tau}{2}\int_\alpha F_\tau^2\,d\gamma_\tau$ are interval-integrable on $[\tau_*, t_0]$.
+\end{enumerate}
+Then all three of the following hold with zero spatial cutoff:
+\begin{align*}
+E_\Phi(\tau_*) + \int_{\tau_*}^{t_0} 2\tau\Bigl(\int_\alpha \bigl(A_\tau - \tfrac{1}{2}F_\tau\bigr)^2\,d\gamma_\tau\Bigr)\,d\tau
+&= \int_{\tau_*}^{t_0} \frac{\tau}{2}\Bigl(\int_\alpha F_\tau^2\,d\gamma_\tau\Bigr)\,d\tau,\\
+E_\Phi(\tau_*)
+&\le \int_{\tau_*}^{t_0} \frac{\tau}{2}\Bigl(\int_\alpha F_\tau^2\,d\gamma_\tau\Bigr)\,d\tau,\\
+\tau_*\left\|\int_\alpha G(y)\,d\gamma_{\tau_*}(y)\right\|^2
+&\le \int_{\tau_*}^{t_0} \frac{\tau}{2}\Bigl(\int_\alpha F_\tau^2\,d\gamma_\tau\Bigr)\,d\tau.
+\end{align*}
+\end{theorem}
+
+\begin{proof}
+At every $\tau \in [\tau_*, t_0]$ and $y \in \alpha$, completing the square gives the exact identity
+\[
+2\tau\,A_\tau(y)\bigl(A_\tau(y) - F_\tau(y)\bigr)
+= 2\tau\Bigl(A_\tau(y) - \frac{1}{2}F_\tau(y)\Bigr)^2 - \frac{\tau}{2}F_\tau(y)^2.
+\]
+Integrating in $y$ against $\gamma_\tau$ using~(ii) gives $E_\Phi'(\tau) = 2\tau\int_\alpha (A_\tau - \frac{1}{2}F_\tau)^2\,d\gamma_\tau - \frac{\tau}{2}\int_\alpha F_\tau^2\,d\gamma_\tau$. Integrating in $\tau$ over $[\tau_*, t_0]$ by the fundamental theorem of calculus using~(iii) and $E_\Phi(t_0) = 0$ yields
+\[
+-E_\Phi(\tau_*) = E_\Phi(t_0) - E_\Phi(\tau_*)
+= \int_{\tau_*}^{t_0} 2\tau\Bigl(\int_\alpha \bigl(A_\tau - \tfrac{1}{2}F_\tau\bigr)^2\,d\gamma_\tau\Bigr)\,d\tau
+- \int_{\tau_*}^{t_0} \frac{\tau}{2}\Bigl(\int_\alpha F_\tau^2\,d\gamma_\tau\Bigr)\,d\tau,
+\]
+which rearranges to the first identity. Since $\tau \ge \tau_* > 0$ on $[\tau_*, t_0]$, the middle integral $\int_{\tau_*}^{t_0} 2\tau(\int_\alpha (A_\tau - \frac{1}{2}F_\tau)^2\,d\gamma_\tau)\,d\tau$ is nonnegative, giving the second inequality $E_\Phi(\tau_*) \le \int_{\tau_*}^{t_0} \frac{\tau}{2}(\int_\alpha F_\tau^2\,d\gamma_\tau)\,d\tau$. Finally, because $\gamma_{\tau_*}$ is a probability measure ($\gamma_{\tau_*}(\alpha) = 1$) and $\tau_* > 0$, the triangle inequality for the Bochner integral followed by Cauchy--Schwarz (Jensen's inequality for $u \mapsto u^2$) gives
+\begin{align*}
+\left\|\int_\alpha G(y)\,d\gamma_{\tau_*}(y)\right\|^2
+&\le \left(\int_\alpha \|G(y)\|\cdot 1\,d\gamma_{\tau_*}(y)\right)^2 \\
+&\le \Bigl(\int_\alpha \|G(y)\|^2\,d\gamma_{\tau_*}(y)\Bigr)\Bigl(\int_\alpha 1^2\,d\gamma_{\tau_*}(y)\Bigr)
+= \int_\alpha \|G(y)\|^2\,d\gamma_{\tau_*}(y).
+\end{align*}
+Multiplying by $\tau_* > 0$ and using $E_\Phi(\tau_*) = \tau_*\int_\alpha \|G\|^2\,d\gamma_{\tau_*}$ yields the third inequality.
+\end{proof}
+
+\begin{theorem}[Curl-Free Hessian Null Lagrangian and All-Dimension Miranda--Nirenberg Constant $9$; \lean{curl\_\allowbreak free\_\allowbreak hessian\_\allowbreak null\_\allowbreak lagrangian\_\allowbreak and\_\allowbreak miranda\_\allowbreak nirenberg\_\allowbreak nine}]\label{thm:miranda-nine}
+Let $n \ge 0$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Pointwise $C^3$ null-Lagrangian identity.)} For every $\psi_0 \in C^3(\R^n)$ and $y \in \R^n$,
+\begin{equation}\label{eq:null-lagrangian}
+(\Delta\psi_0(y))^2 - \|D^2\psi_0(y)\|_{\HS}^2
+= \operatorname{div}\bigl((\Delta\psi_0)\nabla\psi_0 - (D^2\psi_0)\nabla\psi_0\bigr)(y).
+\end{equation}
+\item \emph{(Rank-1 Hessian bracket vanishing.)} For every $v \in \R^n$, $\tau \in \R$, $M = \tau v\otimes v$ ($M_{ij} = \tau v_i v_j$), $G = \sum_{i=1}^n v_i^2$, and $T = \sum_{i=1}^n M_{ii}$, all three brackets $T^2 - \sum_{i,j} M_{ij}^2$, $TG - \sum_{i,j} v_i M_{ij} v_j$, and $T(\sum_{i,j} v_i M_{ij} v_j) - \sum_i (\sum_j M_{ij} v_j)^2$ vanish identically.
+\item \emph{(Compactly supported $L^2$ isometry and Miranda--Nirenberg constant $9$.)} For every $\psi \in C_c^3(\R^n)$ with $\sup_{\R^n}|\psi| \le B$ ($B \ge 0$),
+\begin{equation}\label{eq:miranda-9}
+\int_{\R^n} \|D^2\psi(x)\|_{\HS}^2\,dx = \int_{\R^n} (\Delta\psi(x))^2\,dx,
+\qquad
+\int_{\R^n} |\nabla\psi(x)|^4\,dx \le 9\,B^2 \int_{\R^n} (\Delta\psi(x))^2\,dx.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) For $\psi_0 \in C^3(\R^n)$, set $V_i := (\Delta\psi_0)\partial_i\psi_0 - \sum_{j=1}^n (\partial_{ij}\psi_0)\partial_j\psi_0 \in C^1(\R^n)$. Expanding $\sum_{i=1}^n \partial_i V_i$ by the product rule gives
+\[
+\sum_{i=1}^n \partial_i V_i
+= \sum_{i=1}^n (\Delta\psi_0)\,\partial_{ii}\psi_0
++ \sum_{i,k=1}^n (\partial_{ikk}\psi_0)\,\partial_i\psi_0
+- \sum_{i,j=1}^n (\partial_{iij}\psi_0)\,\partial_j\psi_0
+- \sum_{i,j=1}^n (\partial_{ij}\psi_0)^2.
+\]
+By Schwarz symmetry of third-order partial derivatives on $C^3(\R^n)$, $\partial_{ikk}\psi_0 = \partial_{kki}\psi_0$, so relabelling $(i, k) \leftrightarrow (j, i)$ shows that the two third-order sums are identical and cancel out, leaving $(\Delta\psi_0)^2 - \|D^2\psi_0\|_{\HS}^2$.
+
+(b) For $M_{ij} = \tau v_i v_j$, we compute directly: $T = \sum_i \tau v_i^2 = \tau G$; $\sum_{i,j} M_{ij}^2 = \tau^2(\sum_i v_i^2)(\sum_j v_j^2) = \tau^2 G^2 = T^2$; $\sum_{i,j} v_i M_{ij} v_j = \tau(\sum_i v_i^2)(\sum_j v_j^2) = \tau G^2 = TG$; and for each $i$, $\sum_j M_{ij} v_j = \tau v_i(\sum_j v_j^2) = \tau G v_i$, whence $\sum_i (\sum_j M_{ij} v_j)^2 = \tau^2 G^2 \sum_i v_i^2 = \tau^2 G^3 = T(TG) = T(\sum_{i,j} v_i M_{ij} v_j)$. Thus all three differences equal $0$.
+
+(c) For any $F = (F_1, \dots, F_n) \in C_c^1(\R^n; \R^n)$ supported inside $[-R, R]^n$, Fubini's theorem and the 1D fundamental theorem of calculus along the $i$-th coordinate give $\int_{\R^n} \partial_i F_i(x)\,dx = 0$ since $F_i(\dots, \pm R, \dots) = 0$; hence $\int_{\R^n} \operatorname{div} F\,dx = 0$. Applying this to $V = (\Delta\psi)\nabla\psi - (D^2\psi)\nabla\psi \in C_c^1(\R^n; \R^n)$ in~\eqref{eq:null-lagrangian} yields $\int_{\R^n} \|D^2\psi\|_{\HS}^2\,dx = \int_{\R^n} (\Delta\psi)^2\,dx$. Next, apply $\int_{\R^n} \operatorname{div} W\,dx = 0$ to $W := \psi\,|\nabla\psi|^2\nabla\psi \in C_c^2(\R^n; \R^n)$: since $\partial_i(|\nabla\psi|^2) = 2\sum_j (\partial_{ij}\psi)\partial_j\psi$,
+\[
+0 = \int_{\R^n} \operatorname{div}\bigl(\psi\,|\nabla\psi|^2\nabla\psi\bigr)\,dx
+= \int_{\R^n} |\nabla\psi|^4\,dx + \int_{\R^n} \psi\Bigl(|\nabla\psi|^2\Delta\psi + 2\langle\nabla\psi, (D^2\psi)\nabla\psi\rangle\Bigr)\,dx.
+\]
+Pointwise on $\R^n$, Cauchy--Schwarz in $\R^n$ gives $|\langle\nabla\psi, (D^2\psi)\nabla\psi\rangle| \le |\nabla\psi|\,\|(D^2\psi)\nabla\psi\| \le |\nabla\psi|^2\|D^2\psi\|_{\HS}$. Using $|\psi| \le B$, Cauchy--Schwarz in $L^2(\R^n)$, and $\|D^2\psi\|_{\HS, L^2} = \|\Delta\psi\|_{L^2}$, put $I_4 := \int_{\R^n} |\nabla\psi|^4\,dx$ and $I_2 := \int_{\R^n} (\Delta\psi)^2\,dx$:
+\[
+I_4 \le B\int_{\R^n} |\nabla\psi|^2\bigl(|\Delta\psi| + 2\|D^2\psi\|_{\HS}\bigr)\,dx
+\le B\,I_4^{1/2}\bigl(\|\Delta\psi\|_{L^2} + 2\|D^2\psi\|_{\HS, L^2}\bigr)
+= 3 B\,I_4^{1/2} I_2^{1/2}.
+\]
+Squaring (or handling $I_4 = 0$ trivially and cancelling $I_4^{1/2} > 0$) gives $I_4 \le 9 B^2 I_2$.
+\end{proof}
+
+\begin{theorem}[Sharp 1D Sz.-Nagy Constant $\frac{9}{\pi^2}$ and Sub-$\Lambda$ Spatial Square Function; \lean{sz\_\allowbreak nagy\_\allowbreak sharp\_\allowbreak 1d\_\allowbreak constant\_\allowbreak and\_\allowbreak sub\_\allowbreak lambda\_\allowbreak spatial\_\allowbreak square}]\label{thm:sznagy-stampacchia}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Decimal bracket.)} One has $0.91189 < \frac{9}{\pi^2} < 0.91190 < 1$.
+\item \emph{(Sharp 1D single-lobe bound and soliton saturation.)} For every $f \in C^2(\R)$, $a \le b$, and $B \ge 0$ satisfying $|f(x)| \le B$ on $[a, b]$, $f'(a) = f'(b) = 0$, and either $f' \ge 0$ throughout $[a, b]$ or $f' \le 0$ throughout $[a, b]$,
+\[
+\int_a^b (f'(x))^4\,dx \le \frac{9}{\pi^2}\,B^2\int_a^b (f''(x))^2\,dx,
+\]
+with exact algebraic saturation $\frac{\pi}{3} = \frac{9}{\pi^2}(\frac{2\pi/3}{2})^2\frac{\pi}{3}$ at the soliton moment profile $I_1 = \frac{2\pi}{3}$, $I_4 = I_2 = B_{\mathrm{sol}} = \frac{\pi}{3}$.
+\item \emph{($C^{1,1}$ Stampacchia primitive.)} For $\Lambda > 0$, define $\Theta_\Lambda(s) := 0$ for $s \le 0$, $\frac{1}{2}s^2$ for $0 < s \le \Lambda$, and $\Lambda s - \frac{1}{2}\Lambda^2$ for $s > \Lambda$. Then $0 \le \Theta_\Lambda(s) \le \Lambda s$ and $\Theta_\Lambda(s) \le \frac{1}{2}s^2$ for all $s \ge 0$, and $\Theta_\Lambda$ is everywhere differentiable on $\R$ with $\Theta_\Lambda'(s) = \min(\max(s, 0), \Lambda)$.
+\item \emph{(Obstacle $t = 0$ trace and sub-$\Lambda$ spatial square-function bounds.)} On any measure space $(Y, m_Y)$ with $\kappa \ge 0$ and $\Lambda > 0$, if $\mu_{\mathrm{obs}} : Y \to \R$ is integrable (with $\mu_{\mathrm{obs}}^2$ integrable) and satisfies $0 \le \mu_{\mathrm{obs}} \le \kappa$ and $\int_Y \mu_{\mathrm{obs}}\,dm_Y \le m$, then $\frac{1}{2}\int_Y \mu_{\mathrm{obs}}^2\,dm_Y \le \frac{1}{2}\kappa m$. Furthermore, if $u_0 : Y \to \R$ is integrable (with $\Theta_\Lambda \circ u_0$ integrable) and satisfies $u_0 \ge 0$ and $\int_Y u_0\,dm_Y \le m$, then $G_{\mathrm{spat}}^{(\le\Lambda)} \le \int_Y \Theta_\Lambda(u_0)\,dm_Y \implies G_{\mathrm{spat}}^{(\le\Lambda)} \le \Lambda m$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) From $3.141592 < \pi < 3.141593$, we have $9.869600 < \pi^2 < 9.869607$, so $0.91189 \times \pi^2 < 0.91189 \times 9.869607 < 8.999996 < 9 < 9.000094 < 0.91190 \times 9.869600 < 0.91190 \times \pi^2$.
+
+(b) Replacing $f$ by $-f$ if $f' \le 0$, let $u := f' \ge 0$ on $[a, b]$ and choose $x_0 \in [a, b]$ attaining $M := \max_{[a,b]} u = u(x_0) \ge 0$. If $M = 0$, $u \equiv 0$ on $[a, b]$ and both integrals vanish. Suppose $M > 0$. Defining $G(y) := \int_0^y \sqrt{s - s^4/M^3}\,ds$ for $y \in [0, M]$, the substitution $s = M(\sin\theta)^{2/3}$ ($\theta \in [0, \frac{\pi}{2}]$, $ds = \frac{2}{3}M(\sin\theta)^{-1/3}\cos\theta\,d\theta$, $\sqrt{s - s^4/M^3} = M^{1/2}(\sin\theta)^{1/3}\cos\theta$) evaluates
+\[
+G(M) = \frac{2}{3}M^{3/2}\int_0^{\pi/2} \cos^2\theta\,d\theta = \frac{2}{3}M^{3/2}\cdot\frac{\pi}{4} = \frac{\pi}{6}M^{3/2}.
+\]
+By the chain rule, $(G \circ u)'(x) = \sqrt{u(x) - u(x)^4/M^3}\,u'(x)$ on $[a, b]$. Since $u(a) = u(b) = 0$ ($G(0) = 0$) and $u(x_0) = M$, applying the fundamental theorem of calculus on $[a, x_0]$ and $[x_0, b]$ gives
+\begin{align*}
+\frac{\pi}{3}M^{3/2} = 2 G(M) &= \bigl(G(u(x_0)) - G(u(a))\bigr) + \bigl(G(u(x_0)) - G(u(b))\bigr) \\
+&\le \int_a^b \sqrt{u(x) - \frac{u(x)^4}{M^3}}\,|u'(x)|\,dx.
+\end{align*}
+Squaring via Cauchy--Schwarz on $[a, b]$ yields $\frac{\pi^2}{9}M^3 \le (I_1 - I_4/M^3)I_2$, where $I_1 := \int_a^b u = f(b) - f(a) \le |f(b)| + |f(a)| \le 2B$, $I_4 := \int_a^b u^4$, and $I_2 := \int_a^b (u')^2$. Setting $X := I_4/M^3 \ge 0$, the preceding inequality implies $I_1 - X \ge 0$ and $M^3 \le \frac{9}{\pi^2}(I_1 - X)I_2$; multiplying by $X \ge 0$ and applying $X(I_1 - X) \le (\frac{I_1}{2})^2 \le B^2$ gives $I_4 = X M^3 \le \frac{9}{\pi^2} X(I_1 - X) I_2 \le \frac{9}{\pi^2} B^2 I_2$. Direct cancellation confirms $\frac{9}{\pi^2}(\frac{\pi}{3})^2\frac{\pi}{3} = \frac{\pi}{3}$.
+
+(c) For $0 \le s \le \Lambda$, $\frac{1}{2}s^2 \le \frac{1}{2}\Lambda s \le \Lambda s$; for $s > \Lambda$, $\Lambda s - \frac{1}{2}\Lambda^2 \le \Lambda s$ and $\frac{1}{2}s^2 - (\Lambda s - \frac{1}{2}\Lambda^2) = \frac{1}{2}(s - \Lambda)^2 \ge 0$. Differentiability away from $\{0, \Lambda\}$ is immediate, while at $s = 0$ one has $|\Theta_\Lambda(h) - 0| \le \frac{1}{2}h^2 = o(|h|)$ ($\Theta_\Lambda'(0) = 0$) and at $s = \Lambda$ one has $|\Theta_\Lambda(\Lambda + h) - \frac{1}{2}\Lambda^2 - \Lambda h| \le \frac{1}{2}h^2 = o(|h|)$ ($\Theta_\Lambda'(\Lambda) = \Lambda$), matching $\min(\max(s, 0), \Lambda)$ everywhere.
+
+(d) Since $0 \le \mu_{\mathrm{obs}}(y) \le \kappa$, $\mu_{\mathrm{obs}}(y)^2 \le \kappa\,\mu_{\mathrm{obs}}(y)$ pointwise, so $\frac{1}{2}\int_Y \mu_{\mathrm{obs}}^2\,dm_Y \le \frac{1}{2}\kappa\int_Y \mu_{\mathrm{obs}}\,dm_Y \le \frac{1}{2}\kappa m$. Similarly, $u_0(y) \ge 0$ and~(c) give $\Theta_\Lambda(u_0(y)) \le \Lambda u_0(y)$ pointwise, so $G_{\mathrm{spat}}^{(\le\Lambda)} \le \int_Y \Theta_\Lambda(u_0)\,dm_Y \le \Lambda\int_Y u_0\,dm_Y \le \Lambda m$.
+\end{proof}
+
+\section{Stopping-Time Minimax Duality, Focal/Radial Regimes, and Blossom Localization}\label{sec:blossom}
+
+\subsection{Dual Stopping-Time Certification and Top-Down Blossom Intuition}
+
+Classical proofs of the centered Hardy--Littlewood weak-type $(1,1)$ inequality extract a Vitali subcover of pairwise disjoint balls $\{B(y_j, r(y_j))\}$ whose $3$-dilates cover $E = \{\mathcal{M}f > \alpha\}$, losing the doubling factor $3^n$. Linearizing $\mathcal{M}$ by a measurable stopping-time radius $r : E \to (0, \infty)$ with $\vol(B(y, r(y)))^{-1}\int_{B(y, r(y))} |f| \ge \alpha$ on $E$ and integrating against any probability measure $\mu$ supported on $E$ reverses the order of integration via Tonelli's theorem:
+\[
+\alpha\,\vol(E) \le \int_{\R^n} |f(x)|\,\Bigl(\vol(E)\int_E \frac{\mathbf{1}_{B(y, r(y))}(x)}{\vol(B(y, r(y)))}\,d\mu(y)\Bigr)\,dx.
+\]
+Hence proving $\alpha\,\vol(E) \le C\|f\|_{L^1}$ reduces to exhibiting a probability measure $\mu$ on $E$ whose normalized dual co-potential $\vol(E)(T_r^*\mu)(x) := \vol(E)\int_E \vol(B(y, r(y)))^{-1}\mathbf{1}_{B(y, r(y))}(x)\,d\mu(y)$ is bounded everywhere by $C$ (Theorem~\ref{thm:minimax-lp}). When all balls reach or enclose a focal core ($r(y) \ge \|y\|$), concentrating $\mu$ on the outer micro-shell $A_{\mathrm{exp}} = \{e^{-1/n}R_* < \|y\| \le R_*\}$ captures $1 - e^{-1}$ of the volume of $B(0, R_*)$ while keeping $\int_{A_{\mathrm{exp}}}\|y\|^{-n}\,dy = \omega_n$, certifying the dimension-free bound $\le \frac{e}{e - 1}$ (Theorem~\ref{thm:star-focal}).
+
+To localize arbitrary multi-scale radii $r : E \to (0, \infty)$ to a single scale window $[r_0, W r_0)$, naive dyadic decomposition sums over unboundedly many scales, whereas Vitali engulfing across scales loses $3^n$. The deterministic blossom mechanism (Theorem~\ref{thm:blossom}) resolves both issues simultaneously: partitioning scale indices modulo $q(W, \tau) = \lceil\frac{\log(1/\tau)}{\log W}\rceil + 1$ with $\tau = 1/n$ ensures that any two scales $k < m$ in the same residue class satisfy $r_y < \frac{1}{n}r_z$, so $B(y, r_y) \cap B(z, r_z) \ne \emptyset$ implies $y \in B(z, (1 + \frac{1}{n})r_z)$. Excising from top to bottom those $y \in E_k$ heavily covered by $(1 + \frac{1}{n})$-blossomed balls from larger scales sacrifices only $(1 + \frac{1}{n})^n < e$ in volume (instead of $3^n$), while at any query point $x \in \R^n$ the smallest active scale $k_0 \ni y_0$ with $x \in B(y_0, r(y_0))$ absorbs the entire infinite tower of larger scales $m > k_0$ into the single-point retention cap at $y_0$.
+
+\subsection{Minimax Certification, Focal/Radial Bounds, and Multi-Window Transfer}
+
+\begin{theorem}[$t = 0$ Stopping-Time Dual Certification and Finite-Set LP Minimax; \lean{stopping\_\allowbreak time\_\allowbreak minimax\_\allowbreak duality\_\allowbreak and\_\allowbreak finite\_\allowbreak lp\_\allowbreak farkas}]\label{thm:minimax-lp}
+Let $(X, m_X)$ and $(Z, m_Z)$ be measure spaces ($m_Z, \nu$ $s$-finite), $E \subseteq X$ measurable, $K : X \times Z \to [0, \infty]$ measurable, and $\mu$ a probability measure on $X$ with $\mu(E^c) = 0$.
+\begin{enumerate}[label=(\alph*)]
+\item If $\alpha \le \int_Z K(y, z)\,d\nu(z)$ for all $y \in E$, then
+\[
+\alpha\,m_X(E) \le \Bigl(\sup_{z \in Z} m_X(E)\int_E K(y, z)\,d\mu(y)\Bigr)\,\nu(Z).
+\]
+\item If $\alpha' \le \allowbreak \int_Z K(y, z)|f(z)|\,dm_Z(z)$ for all $y \in E$ ($|f|$ $m_Z$-a.e.\ measurable) and $m_X(E)\allowbreak\int_E K(y, z)\,d\mu(y) \le \allowbreak C$ for $m_Z$-a.e.\ $z$, then $\alpha'\,m_X(E) \le C\|f\|_{L^1(m_Z)}$.
+\item For every $M, N \ge 1$ and $A \in \R^{M \times N}$, on the standard simplices $\Delta_k = \{w \in \R_{\ge 0}^k : \allowbreak \sum_{i=1}^k w_i = 1\}$, there exists a saddle $(w_*, p_*) \in \allowbreak \Delta_M \times \Delta_N$ attaining exact minimax equality
+\[
+\min_{w \in \Delta_M}\max_{j} (w^\top A)_j = \max_{p \in \Delta_N}\min_{i} (Ap)_i.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $\mu(X) = 1$ and $\mu(E^c) = 0$, $\mu(E) = 1$. For~(a), integrating $\alpha \le \int_Z K(y, z)\,d\nu(z)$ over $y \in E$ against $\mu$, multiplying by $m_X(E)$, and applying Tonelli's theorem gives
+\begin{align*}
+\alpha\,m_X(E) &\le m_X(E)\int_E\Bigl(\int_Z K(y, z)\,d\nu(z)\Bigr)\,d\mu(y) \\
+&= \int_Z \Bigl(m_X(E)\int_E K(y, z)\,d\mu(y)\Bigr)\,d\nu(z)
+\le \Bigl(\sup_{z \in Z} m_X(E)\int_E K(y, z)\,d\mu(y)\Bigr)\,\nu(Z).
+\end{align*}
+Part~(b) follows identically by replacing $d\nu(z)$ with $|f(z)|\,dm_Z(z)$ and bounding $m_X(E)\allowbreak\int_E K(y, z)\,d\mu(y) \le \allowbreak C$ $m_Z$-a.e. For~(c), $\Delta_M$ and $\Delta_N$ are nonempty and compact, and the functions $w \mapsto \allowbreak \max_j (w^\top A)_j$ and $p \mapsto \allowbreak \min_i (Ap)_i$ are continuous, so $v_1 := \allowbreak \min_{w \in \Delta_M}\allowbreak\max_j (w^\top A)_j$ and $v_2 := \allowbreak \max_{p \in \Delta_N}\allowbreak\min_i (Ap)_i$ are attained at some $w_* \in \Delta_M$ and $p_* \in \Delta_N$. For every $(w, p) \in \Delta_M \times \Delta_N$, $\min_i (Ap)_i \le \allowbreak \sum_i w_i (Ap)_i = \allowbreak \sum_j (w^\top A)_j p_j \le \allowbreak \max_j (w^\top A)_j$, so $v_2 \le v_1$. If $v_2 < v_1$, fix $\gamma \in (v_2, v_1)$: then the nonempty compact convex image $K_1 := \{w^\top A : \allowbreak w \in \Delta_M\} \subset \allowbreak \R^N$ is disjoint from the closed convex orthant $K_2 := \{v \in \R^N : \allowbreak v_j \le \gamma\;\forall j\}$. By geometric Hahn--Banach separation, there exist $\ell \in \R^N \setminus \{0\}$ and $s \in \R$ with $\langle \ell, v\rangle < \allowbreak s < \allowbreak \langle \ell, u\rangle$ for all $v \in K_2$ and $u \in K_1$. If $\ell_{j_0} < 0$ for some $j_0$, sending $t \to -\infty$ in $v = \gamma\mathbf{1} + \allowbreak t e_{j_0} \in \allowbreak K_2$ makes $\langle \ell, v\rangle \to \allowbreak +\infty$, contradicting $\langle \ell, v\rangle < s$; hence $\ell_j \ge 0$ for all $j$ and $\sum_j \ell_j > 0$. Evaluating at $v = \gamma\mathbf{1} \in K_2$ and $u = e_i^\top A \in K_1$ gives $\gamma\sum_j \ell_j < \allowbreak s < \allowbreak (A\ell)_i$ for every $i$, so $p := (\sum_j \ell_j)^{-1}\ell \in \allowbreak \Delta_N$ satisfies $\min_i (Ap)_i > \allowbreak \gamma > \allowbreak v_2$, contradicting optimality of $p_*$.
+\end{proof}
+
+\begin{theorem}[Supercritical Heat Maximum, Paraboloid $< \frac{2}{e-1}$, and Focal $\le \frac{e}{e-1}$ Bounds; \lean{supercritical\_\allowbreak heat\_\allowbreak paraboloid\_\allowbreak and\_\allowbreak star\_\allowbreak focal\_\allowbreak bounds}]\label{thm:star-focal}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Supercritical Bessel series and $A_n \ge e$.)} For $n_1 \ge 1$, $r > 0$, $s \ge \frac{r^2}{2n_1}$, $\beta = \frac{r^2}{4s} \le \frac{n_1}{2}$, and $u \ge 0$,
+\[
+e^{-u}\sum_{k=0}^\infty \frac{\Gamma(n_1/2)}{\Gamma(k + n_1/2)}\,\beta^k\,\frac{u^k}{k!} \le 1,
+\]
+and for all $n_2 \ge 2$, $A_{n_2} \ge A_2 = e$.
+\item \emph{(Paraboloid outer micro-shell $< \frac{2}{e-1}$ and sharp-ball focal $\le \frac{e}{e-1}$.)} For $n_2 \ge 2$, $0 < r_0 \le R_0/2$, and $T \ge R_0^2/n_2$, the forward/backward paraboloid micro-shell factor satisfies
+\[
+\frac{1 - (r_0/R_0)^{n_2}}{1 - (1 - 1/n_2)^{n_2}}\cdot\frac{n_2}{A_{n_2}}\log\frac{1}{1 - 1/n_2}
+< \frac{e}{e - 1}\cdot\frac{n_2}{(n_2 - 1)A_{n_2}} \le \frac{2}{e - 1} < \frac{e}{e - 1}.
+\]
+Furthermore, for every $n_1 \ge 1$, $R_* > 0$, $E \subseteq \overline{B}(0, R_*)$ containing $A_{\mathrm{exp}} := \{y \in \R^{n_1} : e^{-1/n_1}R_* < \|y\| \le R_*\}$, and $r : \R^{n_1} \to \R$ with $r(y) \ge \|y\|$ on $A_{\mathrm{exp}}$, the normalized shell probability measure $\mu_{\mathrm{exp}} := \vol(A_{\mathrm{exp}})^{-1}\vol|_{A_{\mathrm{exp}}}$ satisfies $\mu_{\mathrm{exp}}(E^c) = 0$ and $\vol(E)\int_E \vol(B(y, r(y)))^{-1}\mathbf{1}_{B(y, r(y))}(x)\,d\mu_{\mathrm{exp}}(y) \le \frac{e}{e - 1}$ for all $x \in \R^{n_1}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) From $s \ge r^2/(2n_1)$ we have $0 < \beta = r^2/(4s) \le n_1/2 =: a$. By induction on $k \ge 0$, $\Gamma(k + a) = \Gamma(a)\prod_{j=0}^{k-1}(a + j) \ge \Gamma(a) a^k \ge \Gamma(a)\beta^k$, so $\frac{\Gamma(a)}{\Gamma(k+a)}\beta^k \le 1$ and the series is bounded term-by-term by $e^{-u}\sum_{k=0}^\infty \frac{u^k}{k!} = 1$. Next, $A_2 = \Gamma(2)(2e/2)^1 = e$, while for $n = 3$, $\Gamma(\frac{5}{2}) = \frac{3}{4}\sqrt{\pi}$ gives $A_3^2/e^2 = \frac{9\pi}{16}\cdot\frac{8e}{27} = \frac{\pi e}{6} > \frac{3.14 \times 2.71}{6} > 1.41 > 1$, so $A_3 > e$. For every $n \ge 2$, $\Gamma(\frac{n+2}{2} + 1) = (\frac{n}{2} + 1)\Gamma(\frac{n}{2} + 1)$ gives
+\[
+\frac{A_{n+2}}{A_n} = \Bigl(\frac{n}{2} + 1\Bigr)\frac{(2e/(n+2))^{(n+2)/2}}{(2e/n)^{n/2}}
+= \frac{e}{(1 + 2/n)^{n/2}} \ge 1
+\]
+because $(1 + \frac{2}{n})^{n/2} \le (e^{2/n})^{n/2} = e$. Two-step induction on $n \ge 2$ proves $A_{n_2} \ge e$.
+
+(b) In the paraboloid regime $E \subseteq \{(y, t) : r_0 \le \|y\| \le R_0,\; \|y\|^2/(2n_2) \le t \le T - \|y\|^2/(2n_2)\}$ with $r_0 \le R_0/2$ and $T \ge R_0^2/n_2$, the outer shell $r \in [(1 - 1/n_2)R_0, R_0]$ lies inside $[r_0, R_0]$ (since $1 - 1/n_2 \ge \frac{1}{2}$) and satisfies $T - r^2/(2n_2) \ge R_0^2/n_2 - R_0^2/(2n_2) = R_0^2/(2n_2) \ge r^2/(2n_2)$ (so at $t_* = r^2/(2n_2)$, Theorem~\ref{thm:ss-bridge}(a) bounds the backward heat kernel on the shell by $A_{n_2}^{-1}\vol(B(0, r))^{-1}$). Evaluating the three factors of the outer micro-shell product for $n_2 \ge 2$: first, $1 - (r_0/R_0)^{n_2} < 1$; second, $1 - \frac{1}{n_2} < e^{-1/n_2}$ gives $(1 - \frac{1}{n_2})^{n_2} < e^{-1}$, so $1 - (1 - \frac{1}{n_2})^{n_2} > 1 - e^{-1} = \frac{e - 1}{e} > 0$ and $(1 - (1 - \frac{1}{n_2})^{n_2})^{-1} < \frac{e}{e - 1}$; third, $\log\frac{1}{1 - 1/n_2} = \log(1 + \frac{1}{n_2 - 1}) \le \frac{1}{n_2 - 1}$ (with strict inequality since $\frac{1}{n_2 - 1} > 0$). Multiplying these strict positive inequalities gives the first `<` in~(b). Next, since $n_2 \ge 2$ implies $\frac{n_2}{n_2 - 1} \le 2$ and part~(a) gives $A_{n_2} \ge e$, we have $\frac{n_2}{(n_2 - 1)A_{n_2}} \le \frac{2}{e}$, whence $\frac{e}{e - 1}\cdot\frac{n_2}{(n_2 - 1)A_{n_2}} \le \frac{2}{e - 1} < \frac{e}{e - 1}$ (as $2 < e$).
+
+Finally, on $\R^{n_1}$ ($n_1 \ge 1$), $\vol(A_{\mathrm{exp}}) = \omega_{n_1} R_*^{n_1} - \omega_{n_1}(e^{-1/n_1}R_*)^{n_1} = (1 - e^{-1})\omega_{n_1} R_*^{n_1} > 0$, so $\mu_{\mathrm{exp}}$ is a probability measure supported on $A_{\mathrm{exp}} \subseteq E$. For any $y \in A_{\mathrm{exp}}$, $r(y) \ge \|y\| > 0$ gives $\vol(B(y, r(y)))^{-1}\mathbf{1}_{B(y, r(y))}(x) \le (\omega_{n_1}\|y\|^{n_1})^{-1}$; integrating in polar coordinates over $e^{-1/n_1}R_* < \rho \le R_*$ yields $\int_{A_{\mathrm{exp}}} (\omega_{n_1}\|y\|^{n_1})^{-1}\,dy = \omega_{n_1}^{-1}\int_{e^{-1/n_1}R_*}^{R_*} n_1\omega_{n_1}\rho^{n_1 - 1}\rho^{-n_1}\,d\rho = n_1\log(e^{1/n_1}) = 1$. Since $\vol(E) \le \vol(\overline{B}(0, R_*)) = \omega_{n_1} R_*^{n_1}$, multiplying by $\vol(E)/\vol(A_{\mathrm{exp}}) \le \frac{1}{1 - e^{-1}} = \frac{e}{e - 1}$ completes the proof.
+\end{proof}
+
+\begin{theorem}[Tangent-Ball Sector Enclosure and Radial Maximal Bound $\le 4$; \lean{tangent\_\allowbreak ball\_\allowbreak sector\_\allowbreak enclosure\_\allowbreak and\_\allowbreak radial\_\allowbreak le\_\allowbreak four}]\label{thm:radial-four}
+For every $n \ge 1$, unit vector $e_1 \in \R^n$, and $t, \rho > 0$, define the radially star-convex hull around $\{\|z\| = t\}$:
+\begin{align*}
+D_{t, \rho} := \bigl\{z \in \R^n :\; &\exists\,u \in S^{n-1},\;\exists\,s \ge 0,\; z = s u,\\
+&\exists\,\tau \ge 0,\; \|\tau u - t e_1\| < \rho \text{ and } \min(t, \tau) \le s \le \max(t, \tau)\bigr\}.
+\end{align*}
+Then $B(t e_1, \rho) \subseteq D_{t, \rho}$ and $\vol(D_{t, \rho}) \le 2\,\vol(B(0, \rho))$. Moreover, for every finite family of closed intervals $\{[a_i, b_i]\}_{i \in I}$ in $\R$ ($a_i \le b_i$) and Borel measures $m, \nu, m_{\mathrm{rad}}, \nu_{\mathrm{rad}}$ on $\R$:
+\begin{enumerate}[label=(\alph*)]
+\item If $\alpha_0 \ge 0$ and $\alpha_0\,m([a_i, b_i]) \le \nu([a_i, b_i])$ for all $i \in I$, then $\alpha_0\,m(\bigcup_{i \in I}[a_i, b_i]) \le 2\,\nu(\R)$.
+\item If $\alpha > 0$ and $\frac{\alpha}{2}\,m_{\mathrm{rad}}([a_i, b_i]) \le \nu_{\mathrm{rad}}([a_i, b_i])$ for all $i \in I$, then $\alpha\,m_{\mathrm{rad}}(\bigcup_{i \in I}[a_i, b_i]) \le 4\,\nu_{\mathrm{rad}}(\R)$ (cf.\ Men\'arguez and Soria~\cite{MenarguezSoria1992}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For any $z \in B(t e_1, \rho)$, writing $z = \|z\| u$ ($u = z/\|z\|$ if $z \ne 0$, or $u = e_1$ if $z = 0$) and setting $s = \tau = \|z\| \ge 0$ gives $z \in D_{t, \rho}$. Next, we cover $D_{t, \rho}$ up to the null sphere $\partial B(0, t)$ by two open balls of radius $\rho$: namely $B(t e_1, \rho)$ and $B_{\mathrm{in}} := B(c e_1, \rho)$ where $c := \sqrt{t^2 - \rho^2}$ if $\rho < t$ and $c := 0$ if $\rho \ge t$. Let $z = s u \in D_{t, \rho}$ with $\|u\| = 1$, $u_1 := \langle u, e_1\rangle \le 1$, $\|\tau u - t e_1\| < \rho$, and $\min(t, \tau) \le s \le \max(t, \tau)$. If $s = t$, $z \in \partial B(0, t)$ ($\vol(\partial B(0, t)) = 0$). If $s > t$, then $t < s \le \tau$; since $\sigma \mapsto \|\sigma u - t e_1\|^2 = \sigma^2 - 2\sigma t u_1 + t^2$ has derivative $2(\sigma - t u_1) \ge 2(\sigma - t) > 0$ on $(t, \infty)$, we obtain $\|s u - t e_1\|^2 \le \|\tau u - t e_1\|^2 < \rho^2$, so $z \in B(t e_1, \rho)$. If $0 \le s < t$, then $0 \le \tau \le s < t$: when $\rho \ge t$, $\|z\| = s < t \le \rho$ gives $z \in B(0, \rho) = B_{\mathrm{in}}$; when $\rho < t$, $0 > \|\tau u - t e_1\|^2 - \rho^2 = \tau^2 - 2\tau t u_1 + c^2 = (\tau - c)^2 + 2\tau(c - t u_1)$ forces $\tau > 0$, $t u_1 > c > 0$, and $\tau > \tau_- := t u_1 - \sqrt{(t u_1)^2 - c^2} > 0$. Because $\tau_-(t u_1 + \sqrt{(t u_1)^2 - c^2}) = c^2$ with $t u_1 + \sqrt{(t u_1)^2 - c^2} > c$, one has $\tau_- < c$. Evaluating the convex quadratic $p(\sigma) := \|\sigma u - c e_1\|^2 - \rho^2 = \sigma^2 - 2\sigma c u_1 + c^2 - \rho^2$ at the endpoints of $[\tau_-, t]$ gives $p(t) = 2c(c - t u_1) < 0$ and (using $\tau_-^2 + c^2 = 2\tau_- t u_1$ and $\rho^2 = t^2 - c^2$)
+\[
+p(\tau_-) = 2\tau_-(t - c)u_1 - (t^2 - c^2) < 2c(t - c)\cdot 1 - (t - c)(t + c) = -(t - c)^2 < 0.
+\]
+By convexity of $p$ on $[\tau_-, t]$ and $s \in [\tau, t) \subset (\tau_-, t)$, we obtain $p(s) < 0$, i.e., $z = s u \in B(c e_1, \rho)$. Hence $\vol(D_{t, \rho}) \le \vol(B(t e_1, \rho)) + 0 + \vol(B_{\mathrm{in}}) = 2\,\vol(B(0, \rho))$.
+
+For~(a) on $\R$, proceed by strong induction on $\#I$ (the case $I = \emptyset$ is trivial). Choose $i_1 \in I$ minimizing $a_i$, and let $M := \{j \in I : a_j \le b_{i_1}\}$ be the nonempty subfamily of intervals meeting $[a_{i_1}, b_{i_1}]$. Choose $i_2 \in M$ maximizing $b_j$; then every $j \in M$ has $[a_j, b_j] \subseteq [a_{i_1}, b_{i_1}] \cup [a_{i_2}, b_{i_2}]$. Let $I' := \{j \in I : a_j > b_{i_2}\}$: every $j \in I'$ is disjoint from $[a_{i_1}, b_{i_1}]$ and $[a_{i_2}, b_{i_2}]$. More globally, repeating this two-step extraction produces two subfamilies $\mathcal{I}_1, \mathcal{I}_2 \subseteq I$, each consisting of pairwise disjoint intervals (since $a_j > b_{i_2} \ge b_{i_1}$ separates successive odd-step and even-step choices), whose union covers $\bigcup_{i \in I}[a_i, b_i]$. Summing $\alpha_0 m([a_i, b_i]) \le \nu([a_i, b_i])$ over $\mathcal{I}_1$ and $\mathcal{I}_2$ yields $\alpha_0 m(\bigcup_{i \in I}[a_i, b_i]) \le \nu(\bigcup_{i \in \mathcal{I}_1}[a_i, b_i]) + \nu(\bigcup_{i \in \mathcal{I}_2}[a_i, b_i]) \le 2\nu(\R)$. Applying~(a) with $\alpha_0 = \alpha/2$ and multiplying by $2$ gives~(b).
+\end{proof}
+
+\begin{theorem}[Deterministic Multi-Window $(1 + \tau)$-Blossom Localization; \lean{deterministic\_\allowbreak multiwindow\_\allowbreak blossom\_\allowbreak localization}]\label{thm:blossom}
+For $W > 1$ and $\tau \in (0, 1)$, set $q(W, \tau) := \lceil\frac{\log(1/\tau)}{\log W}\rceil + 1 \ge 2$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Residue-class ball inclusion.)} If $k < m$ in $\Z$ satisfy $k \equiv m \pmod{q(W, \tau)}$, $r_y < W^{k+1}$, and $r_z \ge W^m$, then $r_y < \tau r_z$, and for all $x, y, z \in \R^n$, $x \in B(y, r_y) \cap B(z, r_z)$ (equivalently $y \in B(x, r_y)$ and $z \in B(x, r_z)$) implies $y \in B(z, (1 + \tau)r_z)$.
+\item \emph{(Top-down recursive $[1, W] \Rightarrow \text{global}$ minimax transfer on $\R^n$.)} Let $n \ge 1$ and $C_W \ge 0$, and assume the single-window $[1, W]$ minimax hypothesis \lean{hWin}: for every measurable $F \subseteq \R^n$ ($0 < \vol(F) < \infty$), $r_0 > 0$, measurable $\mathrm{rad} : \R^n \to \R$ with $\mathrm{rad}(y) \in [r_0, W r_0)$ on $F$, and $\delta > 0$, there exists a probability measure $\mu_F$ on $\R^n$ with $\mu_F(F^c) = 0$ and $\vol(F)\int_F \vol(B(y, \mathrm{rad}(y)))^{-1}\mathbf{1}_{B(y, \mathrm{rad}(y))}(x)\,d\mu_F(y) \le C_W + \delta$ for all $x \in \R^n$. Then for every measurable $E \subseteq \R^n$ ($0 < \vol(E) < \infty$), measurable $r : \R^n \to \R$ with $r(y) > 0$ on $E$, and $\varepsilon > 0$, there exists a probability measure $\mu$ on $\R^n$ with $\mu(E^c) = 0$ such that for all $x \in \R^n$,
+\begin{equation}\label{eq:blossom-transfer}
+\vol(E)\int_E \frac{\mathbf{1}_{B(y, r(y))}(x)}{\vol(B(y, r(y)))}\,d\mu(y)
+\le q(W, \tau)\bigl(\sqrt{C_W} + (1 + \tau)^{n/2}\bigr)^2 + \varepsilon.
+\end{equation}
+\item \emph{($\tau = 1/n$ window specializations for $n_2 \ge 2$.)} At $\tau_n = 1/n_2$, one has $q(n_2, \tau_n) = 2$, $q(\sqrt{n_2}, \tau_n) = 3$, $q(2, \tau_n) = \lceil\frac{\log n_2}{\log 2}\rceil + 1$, and for any $C_{n,1}, C_{n,\sqrt{\cdot}}, C_{n,2} \ge 0$, replacing $(1 + \tau_n)^{n_2/2}$ by $\sqrt{e}$ yields strict upper bounds $2(\sqrt{C_{n,1}} + \sqrt{e})^2$, $3(\sqrt{C_{n,\sqrt{\cdot}}} + \sqrt{e})^2$, and $(\lceil\frac{\log n_2}{\log 2}\rceil + 1)(\sqrt{C_{n,2}} + \sqrt{e})^2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Since $q := q(W, \tau)$ divides $m - k > 0$, we have $m - k \ge q$, i.e., $m - (k + 1) \ge q - 1 = \lceil\frac{\log(1/\tau)}{\log W}\rceil \ge \frac{\log(1/\tau)}{\log W}$. Because $W > 1$, $W^{-(m - (k+1))} \le W^{-\log(1/\tau)/\log W} = \tau$, whence $r_y < W^{k+1} \le \tau W^m \le \tau r_z$. If $\|y - x\| < r_y$ and $\|z - x\| < r_z$, the triangle inequality gives $\|y - z\| \le \|y - x\| + \|x - z\| < r_y + r_z < (1 + \tau)r_z$.
+
+(b) Decompose $E = \bigsqcup_{k \in \Z} E^{(k)}$ where $E^{(k)} := \{y \in E : W^k \le r(y) < W^{k+1}\}$. For small $\delta \in (0, 1)$, monotone convergence chooses $P \in \N$ so that $E_P := \bigsqcup_{k=-P}^P E^{(k)}$ satisfies $\vol(E_P) \ge (1 - \delta)\vol(E) > 0$. Set $K_\tau := (1 + \tau)^n$ and $\Lambda := \sqrt{(C_W + \delta) K_\tau} > 0$. Within each residue class $a \in \{0, \dots, q - 1\}$, recurse from $k = P$ down to $k = -P$ along $k \equiv a \pmod q$: having defined measurable retained sets $F_m \subseteq E^{(m)}$ and measures $\nu_m = \vol(F_m)\,\mu_{F_m}$ (with $\nu_m = 0$ if $\vol(F_m) = 0$) for all $m \in (k, P]$ with $m \equiv a \pmod q$, define the $(1+\tau)$-blossom excision potential
+\[
+\Psi_{a, k}(y) := \sum_{\substack{k < m \le P\\ m \equiv a \pmod q}} \int_{F_m} \frac{\mathbf{1}_{B(z, (1 + \tau)r(z))}(y)}{\vol(B(z, r(z)))}\,d\nu_m(z),
+\]
+keep $F_k := \{y \in E^{(k)} : \Psi_{a, k}(y) \le \Lambda\}$, and assign $\nu_k := \vol(F_k)\,\mu_{F_k}$ via \lean{hWin} on $[W^k, W^{k+1})$ (or $\nu_k = 0$ if $\vol(F_k) = 0$). Let $D_k := E^{(k)} \setminus F_k$. Summing over $k \equiv a \pmod q$ and integrating $\Psi_{a, k} > \Lambda$ on $D_k$ (note the $D_k$ are pairwise disjoint across $k$), Tonelli's theorem gives
+\[
+\Lambda\sum_{k \equiv a} \vol(D_k)
+\le \sum_{k \equiv a}\int_{D_k} \Psi_{a, k}(y)\,dy
+\le \sum_{m \equiv a}\int_{F_m} \frac{\vol\bigl(B(z, (1 + \tau)r(z))\bigr)}{\vol(B(z, r(z)))}\,d\nu_m(z)
+= K_\tau\sum_{m \equiv a} \vol(F_m).
+\]
+Summing across all $q$ residue classes gives $\Lambda(\vol(E_P) - \vol(F_{\mathrm{tot}})) \le K_\tau\vol(F_{\mathrm{tot}})$ where $F_{\mathrm{tot}} := \bigsqcup_{k=-P}^P F_k$, so $\vol(F_{\mathrm{tot}}) \ge \frac{\Lambda}{\Lambda + K_\tau}\vol(E_P) \ge (1 - \delta)\frac{\Lambda}{\Lambda + K_\tau}\vol(E) > 0$. Now define the probability measure $\mu := \vol(F_{\mathrm{tot}})^{-1}\sum_{k=-P}^P \nu_k$ supported on $F_{\mathrm{tot}} \subseteq E$. Fix any $x \in \R^n$ and any residue class $a \in \{0, \dots, q - 1\}$: if no $y \in \bigsqcup_{k \equiv a} F_k$ has $x \in B(y, r(y))$ ($\nu_k$-a.e.), the class-$a$ contribution to $\int_E \vol(B(y, r(y)))^{-1}\mathbf{1}_{B(y, r(y))}(x)\,d(\sum_{k \equiv a}\nu_k)$ is $0$. Otherwise let $k_0$ be the smallest index $k \equiv a \pmod q$ whose $\nu_k$-integral at $x$ is nonzero, and pick $y_0 \in F_{k_0}$ with $x \in B(y_0, r(y_0))$ ($B(y_0, r(y_0)) \ni x$): scale $k_0$ contributes $\le C_W + \delta$ by \lean{hWin}, while for every $m > k_0$ ($m \equiv a \pmod q$) and $z \in F_m$ with $x \in B(z, r(z))$, part~(a) implies $y_0 \in B(z, (1 + \tau)r(z))$, so the sum over all $m > k_0$ ($m \equiv a \pmod q$) is bounded by $\Psi_{a, k_0}(y_0) \le \Lambda$ because $y_0 \in F_{k_0}$. Summing over the $q$ classes and dividing by $\vol(F_{\mathrm{tot}})$ yields
+\[
+\vol(E)\int_E \frac{\mathbf{1}_{B(y, r(y))}(x)}{\vol(B(y, r(y)))}\,d\mu(y)
+\le \frac{q\,(C_W + \delta + \Lambda)}{(1 - \delta)\,\frac{\Lambda}{\Lambda + K_\tau}}
+= \frac{q}{1 - \delta}\bigl(\sqrt{C_W + \delta} + \sqrt{K_\tau}\bigr)^2,
+\]
+which is $\le q(\sqrt{C_W} + (1 + \tau)^{n/2})^2 + \varepsilon$ upon choosing $\delta > 0$ sufficiently small.
+
+(c) For $n_2 \ge 2$ and $\tau_n = 1/n_2$: $\frac{\log(1/\tau_n)}{\log n_2} = 1$ gives $q(n_2, \tau_n) = \lceil 1\rceil + 1 = 2$; $\frac{\log(1/\tau_n)}{\log\sqrt{n_2}} = 2$ gives $q(\sqrt{n_2}, \tau_n) = \lceil 2\rceil + 1 = 3$; and $\log(1/\tau_n) = \log n_2$ gives $q(2, \tau_n) = \lceil\frac{\log n_2}{\log 2}\rceil + 1$. Finally, $(1 + \frac{1}{n_2})^{n_2} < e$ (Theorem~\ref{thm:tauberian}) gives $(1 + \tau_n)^{n_2/2} < \sqrt{e}$, yielding the three strict inequalities.
+\end{proof}
+
+\section{Laguerre Geometry, Surface Area, Non-Grazing, and Windowed Trees}\label{sec:laguerre}
+
+\subsection{Moment-Ball Power Diagrams and Martingale Intuition}
+
+Replacing an arbitrary radius assignment by the submeasure \emph{moment ball} $\mathrm{MB}(\nu) = B(c(\nu), \sqrt{\max(0, m_\nu^{2/n} - \operatorname{Var}(\nu))})$ ($m_\nu = \nu(\R^n)$, $c(\nu) = m_\nu^{-1}\int y\,d\nu$, $\operatorname{Var}(\nu) = m_\nu^{-1}\int \|y - c(\nu)\|^2\,d\nu$) links high-dimensional covering geometry directly to convex analysis and martingale theory. By the Euclidean parallel-axis identity, the power function $\|x - c(\nu)\|^2 - (m_\nu^{2/n} - \operatorname{Var}(\nu))$ equals $m_\nu^{-1}\int \|x - p\|^2\,d\nu(p) - m_\nu^{2/n}$, which is affine in $x$ up to $\|x\|^2$. Consequently:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Flag-nerve laminarity and surface dichotomy:} Strict convexity of $m \mapsto m^{1 + 2/n}$ forces incomparable subsets $S_1, S_2 \subseteq P$ to have disjoint minimal Laguerre cells, turning active cell families into nested laminar chains (Theorem~\ref{thm:laguerre-nerve}). Moreover, although overlapping balls in $\R^n$ can intersect in exponentially complicated patterns, inward radial collars of thickness $\tau = \min(r_{\min}, \frac{\log 2}{n}S)$ over exposed boundary caps are pairwise disjoint inside $B(p, S + \tau)$, bounding total exposed surface area inside $B(p, S)$ by $< 4\max(1, S/r_{\min})\,n\omega_n S^{n-1}$ with zero dimension blowup (Theorem~\ref{thm:ball-surface}).
+\item \emph{Sign-immune non-grazing vs.\ pre-division failure:} To convert surface area on collapsed cells ($r_i = R_i\sqrt{1 - z_i} \ll R_i$) into atom-centered ray integrals, one projects $p - x$ onto the inward unit normal $n_{\mathrm{in}} = (c_i - x)/r_i$. Naively dividing $\langle p - x, n_{\mathrm{in}}\rangle$ by $\|p - x\|$ \emph{before} taking expectations can flip the sign negative on strictly exposed Laguerre cells (as our 3-atom planar counterexample proves), whereas keeping $\langle p - x, n_{\mathrm{in}}\rangle$ un-divided preserves $\mathbb{E}[\langle p - x, n_{\mathrm{in}}\rangle] = r_i$ identically and yields both a sign-immune reverse-Markov bound $> \rho_i/2$ and a dyadic positive-part layer-cake bound scaling as $\delta_*^{-2}\log(2W)$ (Theorems~\ref{thm:nongrazing}--\ref{thm:concavity-kcell}).
+\item \emph{Bregman martingale contraction on laminar trees:} Along a laminar tree of submeasures, splitting a parent $\nu$ into children conserves $m_\nu\operatorname{Var}(\nu) = \sum_u m_u(\operatorname{Var}(u) + \|c_u - c_\nu\|^2)$, so large barycenter drift forces a definite drop in variance. Exponential Bregman stopping combined with geometric ball swallowing ($\|c_v - c_w\| \le \frac{3}{5}R_w \Rightarrow \mathrm{MB}(v) \subseteq \mathrm{MB}(w)$ when $\operatorname{Var}(w) \le R_w^2/16$) yields an unconditional $O(1)$ bound ($1{,}785{,}600$) for octave-separated laminar trees across super-polynomial windows $W \le \exp(e^{n/128}/n)$ and reduces general unseparated trees to 1D moving-ball segment flux ($57{,}536{,}000$; Theorem~\ref{thm:windowed-tree}).
+\end{enumerate}
+
+\subsection{Power-Cell Nerve, Surface Dichotomy, Non-Grazing, and Windowed Trees}
+
+\begin{theorem}[Aurenhammer Flag Nerve, {$[0, 2]$} Ray Contraction, and Disjoint Star-Cones; \lean{laguerre\_\allowbreak flag\_\allowbreak nerve\_\allowbreak ray\_\allowbreak inclusion\_\allowbreak and\_\allowbreak star\_\allowbreak cones}]\label{thm:laguerre-nerve}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Flag-nerve disjointness.)} Let $n \ge 1$, $P \subset \R^n$ finite, $w(p) > 0$ ($p \in P$), and $c_\lambda > 0$. For nonempty $T \subseteq P$, set $m_T := \sum_{p \in T} w(p)$, $c_T := m_T^{-1}\sum_{p \in T} w(p)p$, $\sigma_T^2 := m_T^{-1}\sum_{p \in T} w(p)\|p - c_T\|^2$, $K_\lambda(x; T) := \|x - c_T\|^2 - (c_\lambda m_T^{2/n} - \sigma_T^2)$ (cf.\ Aurenhammer~\cite{Aurenhammer1987}), and $C(S) := \{x \in \R^n : \forall\,\emptyset \ne T \subseteq P,\; K_\lambda(x; S) \le K_\lambda(x; T)\}$. If $S_1, S_2 \subseteq P$ are incomparable ($S_1 \not\subseteq S_2$ and $S_2 \not\subseteq S_1$), then $C(S_1) \cap C(S_2) = \emptyset$.
+\item \emph{($[0, 2]$ subdifferential ray inclusion.)} If $\sigma$ is a finite index set, $\alpha_i \ge 0$ ($i \in \sigma$) satisfy $\sum_{i \in \sigma}\alpha_i = 1$, $x \in \bigcap_{i \in \sigma} B(c_i, r_i)$, and $\theta \in [0, 2]$, then $(1 - \theta)x + \theta\sum_{i \in \sigma}\alpha_i c_i \in \bigcup_{i \in \sigma} B(c_i, r_i)$.
+\item \emph{(Universal outer-cap star-cone disjointness.)} For any finite family of open balls $\{B(c_i, r_i)\}_{i \in I}$ ($r_i > 0$) in $\R^n$, set $F_i := \partial B(c_i, r_i) \setminus \bigcup_{j \in I \setminus \{i\}} \overline{B}(c_j, r_j)$ and $K_i := \{(1 - s)c_i + s x : x \in F_i,\; 0 < s < 1\}$. Then $K_i \subseteq B(c_i, r_i)$, $\bigcup_{i \in I} K_i \subseteq \bigcup_{i \in I} B(c_i, r_i)$, and $K_i \cap K_j = \emptyset$ whenever $i \ne j$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Since $S_1 \not\subseteq S_2$ and $S_2 \not\subseteq S_1$, both $S_1 \setminus S_2$ and $S_2 \setminus S_1$ are nonempty, so $S_1, S_2$, and $U := S_1 \cup S_2$ are nonempty and $0 \le m_I < \min(m_{S_1}, m_{S_2}) \le \max(m_{S_1}, m_{S_2}) < m_U$ with $m_I + m_U = m_{S_1} + m_{S_2}$, where $I := S_1 \cap S_2$. By the parallel-axis identity $\sum_{p \in T} w(p)\|x - p\|^2 = m_T(\|x - c_T\|^2 + \sigma_T^2)$, we have $m_T K_\lambda(x; T) = \sum_{p \in T} w(p)\|x - p\|^2 - c_\lambda m_T^{1 + 2/n}$ for every nonempty $T \subseteq P$ (and the right-hand side vanishes at $T = \emptyset$). Modular additivity $\sum_{p \in I} + \sum_{p \in U} = \sum_{p \in S_1} + \sum_{p \in S_2}$ cancels the linear atom sums identically:
+\begin{align*}
+&\bigl(m_{S_1} K_\lambda(x; S_1) + m_{S_2} K_\lambda(x; S_2)\bigr)
+- \bigl(\mathbf{1}_{I \ne \emptyset} m_I K_\lambda(x; I) + m_U K_\lambda(x; U)\bigr) \\
+&\qquad = c_\lambda\bigl(m_I^{1 + 2/n} + m_U^{1 + 2/n} - m_{S_1}^{1 + 2/n} - m_{S_2}^{1 + 2/n}\bigr).
+\end{align*}
+Because $\phi(t) := t^{1 + 2/n}$ is strictly convex on $[0, \infty)$ ($1 + 2/n > 1$) and $(m_U, m_I)$ strictly majorizes $(m_{S_1}, m_{S_2})$, Karamata's inequality gives $m_I^{1+2/n} + m_U^{1+2/n} > m_{S_1}^{1+2/n} + m_{S_2}^{1+2/n}$. On the other hand, if $x \in C(S_1) \cap C(S_2)$, then $K_\lambda(x; S_1) = K_\lambda(x; S_2) =: \kappa_*$ and $K_\lambda(x; U) \ge \kappa_*$ (with $K_\lambda(x; I) \ge \kappa_*$ as well when $I \ne \emptyset$). Whether $I = \emptyset$ (so $m_{S_1} + m_{S_2} = m_U$, making the left-hand side $m_U(\kappa_* - K_\lambda(x; U)) \le 0$) or $I \ne \emptyset$ (making the left-hand side $m_I(\kappa_* - K_\lambda(x; I)) + m_U(\kappa_* - K_\lambda(x; U)) \le 0$), the left-hand side is $\le 0$, contradicting strict positivity of the right-hand side.
+
+(b) Since $\sum_{i \in \sigma}\alpha_i = 1$, $\sigma$ is nonempty; set $v := \sum_{i \in \sigma}\alpha_i c_i$ and $y_\theta := (1 - \theta)x + \theta v$. Expanding $\|y_\theta - c_i\|^2 = \|(x - c_i) + \theta(v - x)\|^2 = \|x - c_i\|^2 + 2\theta\langle x - c_i, v - x\rangle + \theta^2\|v - x\|^2$ and taking the $\alpha$-weighted sum over $i \in \sigma$ using $\sum_{i \in \sigma}\alpha_i(x - c_i) = -(v - x)$ yields
+\[
+\sum_{i \in \sigma}\alpha_i\bigl(\|y_\theta - c_i\|^2 - r_i^2\bigr)
+= \sum_{i \in \sigma}\alpha_i\bigl(\|x - c_i\|^2 - r_i^2\bigr) - \theta(2 - \theta)\|v - x\|^2 < 0,
+\]
+since $\|x - c_i\|^2 - r_i^2 < 0$ for all $i \in \sigma$ and $\theta(2 - \theta) \ge 0$ on $[0, 2]$. Hence at least one $i_0 \in \sigma$ satisfies $\|y_\theta - c_{i_0}\|^2 < r_{i_0}^2$, i.e., $y_\theta \in B(c_{i_0}, r_{i_0})$.
+
+(c) For $y = (1 - s)c_i + s x \in K_i$ ($x \in F_i$, $s \in (0, 1)$), $\|y - c_i\| = s\|x - c_i\| = s r_i < r_i$, so $K_i \subseteq B(c_i, r_i)$. Suppose for contradiction that $y \in K_i \cap K_j$ with $i \ne j$, so $y = (1 - s_i)c_i + s_i x_i = (1 - s_j)c_j + s_j x_j$ for $x_i \in F_i$, $x_j \in F_j$, and $s_i, s_j \in (0, 1)$. Because $x_i \notin \overline{B}(c_j, r_j)$ and $x_j \notin \overline{B}(c_i, r_i)$, we have $\|x_i - c_j\| > r_j$ and $\|x_j - c_i\| > r_i$. On the other hand, $\|x_i - y\| = (1 - s_i)r_i$, $\|y - c_j\| = s_j r_j$, $\|x_j - y\| = (1 - s_j)r_j$, and $\|y - c_i\| = s_i r_i$, so the triangle inequality gives
+\begin{align*}
+r_j + r_i < \|x_i - c_j\| + \|x_j - c_i\|
+&\le \bigl(\|x_i - y\| + \|y - c_j\|\bigr) + \bigl(\|x_j - y\| + \|y - c_i\|\bigr) \\
+&= (1 - s_i)r_i + s_j r_j + (1 - s_j)r_j + s_i r_i = r_i + r_j,
+\end{align*}
+an impossibility. Thus $K_i \cap K_j = \emptyset$.
+\end{proof}
+
+\begin{theorem}[Sharp Ball-Union Exposed Surface-Area Dichotomy; \lean{ball\_\allowbreak union\_\allowbreak surface\_\allowbreak area\_\allowbreak dichotomy}]\label{thm:ball-surface}
+Let $n \ge 1$, $J \subseteq I$ finite, $p \in \R^n$, $S, r_{\min} > 0$, $r_\alpha \ge r_{\min}$ on $J$, and $F_\alpha := \partial B(c_\alpha, r_\alpha)\setminus\bigcup_{\beta \in I\setminus\{\alpha\}}\overline{B}(c_\beta, r_\beta)$. Then the $(n-1)$-dimensional spherical surface measure $\sigma_\alpha$ on $\partial B(c_\alpha, r_\alpha)$ satisfies
+\[
+\sum_{\alpha \in J} \sigma_\alpha\bigl(F_\alpha \cap B(p, S)\bigr)
+< 4\max\Bigl(1, \frac{S}{r_{\min}}\Bigr)\,n\omega_n S^{n-1},
+\]
+sharpening to $< 2\,\frac{S}{r_{\min}}\,n\omega_n S^{n-1}$ whenever $r_{\min} \le \frac{\log 2}{n} S$.
+\end{theorem}
+
+\begin{proof}
+For any collar thickness $\tau \in (0, r_{\min}]$ and each $\alpha \in J$, define the truncated inward normal collar
+\begin{align*}
+C_\alpha(\tau) &:= \Bigl\{x - t\,\frac{x - c_\alpha}{r_\alpha} : x \in F_\alpha \cap B(p, S),\; 0 < t < \tau\Bigr\} \\
+&= \Bigl\{\Bigl(1 - \frac{t}{r_\alpha}\Bigr)x + \frac{t}{r_\alpha}c_\alpha : x \in F_\alpha \cap B(p, S),\; 0 < t < \tau\Bigr\}.
+\end{align*}
+Since $1 - t/r_\alpha \in [1 - \tau/r_\alpha, 1) \subset [0, 1)$, $C_\alpha(\tau)$ is a subset of the star-cone $K_\alpha$ of Theorem~\ref{thm:laguerre-nerve}(c), so the collars $\{C_\alpha(\tau)\}_{\alpha \in J}$ are pairwise disjoint. Moreover, for $x \in B(p, S)$ and $0 < t < \tau$, $\|x - t\frac{x - c_\alpha}{r_\alpha} - p\| \le \|x - p\| + t < S + \tau$, so $\bigsqcup_{\alpha \in J} C_\alpha(\tau) \subseteq B(p, S + \tau)$. In polar coordinates around $c_\alpha$ ($s = r_\alpha - t \in (r_\alpha - \tau, r_\alpha)$), the spherical-shell radial Jacobian gives exact Lebesgue volume
+\[
+\vol\bigl(C_\alpha(\tau)\bigr)
+= \sigma_\alpha\bigl(F_\alpha \cap B(p, S)\bigr)\int_0^\tau \Bigl(1 - \frac{t}{r_\alpha}\Bigr)^{n-1}\,dt
+\ge \sigma_\alpha\bigl(F_\alpha \cap B(p, S)\bigr)\int_0^\tau \Bigl(1 - \frac{t}{r_{\min}}\Bigr)^{n-1}\,dt,
+\]
+using $1 - t/r_\alpha \ge 1 - t/r_{\min} \ge 0$ on $(0, \tau)$. Evaluating $\int_0^\tau (1 - t/r_{\min})^{n-1}\,dt = \frac{r_{\min}}{n}(1 - (1 - \tau/r_{\min})^n) > 0$ and summing over $\alpha \in J$ inside $\vol(B(p, S + \tau)) = \omega_n(S + \tau)^n = \omega_n S^n(1 + \tau/S)^n$ yields
+\[
+\sum_{\alpha \in J}\sigma_\alpha\bigl(F_\alpha \cap B(p, S)\bigr)
+\le \frac{S\,(1 + \tau/S)^n}{r_{\min}\bigl(1 - (1 - \tau/r_{\min})^n\bigr)}\,n\omega_n S^{n-1}.
+\]
+Now choose $\tau := \min(r_{\min}, \frac{\log 2}{n}S) \in (0, r_{\min}]$. Since $\tau/S \le \frac{\log 2}{n}$ and $1 + u < e^u$ for $u > 0$, the numerator factor always satisfies $(1 + \tau/S)^n \le (1 + \frac{\log 2}{n})^n < (e^{\log 2 / n})^n = 2$. We split into three regimes:
+\begin{itemize}
+\item \emph{Small-radius regime $r_{\min} \le \frac{\log 2}{n}S$:} Here $\tau = r_{\min}$, so $1 - (1 - \tau/r_{\min})^n = 1$, giving ratio $< \frac{2S}{r_{\min}} \le 4\max(1, \frac{S}{r_{\min}})$.
+\item \emph{Intermediate regime $\frac{\log 2}{n}S < r_{\min} < S$:} Here $\tau = \frac{\log 2}{n}S$, and $1 - u \le e^{-u}$ gives $(1 - \tau/r_{\min})^n \le e^{-n\tau/r_{\min}} = e^{-(S/r_{\min})\log 2} < e^{-\log 2} = \frac{1}{2}$ since $S/r_{\min} > 1$. Hence $1 - (1 - \tau/r_{\min})^n > \frac{1}{2}$ and the ratio is $< \frac{2S}{r_{\min}/2} = \frac{4S}{r_{\min}} = 4\max(1, \frac{S}{r_{\min}})$.
+\item \emph{Large-radius regime $r_{\min} \ge S$:} Put $\gamma := S/r_{\min} \in (0, 1]$. By convexity of $\exp$ on $[-\log 2, 0]$, $e^{-\gamma\log 2} = \exp((1 - \gamma)\cdot 0 + \gamma(-\log 2)) \le (1 - \gamma)\cdot 1 + \gamma\cdot\frac{1}{2} = 1 - \frac{\gamma}{2}$, so $(1 - \tau/r_{\min})^n \le e^{-\gamma\log 2} \le 1 - \frac{S}{2 r_{\min}}$. Thus $r_{\min}(1 - (1 - \tau/r_{\min})^n) \ge \frac{S}{2}$, and the ratio is $< \frac{2S}{S/2} = 4 = 4\max(1, \frac{S}{r_{\min}})$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{theorem}[Sign-Immune Reverse-Markov Non-Grazing and 3-Atom Planar Counterexample; \lean{moment\_\allowbreak barycenter\_\allowbreak undivided\_\allowbreak nongrazing\_\allowbreak and\_\allowbreak predivision\_\allowbreak counterexample}]\label{thm:nongrazing}
+Let $\nu_i$ be a finite Borel measure on $\R^n$ with integrable identity map, total mass $m_i = \nu_i(\R^n) > 0$, barycenter $c_i = \frac{1}{m_i}\int p\,d\nu_i(p)$, boundary point $x \in \R^n$ with $r_i = \|c_i - x\| \in (0, s_i)$, inward unit normal $n_{\mathrm{in}} = \frac{c_i - x}{r_i}$, and $\rho_i = r_i/s_i \in (0, 1)$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Sign-immune un-divided reverse-Markov bound.)} If $0 < \|p - x\| < s_i$ for $\nu_i$-a.e.\ $p$, then $\frac{1}{m_i}\int_{\R^n} \langle p - x, n_{\mathrm{in}}\rangle\,d\nu_i(p) = r_i$, and with zero sign assumption on $\langle p - x, n_{\mathrm{in}}\rangle$,
+\[
+\frac{\nu_i\bigl(\{p \in \R^n : \langle \frac{p - x}{\|p - x\|}, n_{\mathrm{in}}\rangle \ge \rho_i/2\}\bigr)}{m_i}
+\ge \frac{\rho_i}{2 - \rho_i} > \frac{\rho_i}{2}.
+\]
+\item \emph{(Planar 3-atom pre-division counterexample.)} In $\R^2$, place three equal-weight ($w_a = \frac{1}{3}$) atoms at $p_0 = (-\frac{3}{5}, \frac{\sqrt{8}}{5})$, $p_1 = (-\frac{3}{5}, -\frac{\sqrt{8}}{5})$, and $p_2 = (\frac{\sqrt{41}}{5}, 0)$, with $x = 0$ and $s_S = \sqrt{2}$. Then $0 < \|p_a\| < \sqrt{2}$ for $a \in \{0, 1, 2\}$, $\frac{1}{3}\sum_{a=0}^2 \|p_a\|^2 - 1 = 0$, every nonempty proper subset $T \subsetneq \{0, 1, 2\}$ satisfies $\frac{1}{|T|}\sum_{a \in T}\|p_a\|^2 - \frac{|T|}{3} \ge \frac{1}{75} > 0$, the pre-divided unit-chord expectation satisfies $\frac{1}{3}\sum_{a=0}^2 \frac{\langle p_a, n_S\rangle}{\|p_a\|} < 0$, and the un-divided reverse-Markov bound holds with $\frac{\rho_S}{2 - \rho_S} \le \frac{1}{3}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) By linearity of the Bochner integral and inner product,
+\[
+\frac{1}{m_i}\int_{\R^n}\langle p - x, n_{\mathrm{in}}\rangle\,d\nu_i(p)
+= \Bigl\langle \frac{1}{m_i}\int_{\R^n} p\,d\nu_i(p) - x,\, n_{\mathrm{in}}\Bigr\rangle
+= \langle c_i - x, r_i^{-1}(c_i - x)\rangle = r_i^{-1}\|c_i - x\|^2 = r_i.
+\]
+For any $\eta \in (0, \rho_i)$, set $A_\eta := \{p : \langle \frac{p - x}{\|p - x\|}, n_{\mathrm{in}}\rangle \ge \eta\}$. Because $\|n_{\mathrm{in}}\| = 1$ and $0 < \|p - x\| \le s_i$ $\nu_i$-a.e.: if $p \in A_\eta$, Cauchy--Schwarz gives $\langle p - x, n_{\mathrm{in}}\rangle \le \|p - x\| \le s_i$; if $p \notin A_\eta$, then $\langle p - x, n_{\mathrm{in}}\rangle < \eta\|p - x\| \le \eta s_i$ regardless of whether $\langle p - x, n_{\mathrm{in}}\rangle$ is positive or negative (since $\eta > 0$ and $\|p - x\| \le s_i$). Integrating this pointwise upper bound over $\R^n = A_\eta \sqcup A_\eta^c$ gives
+\[
+m_i r_i = \int_{\R^n}\langle p - x, n_{\mathrm{in}}\rangle\,d\nu_i(p)
+\le s_i\,\nu_i(A_\eta) + \eta s_i\bigl(m_i - \nu_i(A_\eta)\bigr)
+= s_i\bigl(\eta m_i + (1 - \eta)\nu_i(A_\eta)\bigr).
+\]
+Dividing by $m_i s_i > 0$ gives $\rho_i \le \eta + (1 - \eta)\frac{\nu_i(A_\eta)}{m_i}$, i.e., $\frac{\nu_i(A_\eta)}{m_i} \ge \frac{\rho_i - \eta}{1 - \eta}$. Setting $\eta = \rho_i/2 \in (0, \frac{1}{2})$ gives $\frac{\nu_i(A_{\rho_i/2})}{m_i} \ge \frac{\rho_i/2}{1 - \rho_i/2} = \frac{\rho_i}{2 - \rho_i} > \frac{\rho_i}{2}$ since $0 < 2 - \rho_i < 2$.
+
+(b) Direct evaluation gives $\|p_0\|^2 = \|p_1\|^2 = \frac{9}{25} + \frac{8}{25} = \frac{17}{25} \in (0, 2)$ and $\|p_2\|^2 = \frac{41}{25} \in (0, 2)$, so $0 < \|p_a\| < \sqrt{2}$ and $\frac{1}{3}(\frac{17}{25} + \frac{17}{25} + \frac{41}{25}) - 1 = \frac{75}{75} - 1 = 0$. For proper nonempty subsets $T \subsetneq \{0, 1, 2\}$: if $|T| = 1$, $\min_a \|p_a\|^2 - \frac{1}{3} = \frac{17}{25} - \frac{1}{3} = \frac{26}{75} \ge \frac{1}{75}$; if $|T| = 2$, $\min_{a < b}\frac{\|p_a\|^2 + \|p_b\|^2}{2} - \frac{2}{3} = \frac{17}{25} - \frac{2}{3} = \frac{1}{75}$. The barycenter is $c_S = \frac{1}{3}(-\frac{6}{5} + \frac{\sqrt{41}}{5}, 0) = (\frac{\sqrt{41} - 6}{15}, 0)$; since $\sqrt{41} > 6$ ($41 > 36$), $r_S = \frac{\sqrt{41} - 6}{15} > 0$ and $n_S = (1, 0)$. Therefore $\frac{1}{3}\sum_{a=0}^2 \frac{\langle p_a, n_S\rangle}{\|p_a\|} = \frac{1}{3}(-\frac{3/5}{\sqrt{17}/5} - \frac{3/5}{\sqrt{17}/5} + 1) = \frac{1}{3}(1 - \frac{6}{\sqrt{17}}) < 0$ because $36 > 17$. Finally, $\sqrt{41} < 6.5$ gives $r_S < \frac{0.5}{15} = \frac{1}{30}$ and $\rho_S = \frac{r_S}{\sqrt{2}} < \frac{1}{30}$, so $\frac{\rho_S}{2 - \rho_S} < \frac{1/30}{2 - 1/30} = \frac{1}{59} \le \frac{1}{3}$ (matching the single positive atom $p_2$, which carries mass $\frac{1}{3}$).
+\end{proof}
+
+\begin{theorem}[Conditional Dyadic Layer-Cake Non-Grazing Sharpening; \lean{dyadic\_\allowbreak layercake\_\allowbreak nongrazing\_\allowbreak shell\_\allowbreak sharpening}]\label{thm:dyadic-nongrazing}
+Let $n \ge 1$, $\sigma$ be a Borel measure on $\R^n$, $P$ a finite index set with weights $w_a \ge 0$ ($a \in P$) of total mass $M = \sum_{a \in P} w_a > 0$ and sites $p_a \in \R^n$, and $I_{\mathrm{full}}$ a finite cell index set with subsets $S_i \subseteq P$, masses $m_i = \sum_{a \in S_i} w_a > 0$, barycenters $c_i = m_i^{-1}\sum_{a \in S_i} w_a p_a$, scales $R_i > 0$, normalized variances $z_i \in [0, 1)$, active radii $r_i = R_i\sqrt{1 - z_i}$, and ball-cut radii $s_i = \sqrt{1 + 2/n}\,R_i$. Set $F_i := \partial B(c_i, r_i) \setminus \bigcup_{j \in I_{\mathrm{full}} \setminus \{i\}} \overline{B}(c_j, r_j)$ (with $\sigma(\partial B(c_i, r_i)) < \infty$) and assume $0 < \|p_a - x\| < s_i$ for all $i \in I_{\mathrm{full}}$, $x \in F_i$, and $a \in S_i$. Given $R_{\min} > 0$, $W \ge 1$, and $\delta_* \in (0, 1]$, put $J_{\delta_*} := \{i \in I_{\mathrm{full}} : R_i \in [R_{\min}, W R_{\min}] \text{ and } 1 - z_i \ge \delta_*\}$ and assume the atom-centered ray-transversality hypothesis \lean{hray\_pred}: for all $q \in \R^n$, $s_{\min} > 0$, $W' \ge 1$, and $c_{\mathrm{ratio}}, \eta \in (0, 1]$ such that $s_i \in [s_{\min}, W' s_{\min}]$ and $r_i \ge c_{\mathrm{ratio}} s_i$ for all $i \in J_{\delta_*}$,
+\begin{align*}
+&\sum_{i \in J_{\delta_*}} \frac{\sigma\bigl(\{x \in (\partial B(c_i, r_i) \setminus \bigcup_{j \in J_{\delta_*}\setminus\{i\}}\overline{B}(c_j, r_j)) \cap (B(q, s_i)\setminus\{q\}) : |\langle \frac{x - q}{\|x - q\|}, \frac{c_i - x}{r_i}\rangle| \ge \eta\}\bigr)}{n\omega_n s_i^{n-1}} \\
+&\qquad \le \frac{4}{\eta}\Bigl(1 + \frac{\log(2W')}{\log(1 + \eta c_{\mathrm{ratio}})}\Bigr).
+\end{align*}
+Then
+\[
+\Psi_{\delta_*} := \frac{1}{M}\sum_{i \in J_{\delta_*}} \frac{m_i\,\sigma(F_i)}{n\omega_n R_i^{n-1}\sqrt{1 - z_i}}
+< \frac{64 e}{\log(3/2)}\Bigl(1 + \frac{2}{n}\Bigr)^{3/2} \delta_*^{-2}\log(2W).
+\]
+\end{theorem}
+
+\begin{proof}
+Set $c_0 := \sqrt{\delta_*} \in (0, 1]$ and $\tilde{c}_0 := c_0/\sqrt{1 + 2/n} \in (0, 1)$. For every $i \in J_{\delta_*}$, $\rho_i := r_i/s_i = \sqrt{1 - z_i}/\sqrt{1 + 2/n} \ge \tilde{c}_0$ and $s_i \in [s_{\min}, W s_{\min}]$ with $s_{\min} = \sqrt{1 + 2/n}\,R_{\min} > 0$. At any $x \in F_i$, put $n_{\mathrm{in}}(x) := (c_i - x)/r_i$. For each $a \in S_i$, $0 < \|p_a - x\| < s_i$ implies $\frac{\langle p_a - x, n_{\mathrm{in}}(x)\rangle}{s_i} \le \frac{\max(\langle p_a - x, n_{\mathrm{in}}(x)\rangle, 0)}{\|p_a - x\|} =: u_a(x) \in [0, 1]$ (taking the positive part \emph{before} dividing avoids sign reversal when $\langle p_a - x, n_{\mathrm{in}}(x)\rangle < 0$). Summing against $w_a$ and using Theorem~\ref{thm:nongrazing}(a) gives $\tilde{c}_0 m_i \le \rho_i m_i = \sum_{a \in S_i} w_a \frac{\langle p_a - x, n_{\mathrm{in}}(x)\rangle}{s_i} \le \sum_{a \in S_i} w_a u_a(x)$.
+
+Let $K_* \ge 2$ be the smallest integer with $2^{-K_*} \le \frac{1}{2}\tilde{c}_0$, so $\frac{1}{4}\tilde{c}_0 < 2^{-K_*} \le \frac{1}{2}\tilde{c}_0$. For every $u \in [0, 1]$, one has $u \le 2^{-K_*} + \sum_{k=1}^{K_*} 2^{-k}\mathbf{1}_{\{u \ge 2^{-k}\}}$: indeed, if $u < 2^{-K_*}$ the inequality is immediate, while if $u \in [2^{-k_0}, 2^{-(k_0 - 1)}]$ for some $1 \le k_0 \le K_*$, then $2^{-K_*} + \sum_{k=k_0}^{K_*} 2^{-k} = 2^{-(k_0 - 1)} \ge u$. Subtracting $2^{-K_*} m_i \le \frac{1}{2}\tilde{c}_0 m_i$ yields $\frac{1}{2}\tilde{c}_0 m_i \le \sum_{k=1}^{K_*} 2^{-k}\sum_{a \in A_{i, 2^{-k}}(x)} w_a$, where $A_{i, \eta}(x) := \{a \in S_i : |\langle \frac{x - p_a}{\|x - p_a\|}, n_{\mathrm{in}}(x)\rangle| \ge \eta\}$. Integrating $x \in F_i$ against $\sigma$, noting $F_i \subseteq \partial B(c_i, r_i)\setminus\bigcup_{j \in J_{\delta_*}\setminus\{i\}}\overline{B}(c_j, r_j)$ because $J_{\delta_*} \subseteq I_{\mathrm{full}}$, and using $(s_i/R_i)^{n-1} = (1 + 2/n)^{(n-1)/2} < e$ and $\sqrt{1 - z_i} \ge c_0 = \sqrt{1 + 2/n}\,\tilde{c}_0$, Fubini's theorem exchanges $\sum_{i \in J_{\delta_*}}$ and $\sum_{a \in P} w_a$:
+\[
+\Psi_{\delta_*}
+\le \frac{2 e}{c_0\tilde{c}_0}\sum_{k=1}^{K_*} 2^{-k}\cdot\frac{1}{M}\sum_{a \in P} w_a\,\frac{4}{2^{-k}}\Bigl(1 + \frac{\log(2W)}{\log(1 + 2^{-k}\tilde{c}_0)}\Bigr)
+= \frac{8 e}{c_0\tilde{c}_0}\sum_{k=1}^{K_*}\Bigl(1 + \frac{\log(2W)}{\log(1 + 2^{-k}\tilde{c}_0)}\Bigr),
+\]
+where $2^{-k}\cdot\frac{4}{2^{-k}} = 4$ cancels $2^{-k}$ across every dyadic shell. To bound the $K_*$-sum: first, $\tilde{c}_0^2 < 16\cdot 4^{-K_*}$ and $K_* 4^{-K_*} \le \frac{1}{8}$ ($K_* \ge 2$) give $K_*\tilde{c}_0^2 < 2$, so $K_* < \frac{2}{\tilde{c}_0^2} < \frac{4\log(2W)}{\log(3/2)\tilde{c}_0^2}$ (as $\log(2W) \ge \log 2 > \frac{1}{2}\log(3/2)$). Second, for $1 \le k \le K_*$, $t_k := 2^{-k}\tilde{c}_0 \in (0, \frac{1}{2})$ and concavity of $\log$ on $[1, \frac{3}{2}]$ give $\log(1 + t_k) = \log((1 - 2t_k)\cdot 1 + 2t_k\cdot\frac{3}{2}) > 2t_k\log(3/2)$; since $t_k 2^{-(K_* - k)} = 2^{-K_*}\tilde{c}_0 > \frac{1}{4}\tilde{c}_0^2$, we have $\log(1 + t_k) > \frac{\log(3/2)\tilde{c}_0^2}{2\cdot 2^{-(K_* - k)}}$, so summing the geometric series $\sum_{k=1}^{K_*} 2^{-(K_* - k)} < 2$ bounds $\sum_{k=1}^{K_*} \frac{\log(2W)}{\log(1 + t_k)} < \frac{4\log(2W)}{\log(3/2)\tilde{c}_0^2}$. Adding the two halves gives $< \frac{8\log(2W)}{\log(3/2)\tilde{c}_0^2}$; multiplying by $\frac{8e}{c_0\tilde{c}_0}$ and substituting $c_0\tilde{c}_0^3 = (1 + 2/n)^{-3/2} c_0^4 = (1 + 2/n)^{-3/2}\delta_*^2$ yields $< \frac{64e}{\log(3/2)}(1 + \frac{2}{n})^{3/2}\delta_*^{-2}\log(2W)$.
+\end{proof}
+
+\begin{theorem}[Moment-Radius Concavity, Exposed Ball-Cut Equality, and Fixed-$k$ Thin-Shell Vanishing; \lean{concavity\_\allowbreak ball\_\allowbreak cut\_\allowbreak and\_\allowbreak fixed\_\allowbreak k\_\allowbreak thin\_\allowbreak shell\_\allowbreak vanishing}]\label{thm:concavity-kcell}
+Let $n \ge 2$, $k \ge 1$, $N \ge 1$, $R_1 > 0$, $\delta > 0$, $R_j := R_1 j^{1/n}$, and $s_k := \sqrt{1 + 2/n}\,R_k$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Moment-radius concavity.)} For every $k \ge 2$, $(k - 1)(R_k^2 - R_{k-1}^2) \le \frac{2}{n}R_{k-1}^2 < \frac{2}{n}R_k^2$.
+\item \emph{(Exposed ball-cut inclusion and equality.)} Let $S_0 \subseteq P$ have $\#S_0 = k$ and let $y_0 \in \R^n$ satisfy the boundary witness equality $\sum_{b \in S_0}\|y_0 - p_b\|^2 = k R_k^2$ and sub-optimality $(k - 1)R_{k-1}^2 \le \sum_{b \in S_0\setminus\{a\}}\|y_0 - p_b\|^2$ for all $a \in S_0$ when $k \ge 2$. Then $S_0 \subseteq \{b \in P : \|p_b - y_0\| < s_k\}$, with equality whenever $\#\{b \in P : \|p_b - y_0\| < s_k\} \le k$.
+\item \emph{(Local binomial $k$-cell bound and thin-shell vanishing.)} Let $\#P = N$ and let $I_k$ index distinct $k$-subsets $S_i \subseteq P$ ($i \mapsto S_i$ injective, $\#S_i = k$) such that for every $i \in I_k$ and $a_0 \in S_i$, $S_i \subseteq A(a_0)$ with $\#A(a_0) \le 3^n k$. If $z_i \in [0, 1)$, $r_i = R_k\sqrt{1 - z_i}$, and $0 \le \mathrm{area}(F_i) \le n\omega_n r_i^{n-1}$ for all $i \in I_k$, then $\#I_k \cdot k \le N\binom{3^n k - 1}{k - 1}$ and
+\[
+\sum_{\substack{i \in I_k\\ 1 - z_i \le \delta}} \frac{k\,\mathrm{area}(F_i)}{N\,n\omega_n R_k^{n-1}\sqrt{1 - z_i}}
+\le \binom{3^n k - 1}{k - 1}\delta^{(n-2)/2}
+\xrightarrow[\delta \to 0]{} 0 \quad (\text{for all } n \ge 3).
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) For $n \ge 2$ and $k \ge 2$, $\frac{2}{n} \in (0, 1]$, so $t \mapsto (1 + t)^{2/n}$ is concave on $(-1, \infty)$ (by Bernoulli's inequality $(1 + u)^{2/n} \le 1 + \frac{2}{n}u$ at $u = \frac{1}{k-1} > 0$). Multiplying $(\frac{k}{k-1})^{2/n} - 1 \le \frac{2}{n(k-1)}$ by $(k - 1)R_{k-1}^2 = (k - 1)R_1^2(k - 1)^{2/n} > 0$ gives $(k - 1)(R_k^2 - R_{k-1}^2) \le \frac{2}{n}R_{k-1}^2 < \frac{2}{n}R_k^2$ since $R_{k-1} < R_k$.
+
+(b) Fix $a \in S_0$. If $k = 1$, $S_0 = \{a\}$ and $\|y_0 - p_a\|^2 = R_1^2 < (1 + \frac{2}{n})R_1^2 = s_1^2$. If $k \ge 2$, subtracting $(k - 1)R_{k-1}^2 \le \sum_{b \in S_0\setminus\{a\}}\|y_0 - p_b\|^2$ from $\sum_{b \in S_0}\|y_0 - p_b\|^2 = k R_k^2$ and applying the strict inequality in~(a) yields
+\[
+\|y_0 - p_a\|^2 \le k R_k^2 - (k - 1)R_{k-1}^2 = R_k^2 + (k - 1)(R_k^2 - R_{k-1}^2) < R_k^2 + \frac{2}{n}R_k^2 = s_k^2.
+\]
+Hence $S_0 \subseteq B_P := \{b \in P : \|p_b - y_0\| < s_k\}$. Since $\#S_0 = k$, if $\#B_P \le k$ then $S_0 = B_P$.
+
+(c) Double-count the incidence set $\mathcal{E} := \{(a_0, i) \in P \times I_k : a_0 \in S_i\}$. Summing over $i \in I_k$ first gives $\#\mathcal{E} = \#I_k \cdot k$. For fixed $a_0 \in P$: if no $i \in I_k$ contains $a_0$, its fiber is empty; if some $i_0 \in I_k$ contains $a_0$, then $\#A(a_0) \le 3^n k$, and the map $i \mapsto S_i \setminus \{a_0\}$ injects $\{i \in I_k : a_0 \in S_i\}$ into the $(k - 1)$-element subsets of $A(a_0) \setminus \{a_0\}$, whose count is $\binom{\#A(a_0) - 1}{k - 1} \le \binom{3^n k - 1}{k - 1}$. Summing over $a_0 \in P$ ($\#P = N$) proves $\#I_k \cdot k \le N\binom{3^n k - 1}{k - 1}$. Next, for each $i \in I_k$ with $0 < 1 - z_i \le \delta$, $\mathrm{area}(F_i) \le n\omega_n R_k^{n-1}(1 - z_i)^{(n-1)/2}$ and $\frac{(1 - z_i)^{(n-1)/2}}{\sqrt{1 - z_i}} = (1 - z_i)^{(n-2)/2} \le \delta^{(n-2)/2}$ (since $\frac{n-2}{2} \ge 0$ for $n \ge 2$). Summing over $\{i \in I_k : 1 - z_i \le \delta\}$ gives $\le \frac{\#I_k \cdot k}{N}\delta^{(n-2)/2} \le \binom{3^n k - 1}{k - 1}\delta^{(n-2)/2}$, which tends to $0$ as $\delta \to 0$ whenever $\frac{n-2}{2} > 0$ ($n \ge 3$).
+\end{proof}
+
+\begin{theorem}[Unconditional Octave-Separated and Conditional Full Windowed Laminar Trees; \lean{unconditional\_\allowbreak octave\_\allowbreak separated\_\allowbreak and\_\allowbreak conditional\_\allowbreak windowed\_\allowbreak trees}]\label{thm:windowed-tree}
+For any finite nonzero Borel measure $\nu$ on $\R^n$ with integrable $\|y\|^2$, set $m_\nu := \nu(\R^n)$, $c(\nu) := m_\nu^{-1}\int y\,d\nu(y)$, $\operatorname{Var}(\nu) := m_\nu^{-1}\int \|y - c(\nu)\|^2\,d\nu(y)$, and $\mathrm{MB}(\nu) := B(c(\nu), \sqrt{\max(0, m_\nu^{2/n} - \operatorname{Var}(\nu))})$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Unconditional octave-separated bound.)} For every $n \ge 1$, finite Borel measure $\mu$ on $\R^n$, $R_{\min} > 0$, $1 \le W \le \max(n, \exp(e^{n/128}/n))$, and laminar family $\mathcal{T}$ of nonzero submeasures $\nu \le \mu$ (with incomparable pairs $\nu_1 \not\le \nu_2, \nu_2 \not\le \nu_1$ mutually singular) satisfying octave separation ($\nu_1 \ne \nu_2,\; \nu_1 \le \nu_2 \Rightarrow m_{\nu_2} \ge 2 m_{\nu_1}$),
+\[
+\vol\Bigl(\bigcup_{\substack{\nu \in \mathcal{T},\;\int \|y\|^2 d\nu < \infty\\ R_{\min} \le m_\nu^{1/n} \le W R_{\min}}} \mathrm{MB}(\nu)\Bigr)
+\le 1{,}785{,}600\,\vol(B(0, 1))\,\mu(\R^n).
+\]
+\item \emph{(Conditional full-tree reduction.)} For $\nu_0 \le \nu_1$ with $0 < m_{\nu_0} < m_{\nu_1}$ and $s \in [m_{\nu_0}, m_{\nu_1}]$, put $\nu_s := (1 - \frac{s - m_{\nu_0}}{m_{\nu_1} - m_{\nu_0}})\nu_0 + \frac{s - m_{\nu_0}}{m_{\nu_1} - m_{\nu_0}}\nu_1$, $F_n(z) := (1 - z)^{(n-2)/2}(\frac{3}{2} + \frac{n-1}{2}z)$, and $\mathrm{capEnv}_n(z, t) := (1 - z)^{(n-2)/2}(2(1 + \frac{n}{2}z)e^{-nt^2/4} + \sqrt{3/2}\,e^{-nt^2/8})$. Define \lean{MovingBallChainFluxHypothesis} as the conjunction of:
+\begin{enumerate}[label=(\roman*)]
+\item for $n \ge 2$, $\nu_0 \le \nu_1$ ($0 < m_{\nu_0} < m_{\nu_1}$), and $B \ge 0$, if $F_n(\operatorname{Var}(\nu_s)/s^{2/n}) \le B$ whenever $\operatorname{Var}(\nu_s) < s^{2/n}$ on $[m_{\nu_0}, m_{\nu_1}]$, then $\vol(\mathrm{MB}(\nu_1)\setminus\mathrm{MB}(\nu_0)) \le \vol(B(0, 1))\,B(m_{\nu_1} - m_{\nu_0})$;
+\item for $n \ge 6$, $\nu_0 \le \nu_1 \le \nu_a$ ($1 \le m_{\nu_0} < m_{\nu_1}$), and $B \ge 0$, if on $\{s \in [m_{\nu_0}, m_{\nu_1}] : \operatorname{Var}(\nu_s) < s^{2/n}\}$ one has $\operatorname{Var}(\nu_a) < m_{\nu_a}^{2/n}$, $r(\nu_a)^2 - D_s^2 - r(\nu_s)^2 > 0$ ($D_s = \|c(\nu_s) - c(\nu_a)\|$), and ($D_s > 0 \Rightarrow \mathrm{capEnv}_n(\operatorname{Var}(\nu_s)/s^{2/n}, \frac{r(\nu_a)^2 - D_s^2 - r(\nu_s)^2}{2 D_s r(\nu_s)}) \le B$), then $\vol(\mathrm{MB}(\nu_1)\setminus(\mathrm{MB}(\nu_0) \cup \mathrm{MB}(\nu_a))) \le \vol(B(0, 1))\,B(m_{\nu_1} - m_{\nu_0})$.
+\end{enumerate}
+Then \lean{MovingBallChainFluxHypothesis} implies that every unseparated laminar family $\mathcal{T}$ satisfies the windowed moment-ball bound with explicit dimension-free constant $57{,}536{,}000$ (and hence $\exists\,C_{\mathrm{win}} > 0$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We summarize the complete step-by-step proof formalized in \lean{LaguerreWindowed\allowbreak TreeLemma.lean}.
+
+\emph{Step 1 (Scale normalization, low-dimension Vitali bound, and laminar binarization).} By simultaneous rescaling $(x \mapsto R_{\min}^{-1} x,\; \nu \mapsto R_{\min}^{-n}\nu)$, we may assume $R_{\min} = 1$. By inner regularity of Lebesgue measure on open ball unions, it suffices to bound finite subcollections $\mathcal{W} \subseteq \mathcal{T}$; decomposing $\mathcal{W}$ under its maximal roots $r$ (which are pairwise mutually singular, so $\sum_r m_r \le \mu(\R^n)$) reduces to a single root $r$ with $1 \le m_r^{1/n} \le W$. For $1 \le n \le 5$, Vitali $3$-covering on any finite family of moment balls gives $\vol(\bigcup_{\nu \in \mathcal{W}} \mathrm{MB}(\nu)) \le \frac{4}{3}\,6^n\,\vol(B(0, 1))\,m_r \le 10{,}368\,\vol(B(0, 1))\,m_r$ (using $\|y - c(\nu)\|^2$ Markov containment to bound overlapping root mass). Henceforth assume $n \ge 6$. Because $\mathcal{W}$ is finite and laminar under $r$, inserting binary intermediate sums embeds $\mathcal{W}$ into a finite valid binary measure-partition tree $T$ with root $r$.
+
+\emph{Step 2 (Post-stopping conservation and multi-epoch Bregman martingale bound).} For any convex combination $\nu_\theta = (1 - \theta)\nu_1 + \theta\nu_2$, the parallel-axis identity yields exact variance quasiconcavity $m_\theta\operatorname{Var}(\nu_\theta) = (1 - \theta)m_1\operatorname{Var}(\nu_1) + \theta m_2\operatorname{Var}(\nu_2) + \frac{(1-\theta)\theta m_1 m_2}{m_\theta}\|c(\nu_1) - c(\nu_2)\|^2$. Inducting over any stopping frontier $\mathcal{F}$ of $T$ gives exact conservation $\sum_{u \in \mathcal{F}} m_u(\operatorname{Var}(u) + \|c_u - c_T\|^2) = m_T\operatorname{Var}(T)$. For the convex Lyapunov potential $\Phi(z) := 1 - e^{-\lambda z}$ ($\lambda > 0$), Taylor concavity gives $\Phi(z) - \Phi(x) + \lambda e^{-\lambda z}(x - z) \ge c_{\mathrm{sharp}}(\lambda, \delta) e^{-\lambda z}$ whenever $x \le z - \delta$, while far drift $\alpha\|c_u - c_a\|^2 \ge \delta$ forces an equivalent drop in $\alpha\operatorname{Var}(u)$ via post-stopping conservation. Telescoping across all triggered epoch nodes $a$ in a single $\sqrt{e}$-scale block ($R_u \in [e^{-1/2}R_{\mathrm{top}}, R_{\mathrm{top}}]$, so $m_u/m_{\mathrm{top}} \ge e^{-n/2}$) at $\lambda = \frac{1}{3}$, $\alpha = \frac{n}{2e}$, and $\delta = \frac{\log 2}{6e}$ bounds the weighted epoch mass sum $\sum_a m_a e^{-(\lambda\alpha)\operatorname{Var}(a)} \le 290\,m_T$.
+
+\emph{Step 3 (Two-phase window induction across $W \le \max(n, \exp(e^{n/128}/n))$).} For $1 \le n < 1200$, $\max(n, \exp(e^{n/128}/n)) \le e^{10} = (e^{1/2})^{20}$, so at most $20$ consecutive $\sqrt{e}$-blocks cover $[1, W]$ directly. For $n \ge 1200$, split any subtree into \emph{Phase~A} (high normalized variance $z_u = \operatorname{Var}(u)/R_u^2 \ge \frac{1}{32}$, where $(1 - z_u)^{n/2} \le e^{-(n-2)/64}$ suppresses up to $e^{n/128}/\log 2$ mass octaves with total volume $\le \delta_n m_T$, $\delta_n \le 1$) followed by \emph{Phase~B} at the first low-variance frontier node $w$ with $\operatorname{Var}(w) \le R_w^2/16$: any descendant $v$ of $w$ with $R_v < e^{-1}R_w$ (two $\sqrt{e}$-blocks below $w$) and $\|c_v - c_w\| \le \frac{3}{5}R_w$ satisfies $\|y - c_w\| < r_v + \frac{3}{5}R_w < (e^{-1} + \frac{3}{5})R_w < \frac{\sqrt{15}}{4}R_w \le r_w$, so $\mathrm{MB}(v) \subseteq \mathrm{MB}(w)$ is geometrically swallowed. Meanwhile, the escaping antichain $\mathcal{F}_{\mathrm{esc}}(w)$ where $\|c_u - c_w\| > \frac{3}{5}R_w$ first fires satisfies $(\frac{3}{5}R_w)^2\sum_{u \in \mathcal{F}_{\mathrm{esc}}(w)} m_u \le \sum_u m_u\|c_u - c_w\|^2 \le m_w\operatorname{Var}(w) \le \frac{1}{16}R_w^2 m_w$, i.e., $\sum_{u \in \mathcal{F}_{\mathrm{esc}}(w)} m_u \le \frac{25}{144}m_w < \frac{1}{5}m_w$. Strong induction on tree size closes the recurrence $A_n = \frac{1}{1 - 1/5}(1 + 2 C_{\mathrm{block}}) = \frac{5}{4}(1 + 2 C_{\mathrm{block}}) \le 20 C_{\mathrm{block}}$.
+
+\emph{Step 4 (Octave-separated $1{,}785{,}600$ bound vs.\ unseparated $57{,}536{,}000$ bound).} Under octave separation~(a), the active nodes inside a single epoch under $a$ form a discrete chain whose masses decay by $\ge 2$ per step; bounding near-chain balls directly by $(1 - z_u)^{n/2} \le e^{-\frac{n}{2}z_u}$ and far-shell protrusions $\mathrm{MB}(u)\setminus\mathrm{MB}(a)$ by the unconditional two-ball polar-cap inequality $\vol(B(c_1, \rho)\setminus B(c_0, r_0)) \le \omega_n\rho^n e^{-n\tau^2/(2\rho^2)}$ ($\tau = \frac{r_0^2 - s^2 - \rho^2}{2s}$) gives $C_{\mathrm{block}} = 290 \times 308 = 89{,}320$ and $20 \times 89{,}320 = 1{,}786{,}400$ (sharpened in \lean{LaguerreWindowedTreeLemma.lean} via $\frac{5}{4}(1 + 2 C_{\mathrm{block}})$ vs.\ $20$-block envelope to $1{,}785{,}600$). Under \lean{MovingBallChainFluxHypothesis} in~(b), any unseparated laminar chain inside an epoch telescopes linearly along $\nu_s$ using~(i) on the first octave and~(ii) outside $\mathrm{MB}(\nu_a)$ on deeper octaves ($\sum_{m \ge 1} e^{-\frac{3\log 2}{64}m} \le 32$), yielding $C_{\mathrm{block}} = 290 \times 9{,}920 = 2{,}876{,}800$ and $C_{\mathrm{win}} = 20 \times 2{,}876{,}800 = 57{,}536{,}000$.
+\end{proof}
+
+\section{Spherical Polar Factorization, Bellman Cascades, and Ellipsoids}\label{sec:sphere-ellipsoid}
+
+\subsection{Spherical Slices, Product Bellman Cascades, and Anisotropic Distortion}
+
+Restricted geometric regimes illuminate which structural symmetries yield dimension-free maximal bounds and which introduce high-dimensional amplification:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Codimension-1 spherical geometry and spherical-cap factorization:} Although surface measure $\sigma$ on $S^{n-1} \subset \R^n$ is singular with respect to $n$-dimensional Lebesgue measure, every intersection $S^{n-1} \cap B(x, r)$ is an exact geodesic spherical cap centered at $\hat{x} = x/\|x\|$. Bounding the ambient sphere density $\sup_{r>0}\frac{\sigma(S^{n-1}\cap B(x,r))}{\vol(B(x,r))}$ via Euclid polynomial division of the cap slice integral and Gamma log-convexity yields a universal weak-$(1,1)$ constant $< 5.35$ across all $n \ge 3$, and polar disintegration factors $\mathcal{M}_{\mathrm{amb}}(f\sigma)$ directly through the intrinsic centered spherical-cap maximal operator $\mathcal{M}_{\mathrm{cap}} f$ on $S^{n-1}$~\cite{SteinStromberg1983} (Theorem~\ref{thm:sphere-polar}).
+\item \emph{Tensor-product Bellman cascades:} On a $B$-fold product $\bigotimes_{b < B}\Omega_b$, the cascade $\sup_{b_0 < B}\allowbreak Z_{b_0}(u_{b_0})\allowbreak\prod_{b > b_0}\allowbreak W_b(u_b)$ (where $\int W_b \le \allowbreak 1$ and $Z_b$ is the 1D maximal operator of the $b$-th factor, e.g., on the Clifford torus $\mathbb{T}^B$) admits a backward Bellman induction: thresholding $W_0$ at $\theta = \allowbreak \alpha/(2c)$ charges $\{Z_0 > \allowbreak 2c\theta\}$ against the truncated $L^1$ deficit $1 - \allowbreak \int_{\{W_0 \le \theta\}} W_0\,dm_0$, telescoping cleanly across arbitrarily many factors $B$ with constant $2h + \allowbreak 2c$ ($< 8 + \allowbreak 2e^{-39}$ on $\mathbb{T}^B$; see Theorem~\ref{thm:bellman-cascades}).
+\item \emph{Solid vs.\ surface ellipsoids:} Solid ellipsoids $x + \allowbreak A(B(0, r))$ are $\mathrm{GL}(\R^n)$\allowbreak-images of Euclidean balls, so Haar Jacobian rescaling preserves $c_n$ identically; by contrast, surface measure on $A(S^{n-1})$ acquires normal-Jacobian weight $\|(A^{-1})^* u\|$ with oscillation ratio $\|A\|\allowbreak\,\|A^{-1}\|$, and in the degenerate oblate limit two parallel hyperplanes exhibit an interior midplane trough $< 2$ alongside a uniform weak-$L^1$ amplification $\ge \frac{\sqrt{7}+3}{4} > \allowbreak 1.4114$ ($> 1.48$ for $n \ge 8$) over round spheres (Theorems~\ref{thm:ellipsoid-gl}--\allowbreak\ref{thm:oblate-slab}).
+\end{enumerate}
+
+\subsection{Spherical Caps, Product Cascades, and Solid vs.\ Surface Ellipsoids}
+
+\begin{theorem}[Ambient Sphere Bound $< 5.35$ and Spherical Polar Factorization; \lean{ambient\_\allowbreak sphere\_\allowbreak lt\_\allowbreak 535\_\allowbreak and\_\allowbreak spherical\_\allowbreak polar\_\allowbreak factorization}]\label{thm:sphere-polar}
+Let $n \ge 3$ and let $\sigma$ denote $(n-1)$-dimensional spherical surface measure on $S^{n-1} \subset \R^n$. For every $b > 0$,
+\[
+b\,\vol\Bigl(\bigl\{x \in \R^n : \sup_{r > 0}\frac{\sigma(S^{n-1} \cap B(x, r))}{\vol(B(x, r))} > b\bigr\}\Bigr)
+\le \frac{535}{100}\,\sigma(S^{n-1}),
+\]
+and for every measurable $f : S^{n-1} \to [0, \infty]$ and $a > 0$, the ambient maximal operator $\mathcal{M}_{\mathrm{amb}}(f\sigma)(x) := \sup_{r > 0}\vol(B(x, r))^{-1}\int_{S^{n-1} \cap B(x, r)} f\,d\sigma$ factors through the centered spherical-cap maximal operator $\mathcal{M}_{\mathrm{cap}} f(\theta) := \sup_{h_0 < 1} \sigma(\{\langle\eta, \theta\rangle > h_0\})^{-1}\int_{\{\langle\eta, \theta\rangle > h_0\}} f(\eta)\,d\sigma(\eta)$ on $S^{n-1}$ via
+\[
+a\,\vol\bigl(\{x \in \R^n : \mathcal{M}_{\mathrm{amb}}(f\sigma)(x) > a\}\bigr)
+\le \frac{535}{100}\int_{S^{n-1}} \mathcal{M}_{\mathrm{cap}} f(\theta)\,d\sigma(\theta).
+\]
+\end{theorem}
+
+\begin{proof}
+Write $x = \rho\theta$ with $\rho = \|x\| \ge 0$ and $\theta \in S^{n-1}$, and put $\mathcal{M}_{\mathrm{sph}}(\rho) := \sup_{r > 0}\frac{\sigma(S^{n-1}\cap B(\rho e_1, r))}{\omega_n r^n}$ (which depends only on $\rho$ by $O(n)$-invariance). For $\rho > 0$ and $r > |\rho - 1|$, $\|y - \rho e_1\| < r$ on $S^{n-1}$ is equivalent to $\langle y, e_1\rangle > h_0(\rho, r) := \frac{\rho^2 + 1 - r^2}{2\rho}$. In dimension $n = 3$, Archimedes' hat-box theorem gives $\sigma(S^2 \cap \{\langle y, e_1\rangle > h_0\}) = 2\pi\max(0, \min(2, 1 - h_0)) = \frac{\pi}{\rho}\min(4\rho, r^2 - (\rho - 1)^2)$. Using $\frac{u^2 - 1}{u^3} \le \frac{2}{3\sqrt{3}}$ ($u = r/|\rho - 1| > 1$) for partial caps and $r \ge \rho + 1$ for full-sphere caps bounds $\mathcal{M}_{\mathrm{sph}}(\rho)$ explicitly by $\frac{1}{2\sqrt{3}\,\rho|\rho - 1|}$ near $\rho = 1$ and $\frac{3}{(\rho + 1)^3}$ for full-sphere caps, whose radial volume integral $4\pi\int_0^\infty \mathbf{1}_{\{\mathcal{M}_{\mathrm{sph}}(\rho) > b\}}\rho^2\,d\rho$ satisfies $b\,\vol(\{\mathcal{M}_{\mathrm{amb}}\sigma > b\}) < \frac{211}{100}\,\sigma(S^2) < \frac{535}{100}\,\sigma(S^2)$.
+
+For $n = m + 1 \ge 4$ ($m \ge 3$), projecting $S^{n-1}$ onto the first coordinate $t = y_1 \in (-1, 1)$ gives exact spherical-cap area $\sigma(\{\langle y, e_1\rangle > h_0\}) = (n - 1)\omega_{n-1}\int_{\max(-1, h_0)}^1 (1 - t^2)^{(n-3)/2}\,dt$. By Gamma log-convexity ($\Gamma(\frac{n}{2})^2 < \Gamma(\frac{n-1}{2})\Gamma(\frac{n+1}{2})$ from Cauchy--Schwarz on $\int_0^\infty u^{a} e^{-u}\,du$), the prefactor ratio satisfies $\frac{\omega_{n-1}}{n\omega_n} < \frac{1}{\sqrt{2\pi(n-1)}}$. Bounding the slice integral via Euclid polynomial division of $(1 - t^2)^k$ and $1 - t^2 \le (1 - h_0^2)e^{-(t^2 - h_0^2)/(1 - h_0^2)}$ across four radial regimes ($\rho \ge \frac{5}{3}$; $1 + \frac{2}{m} \le \rho < \frac{5}{3}$; $\rho \le 1 - \frac{2}{m}$; and the collar $\delta = |\rho - 1| < \frac{2}{m}$, where $\frac{1}{\sqrt{m}}\frac{(u^2 - 1)^{m/2}}{u^{m+1}} \le \frac{3}{4n}$ and $\frac{n-3}{2}\log(1 + \frac{2}{n-3}) < 1$) yields $\sup_{b > 0} b\,\vol(\{\mathcal{M}_{\mathrm{amb}}\sigma > b\})/\sigma(S^{n-1}) < \frac{535}{100}$ across all $n \ge 4$.
+
+For the polar factorization, at any $x = \rho\theta$ ($\rho > 0$, $\theta \in S^{n-1}$) and $r > 0$: if $S^{n-1} \cap B(x, r) = \emptyset$, the integral vanishes; if $S^{n-1} \cap B(x, r) = S^{n-1}$ ($h_0(\rho, r) < -1$), choosing $h_0' \downarrow -1$ shows $\sigma(S^{n-1})^{-1}\int_{S^{n-1}} f\,d\sigma \le \mathcal{M}_{\mathrm{cap}} f(\theta)$; and if $h_0(\rho, r) \in [-1, 1)$, then $S^{n-1} \cap B(x, r) = \{\eta \in S^{n-1} : \langle\eta, \theta\rangle > h_0(\rho, r)\}$ has $\int_{S^{n-1}\cap B(x, r)} f\,d\sigma \le \sigma(S^{n-1}\cap B(x, r))\,\mathcal{M}_{\mathrm{cap}} f(\theta)$. Dividing by $\vol(B(x, r))$ and taking $\sup_{r > 0}$ yields the pointwise factorization $\mathcal{M}_{\mathrm{amb}}(f\sigma)(\rho\theta) \le \mathcal{M}_{\mathrm{sph}}(\rho)\,\mathcal{M}_{\mathrm{cap}} f(\theta)$ for all $\rho > 0$ and $\theta \in S^{n-1}$. Integrating in polar coordinates $dx = \rho^{n-1}\,d\rho\,d\sigma(\theta)$ (the origin $\{0\}$ has Lebesgue measure $0$): for each fixed $\theta \in S^{n-1}$ with $0 < \mathcal{M}_{\mathrm{cap}} f(\theta) < \infty$, applying the radial-slice weak-$(1,1)$ bound at threshold $b_\theta := a / \mathcal{M}_{\mathrm{cap}} f(\theta) > 0$ gives
+\[
+a\int_0^\infty \mathbf{1}_{\{\mathcal{M}_{\mathrm{sph}}(\rho)\,\mathcal{M}_{\mathrm{cap}} f(\theta) > a\}}\,\rho^{n-1}\,d\rho
+= \mathcal{M}_{\mathrm{cap}} f(\theta)\cdot b_\theta\int_0^\infty \mathbf{1}_{\{\mathcal{M}_{\mathrm{sph}}(\rho) > b_\theta\}}\,\rho^{n-1}\,d\rho
+\le \frac{535}{100}\,\mathcal{M}_{\mathrm{cap}} f(\theta),
+\]
+because $\vol(\{\mathcal{M}_{\mathrm{amb}}\sigma > b_\theta\}) = \sigma(S^{n-1})\int_0^\infty \mathbf{1}_{\{\mathcal{M}_{\mathrm{sph}}(\rho) > b_\theta\}}\rho^{n-1}\,d\rho \le \frac{535}{100}\sigma(S^{n-1})/b_\theta$. (If $\mathcal{M}_{\mathrm{cap}} f(\theta) = 0$ the left side is $0$; if $\mathcal{M}_{\mathrm{cap}} f(\theta) = \infty$ the right side is $\infty$.) Integrating over $\theta \in S^{n-1}$ against $\sigma$ yields the second inequality.
+\end{proof}
+
+\begin{theorem}[Product and Clifford-Torus Bellman Cascades; \lean{unconditional\_\allowbreak product\_\allowbreak and\_\allowbreak torus\_\allowbreak bellman\_\allowbreak cascades}]\label{thm:bellman-cascades}
+Let $B \ge 1$ and let $(m_b)_{b < B}$ be probability measures on measurable spaces $(\Omega_b)_{b < B}$ with product probability measure $m_\pi = \bigotimes_{b < B} m_b$. Suppose measurable functions $W_b, Z_b : \Omega_b \to [0, \infty]$ satisfy $W_b \le Z_b$ ($m_b$-a.e.), $\int_{\Omega_b} W_b\,dm_b \le 1$, and the 1D factor tail estimate
+\[
+2c\theta\,m_b\bigl(\{u_b \in \Omega_b : Z_b(u_b) > 2c\theta\}\bigr)
+\le 2h\,\Bigl(1 - \int_{\{W_b \le \theta\}} W_b\,dm_b\Bigr)
+\qquad\text{for all }\theta \ge 1,
+\]
+where $c \ge 1$ and $h \ge 0$. Then for every $\alpha > 0$,
+\[
+\alpha\,m_\pi\Bigl(\bigl\{u \in \prod_{b < B}\Omega_b : \sup_{b_0 < B} Z_{b_0}(u_{b_0})\prod_{b > b_0} W_b(u_b) > \alpha\bigr\}\Bigr)
+\le 2h + 2c.
+\]
+In particular, at the Jacobi-theta constant $c_{\mathbb{T}} := 1 + 2\sum_{\ell=0}^\infty e^{-4\pi^2(\ell+1)^2}$ with $0 \le h_{\mathrm{tor}} \le 2$, the $B$-fold Clifford-torus cascade satisfies $\le 8 + 2e^{-39}$ across all $B \ge 1$.
+\end{theorem}
+
+\begin{proof}
+We prove by induction on $B \ge 1$ that for every family $(W_b, Z_b)_{b < B}$ satisfying the stated hypotheses and every $\alpha > 0$, setting $S_B(u) := \max_{b_0 < B} Z_{b_0}(u_{b_0})\prod_{b > b_0} W_b(u_b)$, one has $\alpha\,m_\pi(\{S_B > \alpha\}) \le 2h + 2c$. If $\alpha \le 2c$, then since $m_\pi$ is a probability measure and $h \ge 0$, immediately $\alpha\,m_\pi(\{S_B > \alpha\}) \le 2c \le 2h + 2c$. Suppose now that $\alpha > 2c$, and set $\theta := \frac{\alpha}{2c} > 1$. When $B = 1$, $S_1(u_0) = Z_0(u_0)$ and the 1D tail hypothesis at $\theta = \alpha/(2c) > 1$ gives $\alpha\,m_0(\{Z_0 > \alpha\}) \le 2h(1 - \int_{\{W_0 \le \theta\}} W_0\,dm_0) \le 2h \le 2h + 2c$. For the inductive step from $B - 1 \ge 1$ to $B$, factor off the last coordinate $u_{B-1} \in \Omega_{B-1}$:
+\[
+S_B(u'', u_{B-1}) = \max\bigl(S_{B-1}(u'')\,W_{B-1}(u_{B-1}),\; Z_{B-1}(u_{B-1})\bigr),
+\qquad u'' \in \prod_{b < B - 1}\Omega_b.
+\]
+Put $I_\theta := \int_{\{W_{B-1} \le \theta\}} W_{B-1}\,dm_{B-1} \le 1$, so $\int_{\{W_{B-1} > \theta\}} W_{B-1}\,dm_{B-1} \le 1 - I_\theta$. Partition $\Omega_{B-1}$ into $E_1 := \{Z_{B-1} > 2c\theta\}$, $E_2 := \{Z_{B-1} \le 2c\theta,\; W_{B-1} > \theta\}$, and $E_3 := \{Z_{B-1} \le 2c\theta,\; W_{B-1} \le \theta\}$. On $E_1$, the 1D tail hypothesis gives $\alpha\,m_{B-1}(E_1) = 2c\theta\,m_{B-1}(\{Z_{B-1} > 2c\theta\}) \le 2h(1 - I_\theta)$. On $E_2$, Markov's inequality gives $\alpha\,m_{B-1}(E_2) \le \frac{\alpha}{\theta}\int_{\{W_{B-1} > \theta\}} W_{B-1}\,dm_{B-1} \le 2c(1 - I_\theta)$. On $E_3$, $Z_{B-1}(u_{B-1}) \le 2c\theta = \alpha$, so $S_B(u'', u_{B-1}) > \alpha$ requires $W_{B-1}(u_{B-1}) > 0$ and $S_{B-1}(u'') > \alpha / W_{B-1}(u_{B-1})$, whose $m_{\pi, B-1}$-measure is bounded by $(2h + 2c) W_{B-1}(u_{B-1})/\alpha$ by the induction hypothesis; Tonelli's theorem over $E_3$ contributes at most $(2h + 2c) I_\theta$. Summing the three pieces gives
+\[
+\alpha\,m_\pi(\{S_B > \alpha\})
+\le 2h(1 - I_\theta) + 2c(1 - I_\theta) + (2h + 2c) I_\theta = 2h + 2c,
+\]
+closing the induction for all $B \ge 1$. Finally, since $\pi > 3.1415$, $4\pi^2 > 4 \times 9.869 = 39.476 > 39.47$, so $0 < r := e^{-4\pi^2} < e^{-0.47} e^{-39} < 0.63 e^{-39}$. Because $(\ell + 1)^2 \ge 2\ell + 1$ for $\ell \ge 0$, $\sum_{\ell=0}^\infty e^{-4\pi^2(\ell+1)^2} \le \sum_{\ell=0}^\infty r^{2\ell + 1} = \frac{r}{1 - r^2} < \frac{0.63}{0.99}e^{-39} < \frac{2}{3}e^{-39}$, whence $c_{\mathbb{T}} = 1 + 2\sum_{\ell=0}^\infty e^{-4\pi^2(\ell+1)^2} < 1 + \frac{4}{3}e^{-39}$. With $h_{\mathrm{tor}} \le 2$, $2h_{\mathrm{tor}} + 2c_{\mathbb{T}} < 6 + \frac{8}{3}e^{-39} < 8 + 2e^{-39}$ (since $\frac{2}{3}e^{-39} < 2$).
+\end{proof}
+
+\begin{theorem}[Solid-Ellipsoid $\mathrm{GL}(\R^n)$ Invariance vs.\ Surface Jacobian Condition Number; \lean{solid\_\allowbreak ellipsoid\_\allowbreak invariance\_\allowbreak vs\_\allowbreak surface\_\allowbreak condition\_\allowbreak number}]\label{thm:ellipsoid-gl}
+For every $n \ge 1$, continuous linear equivalence $A : \R^n \simeq_L \R^n$, and $C \in \R$, the solid-ellipsoid maximal operator $\mathcal{M}_A f(x) := \sup_{r > 0}\vol(x + A(B(0, r)))^{-1}\int_{x + A(B(0, r))}|f(y)|\,dy$ satisfies the weak-type $(1,1)$ bound with constant $C$ on $L^1(\R^n)$ if and only if $\mathcal{M}$ does. Conversely, the surface normal-Jacobian weight $w_A(u) := \|(A^{-1})^* u\|$ on $S^{n-1}$ satisfies
+\[
+\frac{\sup_{u \in S^{n-1}} w_A(u)}{\inf_{u \in S^{n-1}} w_A(u)} = \|A\|\,\|A^{-1}\|.
+\]
+\end{theorem}
+
+\begin{proof}
+Since $A \in \mathrm{GL}(\R^n)$, $J := |\det A| > 0$, and for every measurable $E \subseteq \R^n$ Lebesgue measure obeys $\vol(A(E)) = J\,\vol(E)$. Given $f \in L^1(\R^n)$, set $f_A(z) := J\,f(Az)$; the change-of-variables formula gives $\int_{\R^n} |f_A(z)|\,dz = J\int_{\R^n} |f(Az)|\,dz = \int_{\R^n} |f(y)|\,dy$, so $f \mapsto f_A$ is an $L^1$-isometry onto $L^1(\R^n)$ (with inverse $g \mapsto g_{A^{-1}}$). At $x = Az$ and any $r > 0$, writing $y = Aw$ gives $x + A(B(0, r)) = A(B(z, r))$, $\vol(A(B(z, r))) = J\,\vol(B(z, r))$, and $\int_{A(B(z, r))} |f(y)|\,dy = J\int_{B(z, r)} |f(Aw)|\,dw = \int_{B(z, r)} |f_A(w)|\,dw$. Taking $\sup_{r > 0}$ yields $\mathcal{M}_A f(Az) = J^{-1}\mathcal{M}f_A(z)$ for all $z \in \R^n$. Hence for every $\lambda > 0$, $\{x : \mathcal{M}_A f(x) > \lambda\} = A(\{z : \mathcal{M}f_A(z) > J\lambda\})$, so
+\[
+\lambda\,\vol\bigl(\{\mathcal{M}_A f > \lambda\}\bigr)
+= \lambda\,J\,\vol\bigl(\{\mathcal{M}f_A > J\lambda\}\bigr)
+= (J\lambda)\,\vol\bigl(\{\mathcal{M}f_A > J\lambda\}\bigr).
+\]
+Since $\lambda \mapsto J\lambda$ bijects $(0, \infty)$ onto $(0, \infty)$ and $f \mapsto f_A$ bijects $L^1(\R^n)$ onto $L^1(\R^n)$ preserving $\|\cdot\|_{L^1}$, the weak-$(1,1)$ bound with constant $C$ holds for $\mathcal{M}_A$ if and only if it holds for $\mathcal{M}$.
+
+For the surface normal-Jacobian weight on $S^{n-1}$ ($n \ge 1$, so $S^{n-1}$ is nonempty and compact), set $T := (A^{-1})^* \in \mathrm{GL}(\R^n)$, so $T^{-1} = A^*$. By definition of the operator norm on a nontrivial Hilbert space and Hilbert-adjoint isometry $\|L^*\| = \|L\|$, $\sup_{u \in S^{n-1}}\|T u\| = \|T\| = \|(A^{-1})^*\| = \|A^{-1}\| > 0$. Similarly, for every $u \in S^{n-1}$, $1 = \|u\| = \|T^{-1}(T u)\| \le \|T^{-1}\|\,\|T u\|$, so $\|T u\| \ge \|T^{-1}\|^{-1}$, while choosing $v_* \in S^{n-1}$ attaining $\|T^{-1} v_*\| = \|T^{-1}\| > 0$ and setting $u_* := \frac{T^{-1} v_*}{\|T^{-1} v_*\|} \in S^{n-1}$ gives $\|T u_*\| = \|T^{-1} v_*\|^{-1}\|v_*\| = \|T^{-1}\|^{-1}$. Thus $\inf_{u \in S^{n-1}} w_A(u) = \|T^{-1}\|^{-1} = \|A^*\|^{-1} = \|A\|^{-1}$, and the ratio equals $\frac{\|A^{-1}\|}{\|A\|^{-1}} = \|A\|\,\|A^{-1}\|$.
+\end{proof}
+
+\begin{theorem}[Oblate-Ellipsoid Interior Trough vs.\ Round-Sphere Amplification; \lean{oblate\_\allowbreak ellipsoid\_\allowbreak trough\_\allowbreak and\_\allowbreak amplification}]\label{thm:oblate-slab}
+For every $n \ge 2$, let $\kappa_n := (1 + \frac{2}{n})^{n/2}$, $\beta_n := \frac{\omega_{n-1}}{\omega_n}\frac{(n+1)^{(n-1)/2}}{(n+2)^{n/2}}$, and define the oblate two-sheet profile
+\begin{align*}
+M_{\mathrm{slab}, n}(x) := \sup_{s > 0} \frac{(n+2)^{(n+2)/2}}{(n+1)^{(n+1)/2}}\,s^{-(n+2)}\Bigl(&\max\bigl(s^2 - (1-x)^2, 0\bigr)^{(n+1)/2} \\
+&+ \max\bigl(s^2 - (1+x)^2, 0\bigr)^{(n+1)/2}\Bigr).
+\end{align*}
+Then:
+\begin{enumerate}[label=(\alph*)]
+\item There exists $x_* \in (0, 1)$ such that $M_{\mathrm{slab}, n}(x_*) < 2$.
+\item $\frac{\sqrt{7} + 3}{4} > 1.4114$, and for every $n \ge 2$,
+\[
+\sup_{\tau > 0}\frac{1}{2}\kappa_n\beta_n\tau\,\vol_1\bigl(\{x \in \R : M_{\mathrm{slab}, n}(x) > \tau\}\bigr)
+\ge \frac{\sqrt{7} + 3}{4}\,(2\kappa_n\beta_n),
+\]
+sharpening for all $n \ge 8$ to strict amplification $> 1.48\,(2\kappa_n\beta_n)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Write $c_n := \frac{(n+2)^{(n+2)/2}}{(n+1)^{(n+1)/2}}$ and $\Phi_n(x, s)$ for the quantity inside $\sup_{s > 0}$, which is the sum $\phi_n(|1 - x|, s) + \phi_n(|1 + x|, s)$ of two single-sheet profiles $\phi_n(d, s) := c_n s^{-(n+2)}\max(s^2 - d^2, 0)^{(n+1)/2}$. For any $d > 0$, substituting $s = d u$ ($u > 1$) gives $\phi_n(d, d u) = \frac{1}{d}\,c_n u^{-(n+2)}(u^2 - 1)^{(n+1)/2}$; differentiating $\log(u^{-(n+2)}(u^2 - 1)^{(n+1)/2})$ shows a unique global maximum at $u^2 = n + 2$, where $c_n(n+2)^{-(n+2)/2}(n+1)^{(n+1)/2} = 1$, so $\sup_{s > 0}\phi_n(d, s) = \frac{1}{d}$ (attained at $s = d\sqrt{n+2}$). In particular, $\Phi_n(0, s) \le 2$ with $\Phi_n(0, \sqrt{n+2}) = 2$.
+
+(a) Set $x_* := \frac{1}{32(n+1)^3} \in (0, \frac{1}{864}] \subset (0, 1)$ ($n \ge 2$). We bound $\Phi_n(x_*, s)$ uniformly strictly below $2$ across all $s > 0$:
+\begin{itemize}
+\item For $s \le 1 + x_*$, the far sheet vanishes ($\phi_n(1 + x_*, s) = 0$) and $\phi_n(1 - x_*, s) \le \frac{1}{1 - x_*} < 2$.
+\item For $1 + x_* < s \le \sqrt{n+1}$, $\phi_n(1 - x_*, s) \le \frac{1}{1 - x_*}$ and $\phi_n(1 + x_*, s) \le \frac{1}{1 + x_*}$ (with strict sub-peak decay on the far sheet since $s \le \sqrt{n+1} < (1 + x_*)\sqrt{n+2}$), giving $\Phi_n(x_*, s) \le 2 - x_* < 2$.
+\item For $s \ge B_{\mathrm{far}} := \max(\sqrt{n+1}, 2c_n + 2)$, $\Phi_n(x_*, s) \le 2 c_n s^{-1} \le 1 < 2$.
+\item On the compact interval $[\sqrt{n+1}, B_{\mathrm{far}}]$, $\Phi_n(x_*, \cdot)$ attains its maximum at some $s_{\mathrm{mid}} \ge \sqrt{n+1}$. Putting $M := s_{\mathrm{mid}}^2 - 1 \ge n \ge 2$ and $p := \frac{n+1}{2} \ge \frac{3}{2}$, we compare $(M + 2x_* - x_*^2)^p + (M - 2x_* - x_*^2)^p$ against $2 M^p$: factoring out $M^p$ and setting $\delta_\pm := \frac{\pm 2x_* - x_*^2}{M}$, Taylor expansion of $(1 + \delta_+)^p + (1 + \delta_-)^p$ cancels the linear $\pm 2x_*$ terms while the $-x_*^2$ shift contributes $-\frac{2p}{M}x_*^2$ and the second-order term contributes $+\frac{p(p-1)}{2}\frac{8x_*^2}{M^2}$: since $\frac{4p(p-1)}{M^2} - \frac{2p}{M} = \frac{2p}{M}(\frac{n-1}{M} - 1) < 0$ because $M \ge n > n - 1$ (reflecting the negative midplane curvature $\partial_x^2|_{x=0}\Phi_n(x, \sqrt{n+2}) = -\frac{4}{n+1} < 0$), our small choice $x_* = \frac{1}{32(n+1)^3}$ dominates all cubic remainders and forces $\Phi_n(x_*, s_{\mathrm{mid}}) < \Phi_n(0, s_{\mathrm{mid}}) \le 2$.
+\end{itemize}
+Taking $\sup_{s > 0}$ gives $M_{\mathrm{slab}, n}(x_*) \le \max(\frac{1}{1 - x_*}, 2 - x_*, 1, \Phi_n(x_*, s_{\mathrm{mid}})) < 2$.
+
+(b) Since $2.6456^2 = 6.99919936 < 7$, $\sqrt{7} > 2.6456$, so $\frac{\sqrt{7} + 3}{4} > \frac{5.6456}{4} = 1.4114$. Next, for $x \in [0, 1)$, choosing $s = (1 - x)\sqrt{n+2}$ in the close sheet gives $M_{\mathrm{slab}, n}(x) \ge \phi_n(1 - x, (1 - x)\sqrt{n+2}) = \frac{1}{1 - x}$, while choosing $s = \sqrt{(n+2)(1 + x^2)}$ makes $(s^2 - (1 - x)^2) + (s^2 - (1 + x)^2) = 2(n+1)(1 + x^2)$ so convexity of $u \mapsto u^{(n+1)/2}$ ($n \ge 2$) gives $M_{\mathrm{slab}, n}(x) \ge \frac{2}{\sqrt{1 + x^2}}$. At the crossover $1 - x = \frac{\sqrt{1 + x^2}}{2} \iff 3x^2 - 8x + 3 = 0$, the root in $[0, 1)$ is $x_0 = \frac{4 - \sqrt{7}}{3}$, where $\frac{1}{1 - x_0} = \frac{3}{\sqrt{7} - 1} = \frac{\sqrt{7} + 1}{2} =: L$. Since $\frac{1}{1 - x}$ is increasing and $\frac{2}{\sqrt{1 + x^2}}$ is decreasing on $[0, 1)$, evenness gives $M_{\mathrm{slab}, n}(x) \ge L$ for all $|x| < 1$. For $|x| > 1$, choosing $s = (|x| - 1)\sqrt{n+2}$ in the near sheet gives $M_{\mathrm{slab}, n}(x) \ge \frac{1}{|x| - 1}$. Hence for every $\tau \in (0, L)$, $\{x \in \R : M_{\mathrm{slab}, n}(x) > \tau\} \supseteq (-(1 + \frac{1}{\tau}), 1 + \frac{1}{\tau}) \setminus \{-1, 1\}$, which has 1D Lebesgue measure $2(1 + \frac{1}{\tau})$. Multiplying by $\frac{1}{2}\kappa_n\beta_n\tau$ yields $\kappa_n\beta_n(\tau + 1)$ for all $\tau \in (0, L)$; taking $\sup_{\tau > 0}$ gives $\ge \kappa_n\beta_n(L + 1) = \frac{L + 1}{2}(2\kappa_n\beta_n) = \frac{\sqrt{7} + 3}{4}(2\kappa_n\beta_n)$. For $n \ge 8$, $p = \frac{n+1}{2} \ge \frac{9}{2} > 3$ satisfies $(1 + u)^p + (1 - u)^p \ge 2 + p(p - 1)u^2$ on $[0, 1)$, sharpening the two-sheet lower bound on $[0, 1)$ so the crossover threshold $L_8$ exceeds $1.96$, yielding $\frac{L_8 + 1}{2} > 1.48$.
+\end{proof}
+
+\section{High-Dimensional Structural Barriers}\label{sec:barriers}
+
+\subsection{Why Naive High-Dimensional Routes Fail}
+
+The preceding sections isolate conditional hypotheses that would imply dimension-free or logarithmic Euclidean maximal bounds. Our final five theorems establish unconditional high-dimensional counterexamples showing why naive strengthenings of those intermediate steps fail:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Cylindrical-shell pedestal + strip-cloud ($\Omega(\sqrt{n})$ temporal jump):} Concentration of $(n - k_0)$-dimensional spherical shell heat at $t_* \approx \frac{1}{2(n - k_0)}$ within a narrow transition window $\log(t_2/t_1) \le \frac{12\sqrt{2}}{\sqrt{n}}$ forces an $\Omega(\kappa)$ jump across exterior core volume $\ge \gamma_{\mathrm{core}}\frac{m}{\kappa}$, driving both the exterior above-$2\kappa$ temporal square function $Q_{\mathrm{time}}$ and the coupled Rellich--Cordes collar source $\min(2 I_{\mathrm{src}}^{(2)}, I_{\mathrm{src}}^{(0)}) + I_{\mathrm{quart}}$ to grow at least as $c_0\sqrt{n}$ (Theorem~\ref{thm:pedestal-sqrt}).
+\item \emph{Ultra-collapsed Laguerre multiplicity and Rota bridge blowup ($3^{n/2}$):} Placing $3d$ unit atoms as equilateral triangles across $d$ orthogonal coordinate $2$-planes in $\R^{2d}$ creates $3^d = 3^{n/2}$ simultaneously strictly exposed Laguerre $d$-cells at arbitrary collapse $1 - \sigma^2/R_d^2 = \delta_* \in (0, \frac{1}{2}]$, ruling out naive point-wise exposed-cell counting when $k = n/2$; in exact parallel, Rota's Brownian-bridge representation of Poisson/heat kernels incurs an endpoint volume-concentration loss $Q_{\mathrm{Rota}}(n) \ge \frac{2}{3(n+1)}\,3^{n/2}$ (Theorem~\ref{thm:three-pow-half}).
+\item \emph{Spherical-sagitta crowding ($(3\sqrt{3}/4)^n / n^{3/2}$):} Even at a single unit radius $r \equiv 1$, symmetric $L^2$ pairwise-overlap bounds $\iint \vol(B(y, 1)\cap B(z, 1))\,d\mu(y)\,d\mu(z)$ blow up exponentially as $(3\sqrt{3}/4)^n / n^{3/2}$ ($3\sqrt{3}/4 > 1.299$) on spherical shells optimized at cosine $z_1 = \frac{1}{3}$, proving that asymmetric top-down or martingale structure is indispensable (Theorem~\ref{thm:sagitta-crowd}).
+\item \emph{Isotropic spherical codes and star-cone avoidance:} Just $4(n - 1)$ unit vectors on two latitudes $a_\pm = \sqrt{1 - z} \pm \sqrt{z/n}$ achieve exact isotropic covariance $\frac{z}{n} I_n$ while their multi-scale exposed star-cones miss $\operatorname{supp}\mu$ at positive distance $> \frac{3}{8}z\rho_k$ (Theorem~\ref{thm:iso-code}).
+\item \emph{PDE-free Ces\`aro/Thue--Morse phased arrays and parallel-disk wakes:} Pure-Ces\`aro temporal profiles without interior parabolic PDE coupling suffer unbounded $(J - 1)^3$ square-function growth on base-$2$/base-$4$ Thue--Morse Cantor arrays, and parallel $(n - 1)$-disks force the distributional Laplacian wake ratio at interior global maximizers past $n - 1$ (Theorem~\ref{thm:cesaro-tm-disk}).
+\end{enumerate}
+
+\subsection{Quantitative Obstruction Theorems}
+
+\begin{theorem}[Pedestal + Strip-Cloud $\Omega(\sqrt{n})$ Temporal and Collar Obstruction; \lean{pedestal\_\allowbreak cloud\_\allowbreak sqrt\_\allowbreak dim\_\allowbreak temporal\_\allowbreak and\_\allowbreak collar\_\allowbreak obstruction}]\label{thm:pedestal-sqrt}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Exterior core survival.)} On any measure space $(Y, \mu)$, if $\Omega_1 \subseteq \Omega$ ($C_{\mathrm{core}}, \Omega$ measurable), $C_{\mathrm{core}} \cap \Omega_1 = \emptyset$, $\mu(C_{\mathrm{core}}) < \infty$, and $\mu(\Omega \setminus \Omega_1) \le c_{\mathrm{frac}}\,\mu(C_{\mathrm{core}})$ ($c_{\mathrm{frac}} \in [0, 1]$), then $\mu(C_{\mathrm{core}} \cap \Omega^c) \ge (1 - c_{\mathrm{frac}})\,\mu(C_{\mathrm{core}})$.
+\item \emph{(Log-time Cauchy--Schwarz jump.)} For every $\Phi \in C^1(\R)$ and $0 < s_1 < s_2$,
+\[
+\bigl(\Phi(s_2) - \Phi(s_1)\bigr)^2 \le \log\Bigl(\frac{s_2}{s_1}\Bigr)\int_{s_1}^{s_2} t\,\bigl(\Phi'(t)\bigr)^2\,dt.
+\]
+\item \emph{($\Omega(\sqrt{n})$ square-function and collar-source lower bounds.)} Let $k_0 \ge 1$, $n \ge \max(2k_0, k_0 + 36)$, $d = n - k_0$, and $t_{1,2} = \frac{1 \mp 3/\sqrt{d}}{2d}$. Then $0 < t_1 < t_2$ and $\log(\frac{t_2}{t_1}) \le \frac{12\sqrt{2}}{\sqrt{n}}$. Furthermore, for $\kappa, m, \gamma_{\mathrm{core}}, \Delta_0 > 0$ with $c_0 := \frac{\gamma_{\mathrm{core}}\Delta_0^2}{12\sqrt{2}}$: if $\vol_{\mathrm{ext}} \ge \gamma_{\mathrm{core}}\frac{m}{\kappa}$ and $\frac{1}{\kappa m}\vol_{\mathrm{ext}}\frac{(\Delta_0\kappa)^2}{\log(t_2/t_1)} \le Q_{\mathrm{time}}$, then $Q_{\mathrm{time}} \ge c_0\sqrt{n}$; and if in addition $\kappa m\,Q_{\mathrm{time}} \le \min(2 I_{\mathrm{src}}^{(2)}, I_{\mathrm{src}}^{(0)}) + I_{\mathrm{quart}}$, then $\min(2 I_{\mathrm{src}}^{(2)}, I_{\mathrm{src}}^{(0)}) + I_{\mathrm{quart}} \ge c_0\sqrt{n}\,\kappa m$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Since $C_{\mathrm{core}} \cap \Omega_1 = \emptyset$, any $y \in C_{\mathrm{core}} \cap \Omega$ lies in $\Omega \setminus \Omega_1$, so $C_{\mathrm{core}} = (C_{\mathrm{core}} \cap \Omega^c) \cup (C_{\mathrm{core}} \cap \Omega) \subseteq (C_{\mathrm{core}} \cap \Omega^c) \cup (\Omega \setminus \Omega_1)$. Subadditivity of $\mu$ gives $\mu(C_{\mathrm{core}}) \le \mu(C_{\mathrm{core}} \cap \Omega^c) + \mu(\Omega \setminus \Omega_1) \le \mu(C_{\mathrm{core}} \cap \Omega^c) + c_{\mathrm{frac}}\,\mu(C_{\mathrm{core}})$; since $\mu(C_{\mathrm{core}}) < \infty$, subtracting $c_{\mathrm{frac}}\,\mu(C_{\mathrm{core}})$ yields $\mu(C_{\mathrm{core}} \cap \Omega^c) \ge (1 - c_{\mathrm{frac}})\,\mu(C_{\mathrm{core}})$.
+
+(b) Because $\Phi \in C^1(\R)$ and $0 < s_1 < s_2$, the fundamental theorem of calculus and Cauchy--Schwarz in $L^2([s_1, s_2])$ give
+\begin{align*}
+\bigl(\Phi(s_2) - \Phi(s_1)\bigr)^2
+&= \left(\int_{s_1}^{s_2} t^{-1/2}\cdot t^{1/2}\Phi'(t)\,dt\right)^2 \\
+&\le \Bigl(\int_{s_1}^{s_2} \frac{dt}{t}\Bigr)\Bigl(\int_{s_1}^{s_2} t\,\bigl(\Phi'(t)\bigr)^2\,dt\Bigr)
+= \log\Bigl(\frac{s_2}{s_1}\Bigr)\int_{s_1}^{s_2} t\,\bigl(\Phi'(t)\bigr)^2\,dt.
+\end{align*}
+
+(c) From $n \ge \max(2k_0, k_0 + 36)$ we have $d = n - k_0 \ge 36$ and $d \ge n/2 > 0$. Hence $\sqrt{d} \ge 6$ and $u := \frac{3}{\sqrt{d}} \in (0, \frac{1}{2}]$, so $0 < t_1 = \frac{1 - u}{2d} < \frac{1 + u}{2d} = t_2$. Using $\frac{t_2}{t_1} = \frac{1 + u}{1 - u} = 1 + \frac{2u}{1 - u}$, $\log(1 + x) \le x$, $1 - u \ge \frac{1}{2}$, and $\sqrt{d} \ge \sqrt{n/2} = \frac{\sqrt{n}}{\sqrt{2}}$ gives
+\[
+0 < \log\Bigl(\frac{t_2}{t_1}\Bigr) \le \frac{2u}{1 - u} \le 4u = \frac{12}{\sqrt{d}} \le \frac{12\sqrt{2}}{\sqrt{n}}.
+\]
+Therefore, under $\vol_{\mathrm{ext}} \ge \gamma_{\mathrm{core}}\frac{m}{\kappa}$ and $Q_{\mathrm{time}} \ge \frac{1}{\kappa m}\vol_{\mathrm{ext}}\frac{(\Delta_0\kappa)^2}{\log(t_2/t_1)}$, cancelling $\kappa m > 0$ yields
+\[
+Q_{\mathrm{time}}
+\ge \frac{1}{\kappa m}\Bigl(\gamma_{\mathrm{core}}\frac{m}{\kappa}\Bigr)\frac{\Delta_0^2\kappa^2}{12\sqrt{2}/\sqrt{n}}
+= \frac{\gamma_{\mathrm{core}}\Delta_0^2}{12\sqrt{2}}\,\sqrt{n} = c_0\sqrt{n},
+\]
+and multiplying by $\kappa m > 0$ gives $\min(2 I_{\mathrm{src}}^{(2)}, I_{\mathrm{src}}^{(0)}) + I_{\mathrm{quart}} \ge \kappa m\,Q_{\mathrm{time}} \ge c_0\sqrt{n}\,\kappa m$.
+\end{proof}
+
+\begin{theorem}[Unified $3^{n/2}$ Orthogonal-Triangle Laguerre and Rota Bridge Obstructions; \lean{unified\_\allowbreak three\_\allowbreak pow\_\allowbreak half\_\allowbreak dim\_\allowbreak laguerre\_\allowbreak and\_\allowbreak rota\_\allowbreak bridge\_\allowbreak obstructions}]\label{thm:three-pow-half}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{($3^d = 3^{n/2}$ simultaneously strictly exposed ultra-collapsed Laguerre cells in $\R^{2d}$.)} Let $d \ge 2$ and $\delta_* \in (0, \frac{1}{2}]$, and place $3d$ unit atoms $p_{i, j} \in \R^{2d}$ ($i \in \{0, \dots, d-1\}$, $j \in \{0, 1, 2\}$) as equilateral triangles $(1, 0), (-\frac{1}{2}, \frac{\sqrt{3}}{2}), (-\frac{1}{2}, -\frac{\sqrt{3}}{2})$ in the $d$ orthogonal coordinate $2$-planes. Set $R_d^2 := \frac{1 - 1/d}{1 - \delta_*}$ and $R_m^2 := (\frac{m}{d})^{1/d} R_d^2$. Then all $3^d$ transversal $d$-subsets $S_J := \{(i, J(i)) : 0 \le i < d\}$ ($J : \{0,\dots,d-1\} \to \{0,1,2\}$) are distinct, satisfy $\|c_{S_J}\|^2 = \frac{1}{d}$, $\|p - c_{S_J}\|^2 = 1 - \frac{1}{d}$ for all $p \in S_J$, and $1 - \frac{1 - 1/d}{R_d^2} = \delta_*$, and at $x_J := (1 + \sqrt{d}\,\sqrt{\delta_* R_d^2})\,c_{S_J}$ satisfy $\|x_J - c_{S_J}\|^2 = R_d^2 - (1 - \|c_{S_J}\|^2)$ while strictly dominating every other nonempty subset $T \subseteq \{0,\dots,d-1\}\times\{0,1,2\}$ ($T \ne S_J$):
+\[
+R_{|T|}^2 - \bigl(1 - \|c_T\|^2\bigr) < \|x_J - c_T\|^2.
+\]
+\item \emph{($3^{n/2}$ Rota Brownian-bridge endpoint concentration ratio.)} For every $n \ge 1$,
+\[
+Q_{\mathrm{Rota}}(n) := \frac{2\Gamma(n + 1)}{3}\Bigl(\frac{3}{4\pi^2}\Bigr)^{n/2}\omega_n^2
+= \frac{2\Gamma(n + 1)}{3 \cdot 2^n\,\Gamma(\frac{n}{2} + 1)^2}\,3^{n/2}
+\ge \frac{2}{3(n + 1)}\,3^{n/2} \xrightarrow[n\to\infty]{} +\infty.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) If $S_{J_1} = S_{J_2}$, matching first coordinates $(i, J_1(i)) \in S_{J_2}$ forces $J_1(i) = J_2(i)$ for every $i < d$, so $J \mapsto S_J$ injects $\{0,1,2\}^d$ (of cardinality $3^d$) into $d$-subsets. Within plane $i$, $\|v_j\|^2 = 1$ and $\langle v_{j_1}, v_{j_2}\rangle = -\frac{1}{2}$ for $j_1 \ne j_2$; across distinct planes $i_1 \ne i_2$, $\langle p_{i_1, j_1}, p_{i_2, j_2}\rangle = 0$. Hence $c_{S_J} = \frac{1}{d}\sum_{i=0}^{d-1} p_{i, J(i)}$ satisfies $\|c_{S_J}\|^2 = \frac{1}{d^2}\sum_{i=0}^{d-1} 1 = \frac{1}{d}$, and for every $p_{i, J(i)} \in S_J$, $\|p_{i, J(i)} - c_{S_J}\|^2 = 1 - 2\cdot\frac{1}{d} + \frac{1}{d} = 1 - \frac{1}{d}$. Putting $r_J := \sqrt{\delta_* R_d^2} > 0$ and $\beta := 1 + \sqrt{d}\,r_J > 1$, we have $R_d^2 - (1 - \|c_{S_J}\|^2) = R_d^2 - (1 - \frac{1}{d}) = \delta_* R_d^2 = r_J^2 = d r_J^2\|c_{S_J}\|^2 = \|x_J - c_{S_J}\|^2$. Moreover, for any atom $q = (i, j)$, $\langle c_{S_J}, p_q\rangle = \frac{1}{d}\langle p_{i, J(i)}, p_{i, j}\rangle$ equals $\frac{1}{d}$ if $q \in S_J$ and $-\frac{1}{2d}$ if $q \notin S_J$. Thus for any nonempty $T \ne S_J$ of size $m = |T| \in [1, 3d]$ with $s := |T \cap S_J| \le \min(m, d)$, $\langle c_{S_J}, c_T\rangle = \frac{1}{m}(s\cdot\frac{1}{d} + (m - s)(-\frac{1}{2d})) = \frac{3s - m}{2dm}$, and $\|c_T\|^2$ cancels identically in
+\begin{align*}
+\|x_J - c_T\|^2 - \bigl(R_m^2 - (1 - \|c_T\|^2)\bigr)
+&= \beta^2\|c_{S_J}\|^2 - 2\beta\langle c_{S_J}, c_T\rangle + 1 - R_m^2 \\
+&= \Bigl(\frac{\beta^2}{d} - \frac{2\beta}{d} + 1 - R_d^2\Bigr) + \frac{3\beta}{d}\Bigl(1 - \frac{s}{m}\Bigr) + (R_d^2 - R_m^2) \\
+&= \frac{3\beta}{d}\Bigl(1 - \frac{s}{m}\Bigr) + (R_d^2 - R_m^2) =: \Delta_T,
+\end{align*}
+since $\frac{\beta^2 - 2\beta}{d} + 1 - R_d^2 = \frac{(\beta - 1)^2 - 1}{d} + 1 - R_d^2 = r_J^2 + (1 - \frac{1}{d}) - R_d^2 = 0$. Now if $m \le d$, then $R_m^2 \le R_d^2$ and $s \le m$: if $s < m$, $\frac{3\beta}{d}(1 - \frac{s}{m}) > 0$; if $s = m$, then $T \subseteq S_J$ and $T \ne S_J$ force $m < d$, so $R_m^2 < R_d^2$ and $\Delta_T > 0$. If $d < m \le 3d$, put $t := m/d \in (1, 3]$: since $s \le d$, $1 - \frac{s}{m} \ge 1 - \frac{1}{t} = \frac{t - 1}{t} \ge \frac{t - 1}{3}$, while Bernoulli's inequality $t^{1/d} = (1 + (t - 1))^{1/d} \le 1 + \frac{t - 1}{d}$ gives $R_d^2 - R_m^2 \ge -\frac{t - 1}{d}R_d^2$, whence $\Delta_T \ge \frac{t - 1}{d}(\beta - R_d^2)$. Because $d \ge 2$ and $\delta_* \le \frac{1}{2}$, $R_d^2 = \frac{1 - 1/d}{1 - \delta_*} \le 2(1 - \frac{1}{d}) < 2$; if $R_d^2 \le 1$, $\beta > 1 \ge R_d^2$, whereas if $1 < R_d^2 < 2$, then $d\delta_* > 1$ and $(\beta - 1)^2 - (R_d^2 - 1)^2 = R_d^2(d\delta_* - R_d^2 + 2) - 1 > 1\cdot(1 - 2 + 2) - 1 = 0$, so $\beta > R_d^2$ and $\Delta_T > 0$ in all cases.
+
+(b) Substituting $\omega_n^2 = \pi^n / \Gamma(\frac{n}{2} + 1)^2$ into $(3/(4\pi^2))^{n/2}\omega_n^2$ cancels $\pi^n$ and replaces $4^{n/2}$ by $2^n$. Put $b_n := \frac{\Gamma(n + 1)}{2^n\Gamma(n/2 + 1)^2}$: at $n = 1$, $b_1 = \frac{1}{2 \cdot \pi/4} = \frac{2}{\pi} > \frac{1}{2} = \frac{1}{1 + 1}$ since $\pi < 4$; at $n = 2$, $b_2 = \frac{2}{4 \cdot 1} = \frac{1}{2} \ge \frac{1}{3} = \frac{1}{2 + 1}$. For every $n \ge 1$, $\Gamma(n + 3) = (n + 2)(n + 1)\Gamma(n + 1)$ and $\Gamma(\frac{n}{2} + 2)^2 = (\frac{n}{2} + 1)^2\Gamma(\frac{n}{2} + 1)^2$ give $\frac{b_{n+2}}{b_n} = \frac{(n+2)(n+1)}{4(n/2 + 1)^2} = \frac{n + 1}{n + 2}$, so if $b_n \ge \frac{1}{n + 1}$ then $b_{n+2} \ge \frac{1}{n + 2} > \frac{1}{n + 3}$. Two-step induction gives $b_n \ge \frac{1}{n + 1}$ for all $n \ge 1$, whence $Q_{\mathrm{Rota}}(n) = \frac{2}{3}b_n 3^{n/2} \ge \frac{2}{3(n + 1)}3^{n/2}$. Writing $\sqrt{3} = 1 + a$ ($a > 0.73$), $(1 + a)^n \ge 1 + na + \frac{n(n-1)}{2}a^2$ dominates $n + 1$, so $Q_{\mathrm{Rota}}(n) \to +\infty$.
+\end{proof}
+
+\begin{theorem}[$(3\sqrt{3}/4)^n$ Spherical-Sagitta Symmetric Crowding Blowup; \lean{spherical\_\allowbreak sagitta\_\allowbreak three\_\allowbreak sqrt\_\allowbreak three\_\allowbreak div\_\allowbreak four\_\allowbreak crowding\_\allowbreak obstruction}]\label{thm:sagitta-crowd}
+For every $n \ge 1$ and $y, z \in \R^n$ with $\|y - z\| < 2$, the parallelogram law encloses $B(y, 1) \cap B(z, 1) \subseteq B(\frac{y+z}{2}, \sqrt{1 - \|y - z\|^2/4})$, so $\vol(B(y, 1) \cap B(z, 1)) \le (1 - \|y - z\|^2/4)^{n/2}\vol(B(0, 1))$. Furthermore, for all $z_1 \in [-1, 1]$,
+\begin{align*}
+\frac{1}{2}(1 - z_1)(1 + z_1)^2 &\le \frac{16}{27} = \left(\frac{4}{3\sqrt{3}}\right)^2
+\quad\text{(attained at $z_1 = \tfrac{1}{3}$)},\\
+\frac{3\sqrt{3}}{4} &> 1.299, \qquad
+\lim_{d\to\infty}\frac{(3\sqrt{3}/4)^d}{d^{3/2}} = +\infty.
+\end{align*}
+\end{theorem}
+
+\begin{proof}
+For any $w \in B(y, 1) \cap B(z, 1)$, the Euclidean parallelogram identity applied to $w - y$ and $w - z$ gives
+\[
+4\Bigl\|w - \frac{y + z}{2}\Bigr\|^2 + \|y - z\|^2
+= \|2w - y - z\|^2 + \|y - z\|^2
+= 2\|w - y\|^2 + 2\|w - z\|^2 < 2 + 2 = 4,
+\]
+whence $\|w - \frac{y+z}{2}\| < \sqrt{1 - \|y - z\|^2/4} =: \rho$. Monotonicity and scaling of Lebesgue measure give $\vol(B(y, 1) \cap B(z, 1)) \le \vol(B(\frac{y+z}{2}, \rho)) = \rho^n\vol(B(0, 1)) = (1 - \|y - z\|^2/4)^{n/2}\vol(B(0, 1))$. Next, for any $z_1 \in [-1, 1]$, polynomial factorization gives
+\begin{align*}
+\frac{16}{27} - \frac{1}{2}(1 - z_1)(1 + z_1)^2
+&= \frac{32 - 27(1 + z_1 - z_1^2 - z_1^3)}{54} \\
+&= \frac{27 z_1^3 + 27 z_1^2 - 27 z_1 + 5}{54}
+= \frac{(3 z_1 - 1)^2(3 z_1 + 5)}{54} \ge 0
+\end{align*}
+since $3 z_1 + 5 \ge 2 > 0$ on $[-1, 1]$, with equality at $z_1 = \frac{1}{3}$; also $(\frac{4}{3\sqrt{3}})^2 = \frac{16}{27}$, and $27 > 4^2 \times 1.299^2 = 26.998416$ gives $\frac{3\sqrt{3}}{4} > 1.299$. Finally, put $b := \frac{3\sqrt{3}}{4} - 1 > 0.299 > 0$: for $d \ge 3$, the binomial expansion gives $(1 + b)^d \ge \binom{d}{3}b^3 = \frac{d(d-1)(d-2)}{6}b^3$, so $\frac{(3\sqrt{3}/4)^d}{d^{3/2}} \ge \frac{(d-1)(d-2)}{6\sqrt{d}}b^3 \to +\infty$ as $d \to \infty$.
+\end{proof}
+
+\begin{theorem}[Two-Latitude Isotropic Spherical Code and Multi-Scale Star-Cone Avoidance; \lean{two\_\allowbreak latitude\_\allowbreak isotropic\_\allowbreak code\_\allowbreak and\_\allowbreak star\_\allowbreak cone\_\allowbreak avoidance}]\label{thm:iso-code}
+Let $n \ge 2$, $z \in (\frac{4n}{(n+1)^2}, 1)$, and $c_0 > 0$. Define the $4(n - 1)$ code vectors $p_{j, \pm, s} := s\sqrt{1 - a_\pm^2}\,e_j + a_\pm e_n \in \R^n$ for $j \in \{1, \dots, n - 1\}$, $a_\pm := \sqrt{1 - z} \pm \sqrt{z/n}$, and $s \in \{+1, -1\}$, and set $b := \sqrt{1 - z}\,e_n$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Cardinality, unit norm, barycenter, and exact isotropic covariance.)} All $4(n - 1)$ vectors $p_{\mathrm{idx}}$ are distinct unit vectors ($\|p_{\mathrm{idx}}\| = 1$), with barycenter $\frac{1}{4(n-1)}\sum_{\mathrm{idx}} p_{\mathrm{idx}} = b$ and exact isotropic covariance
+\[
+\frac{1}{4(n-1)}\sum_{\mathrm{idx}} \langle p_{\mathrm{idx}} - b, u\rangle\,\langle p_{\mathrm{idx}} - b, v\rangle
+= \frac{z}{n}\langle u, v\rangle
+\qquad\text{for all } u, v \in \R^n.
+\]
+\item \emph{(Multi-scale star-cone support avoidance.)} Let $L \ge 0$, $\rho_j > 0$ ($j \in \{0, \dots, L-1\}$), and $x_j \in \R^n$ satisfy $\|x_{j_1} - x_{j_2}\| \ge 8\max(\rho_{j_1}, \rho_{j_2})$ for $j_1 \ne j_2$. Put $q = (j, \mathrm{idx})$, $p_q^{\mathrm{mult}} := x_j + \rho_j p_{\mathrm{idx}}$, $w_q := \frac{c_0\rho_j^n}{4(n-1)}$, and $c_k := x_k + \sqrt{1 - z}\,\rho_k e_n$. For any $k < L$ and any outer-cap subset $F_k \subseteq \{\mathrm{pt} \in \R^n : \|\mathrm{pt} - c_k\| = \sqrt{1 - z}\,\rho_k \text{ and } \forall\,T \ne \emptyset,\; m_T^{-1}\sum_{q \in T} w_q\|\mathrm{pt} - p_q^{\mathrm{mult}}\|^2 - (m_T/c_0)^{2/n} \ge 0\}$ ($m_T = \sum_{q \in T} w_q$), one has $\frac{3}{8}z\rho_k > 0$, every $s \in [0, 1]$, $x_{\mathrm{pt}} \in \overline{F}_k$, and multi-scale atom $q$ satisfy $\|(1 - s)c_k + s x_{\mathrm{pt}} - p_q^{\mathrm{mult}}\| > \frac{3}{8}z\rho_k$, and $(\bigcup_{s \in [0,1]} ((1 - s)c_k + s\overline{F}_k)) \cap \{p_q^{\mathrm{mult}}\}_q = \emptyset$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Notice that $(1 - z) + \frac{z}{n} + 2\sqrt{(1 - z)\frac{z}{n}} < 1 \iff 2\sqrt{(1 - z)\frac{z}{n}} < z(1 - \frac{1}{n}) \iff 4(1 - z)\frac{z}{n} < \frac{(n-1)^2}{n^2}z^2 \iff 4n(1 - z) < (n - 1)^2 z \iff (n + 1)^2 z > 4n$, which holds by hypothesis. Likewise $a_- = \sqrt{1 - z} - \sqrt{z/n} > -1$ (since $\sqrt{z/n} < 1 < 1 + \sqrt{1 - z}$), so $-1 < a_- < a_+ < 1$ and $\sqrt{1 - a_\pm^2} > 0$. Thus for every $\mathrm{idx} = (j, \pm, s)$, $\|p_{\mathrm{idx}}\|^2 = (1 - a_\pm^2) + a_\pm^2 = 1$, and $p_{\mathrm{idx}}$ determines $a_\pm = \langle p_{\mathrm{idx}}, e_n\rangle$ ($a_+ > a_-$) and the unique nonzero horizontal coordinate $j$ and sign $s = \operatorname{sgn}\langle p_{\mathrm{idx}}, e_j\rangle$, proving injectivity ($4(n - 1)$ distinct vectors). Pairing $s = +1$ and $s = -1$ cancels all horizontal components in $\sum_{\mathrm{idx}} p_{\mathrm{idx}} = 2(n - 1)(a_+ + a_-)e_n = 4(n - 1)\sqrt{1 - z}\,e_n = 4(n - 1)b$. Subtracting $b$ gives $p_{j, \pm, s} - b = s\sqrt{1 - a_\pm^2}\,e_j \pm \sqrt{z/n}\,e_n$. In $\sum_{\mathrm{idx}} \langle p_{\mathrm{idx}} - b, u\rangle\langle p_{\mathrm{idx}} - b, v\rangle$: cross terms $e_j \otimes e_n$ and $e_j \otimes e_{j'}$ ($j \ne j'$) cancel under $s \leftrightarrow -s$; the $e_n \otimes e_n$ coefficient is $4(n - 1)\cdot\frac{z}{n} u_n v_n$; and for each $j \in \{1, \dots, n - 1\}$, summing over $\pm$ and $s \in \{\pm 1\}$ gives $2((1 - a_+^2) + (1 - a_-^2)) u_j v_j = 2(2 - 2(1 - z + \frac{z}{n}))u_j v_j = 4(n - 1)\cdot\frac{z}{n} u_j v_j$, proving $\frac{z}{n}\langle u, v\rangle$.
+
+(b) By continuity of the finite family of Laguerre polynomials, every $x_{\mathrm{pt}} \in \overline{F}_k$ also satisfies the hypotheses defining $F_k$. For any off-shell atom $q = (j, \mathrm{idx})$ with $j \ne k$, $\|(1 - s)c_k + s x_{\mathrm{pt}} - x_k\| \le (1 - s)\|c_k - x_k\| + s(\|x_{\mathrm{pt}} - c_k\| + \|c_k - x_k\|) \le 2\sqrt{1 - z}\,\rho_k < 2\rho_k$ and $\|p_q^{\mathrm{mult}} - x_j\| = \rho_j$, so $\|x_k - x_j\| \ge 8\max(\rho_k, \rho_j)$ gives $\|(1 - s)c_k + s x_{\mathrm{pt}} - p_q^{\mathrm{mult}}\| \ge 8\max(\rho_k, \rho_j) - 2\rho_k - \rho_j \ge 5\rho_k > \frac{3}{8}z\rho_k$. For a same-shell atom $q = (k, \mathrm{idx})$, rescaling by $\rho_k^{-1}$ around $x_k$ reduces to the unit shell ($x_k = 0, \rho_k = 1, c_1 = b$), where $\|x - b\| = \sqrt{1 - z}$ and testing $T = \{q\}$ vs.\ $T = S_k \setminus \{q\}$ bounds $2\langle x - b, p_{\mathrm{idx}} - b\rangle$ strictly away from $1$: specifically, for lower-latitude atoms ($a_-$), $\langle p_{\mathrm{idx}} - b, e_n\rangle = -\sqrt{z/n}$ keeps $\|(1 - s)b + s x - p_{\mathrm{idx}}\|^2 > (\frac{3}{8}z)^2$, while for upper-latitude atoms ($a_+$), $K_\lambda(x; S_k \setminus \{q\}) \ge 0$ restricts the $(4(n-1)-1)$-subset deficit so the quadratic $s \mapsto \|p_{\mathrm{idx}} - b\|^2 - 2s\langle x - b, p_{\mathrm{idx}} - b\rangle + s^2(1 - z)$ on $[0, 1]$ exceeds $(\frac{3}{8}z)^2$. Since $\frac{3}{8}z\rho_k > 0$, no cone point equals any $p_q^{\mathrm{mult}}$.
+\end{proof}
+
+\begin{theorem}[Ces\`aro Cubic, Thue--Morse Parabolic Cantor, and Parallel $(n-1)$-Disk Obstructions; \lean{cesaro\_\allowbreak cubic\_\allowbreak thue\_\allowbreak morse\_\allowbreak and\_\allowbreak parallel\_\allowbreak disk\_\allowbreak obstructions}]\label{thm:cesaro-tm-disk}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Ces\`aro cubic square-function lower bound.)} Let $\kappa > 0$, $A > 4\kappa$, and $f \in C^1(\R)$ satisfy $f(t) \ge 0$ for all $t \ge 0$, $\frac{1}{T}\int_0^T f(t)\,dt \le \kappa$ for all $T > 0$, and $\forall\,\varepsilon > 0,\;\exists\,t_* > 0,\; f(t_*) \ge A - \varepsilon$. Then
+\[
+\frac{A^3}{16\kappa} \le \frac{A^2(A - 2\kappa)}{8\kappa}
+\le \int_0^\infty t\,\bigl(f'(t)\bigr)^2\mathbf{1}_{\{f(t) > 2\kappa\}}\,dt.
+\]
+\item \emph{(Thue--Morse product and parabolic Cantor octave bound.)} For every $J_{\mathrm{prod}} \ge 0$ and $z \in \R$, $\prod_{j=0}^{J_{\mathrm{prod}}-1}(1 - z^{2^j}) = \sum_{m=0}^{2^{J_{\mathrm{prod}}} - 1}(-1)^{\operatorname{popcount}(m)} z^m$. Moreover, let $J \ge 2$, $k < J - 1$, $q, r : \{0, \dots, J-1\} \to \{0, 1\}$ with $q_k = 1$, $\sum_{j=0}^{J-1} r_j \equiv 0 \pmod 2$, $r_j = q_j$ for $j < k$, and $r_k = 0$. Set $x_{\mathrm{base2}}(b) := \sum_{j=0}^{J-1} b_j 2^{-(j+1)}$ and $s_{\mathrm{base4}}(b) := \sum_{j=0}^{J-1} b_j 4^{-(j+1)}$. For any $y_1 \in [x_{\mathrm{base2}}(r), x_{\mathrm{base2}}(r) + 2^{-J})$, $x_1 \in [x_{\mathrm{base2}}(q), x_{\mathrm{base2}}(q) + 2^{-J})$, and $|u| \le \frac{1}{24}4^{-J}$, setting $\tau := s_{\mathrm{base4}}(q) + \frac{1}{6}4^{-J} - (s_{\mathrm{base4}}(r) + u)$ gives $0 < x_1 - y_1 \le 2\cdot 2^{-(k+1)}$, $\frac{2}{3}4^{-(k+1)} < \tau < \frac{4}{3}4^{-(k+1)}$, and $(4\pi\tau)^{-1/2} e^{-(x_1 - y_1)^2/(4\tau)} > 0.0545 \cdot 2^{k+1}$.
+\item \emph{(Parallel $(n-1)$-disk wake blowup.)} For $n \ge 2$, $x_{\mathrm{out}}, c_n > 0$, and $s_{\max} \in \R$,
+\[
+\lim_{R_0 \to +\infty} \frac{\omega_{n-1}(R_0 - s_{\max})^{n-1}\bigl((n - 1)\cdot 2x_{\mathrm{out}} + 2c_n\bigr)}{\omega_{n-1} R_0^{n-1}\cdot 2x_{\mathrm{out}}}
+= (n - 1) + \frac{c_n}{x_{\mathrm{out}}} > n - 1.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Since $A > 4\kappa > 0$, $A - 2\kappa > \frac{A}{2} > 2\kappa$, so $\frac{A^2(A - 2\kappa)}{8\kappa} - \frac{A^3}{16\kappa} = \frac{A^2(A - 4\kappa)}{16\kappa} > 0$, proving the first inequality. Next, fix any $\varepsilon \in (0, \frac{A}{2} - 2\kappa)$, choose $t_* > 0$ with $f(t_*) \ge A - \varepsilon$, and set $\delta := \frac{2\kappa}{A - 2\kappa} > 0$. If $f(t) > A/2$ on all of $(t_*, (1 + \delta)t_*]$, nonnegativity of $f$ on $[0, t_*]$ and the Ces\`aro cap at $T = (1 + \delta)t_*$ give a contradiction:
+\[
+\kappa(1 + \delta)t_* \ge \int_0^{(1+\delta)t_*} f(t)\,dt \ge \int_{t_*}^{(1+\delta)t_*} f(t)\,dt > \delta t_*\cdot\frac{A}{2}
+= \frac{\kappa A}{A - 2\kappa}\,t_* = \kappa(1 + \delta)t_*.
+\]
+By continuity of $f$, there exists a first time $t_1 \in (t_*, (1 + \delta)t_*]$ at which $f(t_1) = A/2$ (so $f(t) \ge A/2 > 2\kappa$ throughout $[t_*, t_1]$). Using $t \ge t_*$ on $[t_*, t_1]$, $t_1 - t_* \le \delta t_*$, and Cauchy--Schwarz,
+\begin{align*}
+\Bigl(\frac{A}{2} - \varepsilon\Bigr)^2
+&\le \bigl(f(t_*) - f(t_1)\bigr)^2
+= \left(\int_{t_*}^{t_1} f'(t)\,dt\right)^2 \\
+&\le (t_1 - t_*)\int_{t_*}^{t_1} \bigl(f'(t)\bigr)^2\mathbf{1}_{\{f > 2\kappa\}}\,dt
+\le \delta\int_0^\infty t\,\bigl(f'(t)\bigr)^2\mathbf{1}_{\{f > 2\kappa\}}\,dt.
+\end{align*}
+Dividing by $\delta = \frac{2\kappa}{A - 2\kappa}$ and letting $\varepsilon \downarrow 0$ yields $\frac{(A/2)^2}{\delta} = \frac{A^2(A - 2\kappa)}{8\kappa}$.
+
+(b) Induct on $J_{\mathrm{prod}}$: at $J_{\mathrm{prod}} = 0$, both sides equal $1$; for $J_{\mathrm{prod}} + 1$, multiplying $\sum_{m < 2^J}(-1)^{\operatorname{popcount}(m)}z^m$ by $(1 - z^{2^J})$ partitions $\{0, \dots, 2^{J+1}-1\}$ into $m < 2^J$ ($\operatorname{popcount}(m)$ unchanged) and $m + 2^J$ ($\operatorname{popcount}(m + 2^J) = \operatorname{popcount}(m) + 1$, flipping the sign). For the cousin pair $(q, r)$: $q_j = r_j$ for $j < k$ and $q_k = 1, r_k = 0$ give $x_{\mathrm{base2}}(q) - x_{\mathrm{base2}}(r) = 2^{-(k+1)} + \sum_{j=k+1}^{J-1}(q_j - r_j)2^{-(j+1)}$. Since $\sum_{j=k+1}^{J-1} 2^{-(j+1)} = 2^{-(k+1)} - 2^{-J}$, we have $2^{-J} \le x_{\mathrm{base2}}(q) - x_{\mathrm{base2}}(r) \le 2\cdot 2^{-(k+1)} - 2^{-J}$; adding $(x_1 - x_{\mathrm{base2}}(q)) - (y_1 - x_{\mathrm{base2}}(r)) \in (-2^{-J}, 2^{-J})$ yields $0 < x_1 - y_1 < 2\cdot 2^{-(k+1)}$. Similarly, in base $4$, $\sum_{j=k+1}^{J-1} 4^{-(j+1)} = \frac{1}{3}(4^{-(k+1)} - 4^{-J})$, so $\frac{2}{3}4^{-(k+1)} + \frac{1}{3}4^{-J} \le s_{\mathrm{base4}}(q) - s_{\mathrm{base4}}(r) \le \frac{4}{3}4^{-(k+1)} - \frac{1}{3}4^{-J}$; adding $\frac{1}{6}4^{-J} - u \in [\frac{1}{8}4^{-J}, \frac{5}{24}4^{-J}]$ keeps $\frac{2}{3}4^{-(k+1)} < \tau < \frac{4}{3}4^{-(k+1)}$. Consequently, $\frac{(x_1 - y_1)^2}{4\tau} < \frac{4\cdot 4^{-(k+1)}}{4\cdot\frac{2}{3}4^{-(k+1)}} = \frac{3}{2}$ and $(4\pi\tau)^{-1/2} > (4\pi\cdot\frac{4}{3})^{-1/2}\,2^{k+1} = \frac{\sqrt{3}}{4\sqrt{\pi}}\,2^{k+1}$, so $(4\pi\tau)^{-1/2}e^{-(x_1 - y_1)^2/(4\tau)} > \frac{\sqrt{3}}{4\sqrt{\pi}}e^{-3/2}\,2^{k+1} > 0.0545\cdot 2^{k+1}$ (as $\frac{\sqrt{3}}{4\sqrt{\pi}}e^{-3/2} \approx 0.054527 > 0.0545$).
+
+(c) Since $n \ge 2$, $\omega_{n-1} > 0$ and $2 x_{\mathrm{out}} > 0$; for $R_0 > 0$, cancelling $\omega_{n-1}\cdot 2x_{\mathrm{out}}$ rewrites the wake ratio identically as $(1 - \frac{s_{\max}}{R_0})^{n-1}((n - 1) + \frac{c_n}{x_{\mathrm{out}}})$. As $R_0 \to +\infty$, $1 - \frac{s_{\max}}{R_0} \to 1$, so $(1 - \frac{s_{\max}}{R_0})^{n-1} \to 1^{n-1} = 1$, and $\frac{c_n}{x_{\mathrm{out}}} > 0$ gives $(n - 1) + \frac{c_n}{x_{\mathrm{out}}} > n - 1$.
+\end{proof}
+
+\appendix
+\section{Concordance with \texttt{lean/Statement.lean}}\label{app:concordance}
+
+{\small
+\begin{longtable}[c]{@{}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.39\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.16\textwidth}@{}}
+\toprule
+\textbf{Paper} & \textbf{Lean~4 Declaration (\lean{Statement.lean})} & \textbf{Module} & \textbf{Scope} \\
+\midrule
+\endhead
+Thm~\ref{thm:ss-bridge} & \lean{spector\_\allowbreak stockdale\_\allowbreak pointwise\_\allowbreak comparison\_\allowbreak and\_\allowbreak optimality} & \lean{SpectorStockdale\allowbreak Bridge} & Unconditional \\[3pt]
+Thm~\ref{thm:ss-transfer} & \lean{heat\_\allowbreak maximal\_\allowbreak weak\_\allowbreak bound\_\allowbreak implies\_\allowbreak ball\_\allowbreak weak\_\allowbreak bound} & \lean{SpectorStockdale\allowbreak Bridge} & Explicit \lean{Prop} \\[3pt]
+Thm~\ref{thm:tauberian} & \lean{euclidean\_\allowbreak ball\_\allowbreak microdoubling\_\allowbreak and\_\allowbreak cubic\_\allowbreak tauberian} & \lean{HeatWindowed\allowbreak Tauberian} & Unconditional \\[3pt]
+Thm~\ref{thm:window-log13} & \lean{windowed\_\allowbreak heat\_\allowbreak log\_\allowbreak one\_\allowbreak third\_\allowbreak synthesis} & \lean{HeatWindowed\allowbreak Tauberian} & \lean{hNT}, \lean{hTaub}, \lean{hOct} \\[3pt]
+Thm~\ref{thm:rellich-pt} & \lean{rellich\_\allowbreak spatiotemporal\_\allowbreak divergence\_\allowbreak cancellation} & \lean{HeatCollarQuartic\allowbreak Absorption} & Unconditional \\[3pt]
+Thm~\ref{thm:collar-encroach} & \lean{coupled\_\allowbreak collar\_\allowbreak quartic\_\allowbreak absorption\_\allowbreak and\_\allowbreak volume\_\allowbreak encroachment} & \lean{HeatCollarQuartic\allowbreak Absorption} & Explicit hyp. \\[3pt]
+Thm~\ref{thm:poon-inhom} & \lean{cutoff\_\allowbreak free\_\allowbreak rellich\_\allowbreak poon\_\allowbreak inhomogeneous\_\allowbreak bound} & \lean{HeatCollarQuartic\allowbreak Absorption} & Explicit \lean{hderiv} \\[3pt]
+Thm~\ref{thm:miranda-nine} & \lean{curl\_\allowbreak free\_\allowbreak hessian\_\allowbreak null\_\allowbreak lagrangian\_\allowbreak and\_\allowbreak miranda\_\allowbreak nirenberg\_\allowbreak nine} & \lean{CurlFreeHessian\allowbreak AndSpatialSquare} & Uncond.\ ($C_c^3$) \\[3pt]
+Thm~\ref{thm:sznagy-stampacchia} & \lean{sz\_\allowbreak nagy\_\allowbreak sharp\_\allowbreak 1d\_\allowbreak constant\_\allowbreak and\_\allowbreak sub\_\allowbreak lambda\_\allowbreak spatial\_\allowbreak square} & \lean{CurlFreeHessian\allowbreak AndSpatialSquare} & (a)--(c) uncond.; (d) \lean{hdissip} \\[3pt]
+Thm~\ref{thm:minimax-lp} & \lean{stopping\_\allowbreak time\_\allowbreak minimax\_\allowbreak duality\_\allowbreak and\_\allowbreak finite\_\allowbreak lp\_\allowbreak farkas} & \lean{StoppingTimeMinimax\allowbreak AndStarFocal} & Unconditional \\[3pt]
+Thm~\ref{thm:star-focal} & \lean{supercritical\_\allowbreak heat\_\allowbreak paraboloid\_\allowbreak and\_\allowbreak star\_\allowbreak focal\_\allowbreak bounds} & \lean{StoppingTimeMinimax\allowbreak AndStarFocal} & Unconditional \\[3pt]
+Thm~\ref{thm:radial-four} & \lean{tangent\_\allowbreak ball\_\allowbreak sector\_\allowbreak enclosure\_\allowbreak and\_\allowbreak radial\_\allowbreak le\_\allowbreak four} & \lean{StoppingTimeMinimax\allowbreak AndStarFocal} & Unconditional \\[3pt]
+Thm~\ref{thm:blossom} & \lean{deterministic\_\allowbreak multiwindow\_\allowbreak blossom\_\allowbreak localization} & \lean{DeterministicBlossom\allowbreak Localization} & (a),(c) uncond.; (b) \lean{hWin} \\[3pt]
+Thm~\ref{thm:laguerre-nerve} & \lean{laguerre\_\allowbreak flag\_\allowbreak nerve\_\allowbreak ray\_\allowbreak inclusion\_\allowbreak and\_\allowbreak star\_\allowbreak cones} & \lean{LaguerreFlagNerve\allowbreak AndStarCones} & Unconditional \\[3pt]
+Thm~\ref{thm:ball-surface} & \lean{ball\_\allowbreak union\_\allowbreak surface\_\allowbreak area\_\allowbreak dichotomy} & \lean{LaguerreBallSurface\allowbreak Dichotomy} & Unconditional \\[3pt]
+Thm~\ref{thm:nongrazing} & \lean{moment\_\allowbreak barycenter\_\allowbreak undivided\_\allowbreak nongrazing\_\allowbreak and\_\allowbreak predivision\_\allowbreak counterexample} & \lean{LaguerreMoment\allowbreak BarycenterNonGrazing} & Unconditional \\[3pt]
+Thm~\ref{thm:dyadic-nongrazing} & \lean{dyadic\_\allowbreak layercake\_\allowbreak nongrazing\_\allowbreak shell\_\allowbreak sharpening} & \lean{LaguerreMoment\allowbreak BarycenterNonGrazing} & Explicit \lean{hray\_pred} \\[3pt]
+Thm~\ref{thm:concavity-kcell} & \lean{concavity\_\allowbreak ball\_\allowbreak cut\_\allowbreak and\_\allowbreak fixed\_\allowbreak k\_\allowbreak thin\_\allowbreak shell\_\allowbreak vanishing} & \lean{LaguerreMoment\allowbreak BarycenterNonGrazing} & Unconditional \\[3pt]
+Thm~\ref{thm:windowed-tree} & \lean{unconditional\_\allowbreak octave\_\allowbreak separated\_\allowbreak and\_\allowbreak conditional\_\allowbreak windowed\_\allowbreak trees} & \lean{LaguerreWindowed\allowbreak TreeLemma} & (a) uncond.; (b) flux hyp. \\[3pt]
+Thm~\ref{thm:sphere-polar} & \lean{ambient\_\allowbreak sphere\_\allowbreak lt\_\allowbreak 535\_\allowbreak and\_\allowbreak spherical\_\allowbreak polar\_\allowbreak factorization} & \lean{SpherePolarAnd\allowbreak Bellman} & Unconditional \\[3pt]
+Thm~\ref{thm:bellman-cascades} & \lean{unconditional\_\allowbreak product\_\allowbreak and\_\allowbreak torus\_\allowbreak bellman\_\allowbreak cascades} & \lean{SpherePolarAnd\allowbreak Bellman} & Explicit 1D tail \\[3pt]
+Thm~\ref{thm:ellipsoid-gl} & \lean{solid\_\allowbreak ellipsoid\_\allowbreak invariance\_\allowbreak vs\_\allowbreak surface\_\allowbreak condition\_\allowbreak number} & \lean{Ellipsoid\allowbreak Comparisons} & Unconditional \\[3pt]
+Thm~\ref{thm:oblate-slab} & \lean{oblate\_\allowbreak ellipsoid\_\allowbreak trough\_\allowbreak and\_\allowbreak amplification} & \lean{Ellipsoid\allowbreak Comparisons} & Unconditional \\[3pt]
+Thm~\ref{thm:pedestal-sqrt} & \lean{pedestal\_\allowbreak cloud\_\allowbreak sqrt\_\allowbreak dim\_\allowbreak temporal\_\allowbreak and\_\allowbreak collar\_\allowbreak obstruction} & \lean{HighDimStructural\allowbreak Obstructions} & (a)--(b) uncond.; (c) explicit hyp. \\[3pt]
+Thm~\ref{thm:three-pow-half} & \lean{unified\_\allowbreak three\_\allowbreak pow\_\allowbreak half\_\allowbreak dim\_\allowbreak laguerre\_\allowbreak and\_\allowbreak rota\_\allowbreak bridge\_\allowbreak obstructions} & \lean{HighDimStructural\allowbreak Obstructions} & Unconditional \\[3pt]
+Thm~\ref{thm:sagitta-crowd} & \lean{spherical\_\allowbreak sagitta\_\allowbreak three\_\allowbreak sqrt\_\allowbreak three\_\allowbreak div\_\allowbreak four\_\allowbreak crowding\_\allowbreak obstruction} & \lean{HighDimStructural\allowbreak Obstructions} & Unconditional \\[3pt]
+Thm~\ref{thm:iso-code} & \lean{two\_\allowbreak latitude\_\allowbreak isotropic\_\allowbreak code\_\allowbreak and\_\allowbreak star\_\allowbreak cone\_\allowbreak avoidance} & \lean{IsotropicCodeAnd\allowbreak PiercingObstruction} & Unconditional \\[3pt]
+Thm~\ref{thm:cesaro-tm-disk} & \lean{cesaro\_\allowbreak cubic\_\allowbreak thue\_\allowbreak morse\_\allowbreak and\_\allowbreak parallel\_\allowbreak disk\_\allowbreak obstructions} & \lean{ThueMorseAndParallel\allowbreak DiskObstructions} & Unconditional \\
+\bottomrule
+\end{longtable}
+}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{Aldaz2011}
+J.~M. Aldaz, \emph{The weak type $(1,1)$ bounds for the maximal function associated to cubes grow to infinity with the dimension}, Ann.\ of Math.\ (2) \textbf{173} (2011), no.~2, 1013--1023, \texttt{doi:10.4007/annals.2011.173.2.10}.
+
+\bibitem{Aldaz2017}
+J.~M. Aldaz, \emph{The Stein--Str\"omberg covering theorem in metric spaces}, J.\ Math.\ Anal.\ Appl.\ \textbf{449} (2017), no.~2, 1741--1753, \texttt{doi:10.1016/j.jmaa.2016.11.070}.
+
+\bibitem{Aurenhammer1987}
+F.~Aurenhammer, \emph{Power diagrams: properties, algorithms and applications}, SIAM J.\ Comput.\ \textbf{16} (1987), no.~1, 78--96, \texttt{doi:10.1137/0216006}.
+
+\bibitem{Bourgain1986AJM}
+J.~Bourgain, \emph{On high dimensional maximal functions associated to convex bodies}, Amer.\ J.\ Math.\ \textbf{108} (1986), no.~6, 1467--1476, \texttt{doi:10.2307/2374532}.
+
+\bibitem{Bourgain1986IJM}
+J.~Bourgain, \emph{On the $L^p$-bounds for maximal functions associated to convex bodies in $\R^n$}, Israel J.\ Math.\ \textbf{54} (1986), no.~3, 257--265, \texttt{doi:10.1007/BF02764950}.
+
+\bibitem{Bourgain2014}
+J.~Bourgain, \emph{On the Hardy--Littlewood maximal function for the cube}, Israel J.\ Math.\ \textbf{203} (2014), 275--293, \texttt{doi:10.1007/s11856-014-1059-2}.
+
+\bibitem{Carbery1986}
+A.~Carbery, \emph{An almost-orthogonality principle with applications to maximal functions associated to convex bodies}, Bull.\ Amer.\ Math.\ Soc.\ (N.S.) \textbf{14} (1986), no.~2, 269--273, \texttt{doi:10.1090/S0273-0979-1986-15434-0}.
+
+\bibitem{CarneiroWeigt2026}
+E.~Carneiro and J.~Weigt, \emph{On the variation and asymptotics of maximal functions}, preprint (2026), \texttt{arXiv:2610.18544v1}.
+
+\bibitem{CHMNW2026}
+V.~Ciccone, M.~Hormozi, J.~Madrid, J.~Niksi\'nski, and B.~Wr\'obel, \emph{On $L^p$ norms of maximal operators}, preprint (2026), \texttt{arXiv:2610.10247v1}.
+
+\bibitem{Knopf1980}
+P.~M. Knopf, \emph{Weak-type multipliers}, Studia Math.\ \textbf{67} (1980), no.~1, 73--84, \texttt{doi:10.4064/sm-67-1-73-84}.
+
+\bibitem{Knopf1986}
+P.~M. Knopf, \emph{A variant of Hall's lemma and maximal functions on the unit $n$-sphere}, Ark.\ Mat.\ \textbf{24} (1986), no.~1, 103--118, \texttt{doi:10.1007/BF02384392}.
+
+\bibitem{Knopf1987}
+P.~M. Knopf, \emph{Maximal functions on the unit $n$-sphere}, Pacific J.\ Math.\ \textbf{129} (1987), no.~1, 77--84, \texttt{doi:10.2140/pjm.1987.129.77}.
+
+\bibitem{Li2013}
+H.-Q. Li, \emph{Remark on ``Maximal functions on the unit $n$-sphere'' by Peter M. Knopf (1987)}, Pacific J.\ Math.\ \textbf{263} (2013), no.~1, 253--256, \texttt{doi:10.2140/pjm.2013.263.253}.
+
+\bibitem{Lin2026}
+Y.~Lin, \emph{Two partial balayage principles for weak-type estimates}, preprint (2026).
+
+\bibitem{Melas2003}
+A.~D. Melas, \emph{The best constant for the centered Hardy--Littlewood maximal inequality}, Ann.\ of Math.\ (2) \textbf{157} (2003), no.~2, 647--688, \texttt{doi:10.4007/annals.2003.157.647}.
+
+\bibitem{MenarguezSoria1992}
+M.~T. Men\'arguez and F.~Soria, \emph{On the maximal operator associated to a convex body in $\R^n$}, Collect.\ Math.\ \textbf{43} (1992), no.~3, 243--251; see also \emph{Weak type $(1,1)$ inequalities of maximal convolution operators}, Rend.\ Circ.\ Mat.\ Palermo (2) \textbf{41} (1992), no.~3, 342--352.
+
+\bibitem{Muller1990}
+D.~M\"uller, \emph{A geometric bound for maximal functions associated to convex bodies}, Pacific J.\ Math.\ \textbf{142} (1990), no.~2, 297--312, \texttt{doi:10.2140/pjm.1990.142.297}.
+
+\bibitem{NaorTao2010}
+A.~Naor and T.~Tao, \emph{Random martingales and localization of maximal inequalities}, J.\ Funct.\ Anal.\ \textbf{259} (2010), no.~3, 731--779, \texttt{doi:10.1016/j.jfa.2009.12.009}.
+
+\bibitem{NTV2003}
+F.~Nazarov, S.~Treil, and A.~Volberg, \emph{The Bellman functions and two-weight inequalities for Haar multipliers}, J.\ Amer.\ Math.\ Soc.\ \textbf{12} (1999), no.~4, 909--928, \texttt{doi:10.1090/S0894-0347-99-00310-0}; see also \emph{The $Tb$-theorem on non-homogeneous spaces}, Acta Math.\ \textbf{190} (2003), no.~2, 151--239, \texttt{doi:10.1007/BF02392690}.
+
+\bibitem{SpectorStockdale2026}
+D.~Spector and C.~B. Stockdale, \emph{The weak-type $(1,1)$ bound for the Hardy--Littlewood maximal function is $O(\sqrt{n}\log n)$}, preprint (2026), \texttt{arXiv:2609.05377v2}.
+
+\bibitem{Stein1982}
+E.~M. Stein, \emph{The development of square functions in the work of A.~Zygmund}, Bull.\ Amer.\ Math.\ Soc.\ (N.S.) \textbf{7} (1982), no.~2, 359--376, \texttt{doi:10.1090/S0273-0979-1982-15040-6}; see also \emph{Some results in harmonic analysis in $\R^n$, for $n \to \infty$}, Bull.\ Amer.\ Math.\ Soc.\ (N.S.) \textbf{9} (1983), no.~1, 71--73, \texttt{doi:10.1090/S0273-0979-1983-15157-1}.
+
+\bibitem{SteinStromberg1983}
+E.~M. Stein and J.-O. Str\"omberg, \emph{Behavior of maximal functions in $\R^n$ for large $n$}, Ark.\ Mat.\ \textbf{21} (1983), no.~2, 259--269, \texttt{doi:10.1007/BF02384314}.
+
+\end{thebibliography}
+
+\end{document}

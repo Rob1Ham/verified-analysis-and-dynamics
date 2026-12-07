@@ -1,0 +1,844 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Global Asymptotic Stability on and off the C = 2 Segment of Rational Difference Equation 176 via Eventual Log-Box Contraction},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Global Asymptotic Stability on and off the $C = 2$ Segment\\[4pt]
+of Rational Difference Equation~\#176 via\\[4pt]
+Eventual Log-Box Contraction\par}
+\vspace{12pt}
+{\large Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{8pt}
+{\normalsize December 2026\par}
+\end{center}
+
+\vspace{6pt}
+\begin{abstract}
+\noindent
+Consider the third-order rational difference equation
+\[
+x_{n+1} = \frac{\alpha + \beta x_n + \delta x_{n-2}}{C x_{n-1} + D x_{n-2}}, \qquad n = 0, 1, \dots,
+\]
+with nonnegative numerator constant $\alpha \ge 0$, positive parameters $\beta, \delta, C, D > 0$, and positive initial values $x_{-2}, x_{-1}, x_0 > 0$ (Equations~\#176 for $\alpha > 0$ and~\#94 for $\alpha = 0$ in the classification of Camouzis and Ladas, 2008). Under the scaling $\delta = D = 1$, Knopf and Huang (2007) proved that every positive solution enters a compact positive absorbing box depending only on $(\alpha, \beta, C)$ and characterized the linear stability of the unique positive equilibrium $\bar{x}$; Camouzis and Ladas conjectured that local asymptotic stability implies global attractivity (Conjectures~5.176.1 and~5.94.1).
+
+First, we prove unconditionally that $\bar{x} = 1$ is globally asymptotically stable across the entire normalized segment $C = 2$, $\alpha = 2 - \beta$, $0 < \beta \le 2$---confirming Conjecture~5.176.1 on $0 < \beta < 2$, Conjecture~5.94.1 at the boundary endpoint $(\beta, C) = (2, 2)$ ($\alpha = 0$), and the five-parameter unnormalized segment $C = 2D$, $\alpha D + \beta\delta = 2\delta^2$, $0 < \beta \le 2\delta$ with equilibrium $\bar{x} = \delta/D$. The proof acts uniformly across $\beta \in (0, 2]$ via a sharp two-step upper bound, a look-back lower bound with rational Handelman certificates for small values, a fifteen-stage quadratic ascent, and a two-step contraction of rate $640/729$.
+
+Second, we show that whenever $\beta > 1$ and $\alpha + \beta \ge C$, the first-order partial derivatives at $(\bar{x}, \bar{x}, \bar{x})$ have absolute-value sum $1 + (\beta - 1)/((C + 1)\bar{x}) > 1$ in both Euclidean and logarithmic coordinates, ruling out one-step monotone-interval ($M$--$m$) and one-step unweighted Thompson-metric contractions. To pass beyond $\beta \le 1$ and off the plane $\alpha + \beta = C$, we establish the simplex-difference structure of companion log-Jacobians and prove an \emph{Eventual Convex Log-Box Contraction Principle}: if every positive orbit eventually enters $[L, U]^3 \subset (0, \infty)^3$ (\emph{without} requiring forward invariance $T([L, U]^3) \subseteq [L, U]^3$ at off-orbit corners) and the $m$-step logarithmic conjugate $T^m_{\log} = \log \circ T^m \circ \exp$ has weighted $\ell_\infty$ Jacobian norm at most $\kappa < 1$ on $[\ln L, \ln U]^3$, then $\bar{x}$ is globally asymptotically stable with geometric rate $\kappa^{1/m}$. Combining a three-step bivariate Bernstein-$(2, 2)$ box-tightening scheme with exact rational/integer interval verification of $\mathrm{D}(T^6)_{\log}$, we establish unconditional global asymptotic stability at four explicit benchmarks with $\beta > 1$ and $\alpha + \beta \ne C$: $(\alpha, \beta, C) = (2, \frac{6}{5}, 1)$, $(1, \frac{3}{2}, 1)$, $(5, \frac{3}{2}, 1)$, and $(2, 2, 2)$. Every theorem is accompanied by a complete written proof and a kernel-checked formalization in Lean~4 (\lean{v4.36.0} / Mathlib4).
+\end{abstract}
+
+\smallskip
+\noindent\textbf{Methodology and Formal Verification Disclosure.}
+This exposition and its accompanying Lean~4 formalization were developed with AI assistance and verified mechanically against the Lean~4 kernel~\cite{Lean4} (\lean{leanprover/lean4:v4.36.0}, pinned Mathlib4~\cite{Mathlib} commit \lean{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}) with zero \lean{sorry} placeholders, zero custom axioms, and zero \lean{native\_decide} calls. Every headline theorem in \lean{lean/Statement.lean} uses exclusively definitions from Mathlib4 and the Lean core libraries (verified mechanically in \lean{lean/Audit.lean}). Following scholarly practice when MathSciNet and zbMATH bibliographic checks have not yet been carried out, results established in this work are described as \emph{proved here} rather than claimed as priority results.
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Background and Open Conjectures}
+
+In their monograph on third-order rational difference equations, Camouzis and Ladas~\cite[\S5.176, p.~383; \S5.94, pp.~269--270]{CamouzisLadas2008} study the five-parameter recurrence
+\begin{equation}\label{eq:unnorm}
+x_{n+1} = \frac{\alpha + \beta x_n + \delta x_{n-2}}{C x_{n-1} + D x_{n-2}}, \qquad n = 0, 1, \dots,
+\end{equation}
+with $\alpha \ge 0$, $\beta, \delta, C, D > 0$, and positive initial values $x_{-2}, x_{-1}, x_0 > 0$. In their numbering of the $225$ third-order rational special cases,~\eqref{eq:unnorm} is Equation~\#176 when $\alpha > 0$ and Equation~\#94 when $\alpha = 0$. Rescaling $y_n = (D/\delta)x_n$ reduces~\eqref{eq:unnorm} to the three-parameter normalized form ($\delta = D = 1$)
+\begin{equation}\label{eq:176-cl}
+x_{n+1} = \frac{\alpha + \beta x_n + x_{n-2}}{C x_{n-1} + x_{n-2}}, \qquad n = 0, 1, \dots,
+\end{equation}
+with $\alpha \ge 0$, $\beta > 0$, $C > 0$, and $x_{-2}, x_{-1}, x_0 > 0$. Throughout our proofs and Lean~4 formalization, we index positive orbits $x : \N \to \R$ starting at $0$ by setting $(x_0, x_1, x_2) := (x_{-2}, x_{-1}, x_0)$, so that~\eqref{eq:176-cl} takes the shift-by-three form
+\begin{equation}\label{eq:176-nat}
+x_{n+3} = \frac{\alpha + \beta x_{n+2} + x_n}{C x_{n+1} + x_n}, \qquad n \ge 0, \qquad x_0, x_1, x_2 > 0,
+\end{equation}
+under which index $n$ in~\eqref{eq:176-cl} corresponds to index $n + 2$ in~\eqref{eq:176-nat}.
+
+Two foundational results on~\eqref{eq:176-cl} were proved by Knopf and Huang~\cite{KnopfHuang2007}:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Uniform eventual boundedness and persistence~\cite[Theorem~1, pp.~1060--1061]{KnopfHuang2007}:} For all $\alpha \ge 0$ and $\beta, C > 0$, every positive solution of~\eqref{eq:176-cl} enters an explicit compact interval $[L, U] \subset (0, \infty)$ depending only on $(\alpha, \beta, C)$ (from the fifth iterate onward for the upper bound and the ninth iterate onward for the positive lower bound; see Proposition~\ref{prop:absorbing-box} below and Camouzis and Ladas~\cite[Theorem~2.9.1, pp.~72--74]{CamouzisLadas2008}).
+\item \emph{Linearized local stability~\cite[Theorem~2, pp.~1061--1063]{KnopfHuang2007}:} Equation~\eqref{eq:176-cl} admits a unique positive equilibrium
+\begin{equation}\label{eq:xbar}
+\bar{x} = \frac{\beta + 1 + \sqrt{(\beta + 1)^2 + 4(C + 1)\alpha}}{2(C + 1)},
+\end{equation}
+solving $(C + 1)\bar{x}^2 - (\beta + 1)\bar{x} - \alpha = 0$. When $\alpha + \beta = C$, $\bar{x} = 1$ and the characteristic polynomial $\lambda^3 - \frac{\beta}{C+1}\lambda^2 + \frac{C}{C+1}\lambda = 0$ has roots $0$ and a complex-conjugate pair of modulus $\sqrt{C/(C+1)} < 1$, so $\bar{x} = 1$ is locally asymptotically stable. When $\bar{x} \ne 1$, $\bar{x}$ is locally asymptotically stable if $Q := C\bar{x}^2 + (2 - \beta)\bar{x} + \beta - 1 > 0$ and unstable if $Q < 0$.
+\end{enumerate}
+
+Given uniform eventual boundedness and local linearized stability of~\eqref{eq:176-cl}, Camouzis and Ladas posed the central global convergence question for Equation~\#176~\cite[Conjecture~5.176.1, p.~383; Appendix~A, p.~496]{CamouzisLadas2008}:
+\begin{quote}
+\textbf{Conjecture~5.176.1.} \emph{Show that for the equilibrium $\bar{x}$ of Eq.~\eqref{eq:176-cl} ($\alpha, \beta, C > 0$), Local Asymptotic Stability $\implies$ Global Attractivity.}
+\end{quote}
+For the companion boundary family $\alpha = 0$ (Equation~\#94), Conjecture~5.94.1~\cite[p.~270]{CamouzisLadas2008} likewise asks to show that every positive solution converges to $\bar{x} = (\beta + 1)/(C + 1)$ throughout the locally asymptotically stable parameter region. Recall~\cite[Definition~1.1, pp.~3--4]{CamouzisLadas2008} (cf.\ also~\cite{KulenovicLadas2002,HuangKnopf2011} on contracting-invariant-interval stability methods) that $\bar{x}$ is \emph{Lyapunov (locally) stable} if for every $\varepsilon > 0$ there exists $\delta > 0$ such that $\max_{0 \le i \le 2} |x_i - \bar{x}| < \delta$ implies $|x_n - \bar{x}| < \varepsilon$ for all $n \ge 0$ (which immediately implies the $\ell_1$-norm formulation $\sum_{i=0}^2 |x_i - \bar{x}| < \delta$), is a \emph{global attractor} if $\lim_{n \to \infty} x_n = \bar{x}$ for all positive initial data, and is \emph{globally asymptotically stable} if both properties hold.
+
+\subsection{Part I: Global Asymptotic Stability on the $C = 2$ Segment and Scaling}
+
+On the equilibrium-one plane $\alpha + \beta = C$, setting $C = 2$ and $\alpha = 2 - \beta$ yields the one-parameter family
+\begin{equation}\label{eq:seg-c2}
+x_{n+3} = \frac{(2 - \beta) + \beta x_{n+2} + x_n}{2 x_{n+1} + x_n}, \qquad 0 < \beta \le 2.
+\end{equation}
+Our first main theorem resolves Conjecture~5.176.1 unconditionally across the entire open segment $0 < \beta < 2$, together with the Case~\#94 boundary endpoint $\beta = 2$ ($\alpha = 0$):
+
+\begin{theorem}[Global Asymptotic Stability on $C = 2, \alpha = 2 - \beta$; \lean{case176\_segment\_C2}]\label{thm:segment-c2}
+Let $0 < \beta \le 2$. For the recurrence~\eqref{eq:seg-c2}:
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Unique positive equilibrium.)} A positive real number $c > 0$ satisfies $c = \frac{(2 - \beta) + \beta c + c}{2c + c}$ if and only if $c = 1$.
+\item \emph{(Lyapunov stability.)} For every $\varepsilon > 0$ there exists $\delta > 0$ such that every positive solution $(x_n)_{n \ge 0}$ of~\eqref{eq:seg-c2} satisfying $|x_0 - 1| < \delta$, $|x_1 - 1| < \delta$, and $|x_2 - 1| < \delta$ obeys $|x_n - 1| < \varepsilon$ for all $n \ge 0$.
+\item \emph{(Global attractivity.)} Every positive solution $(x_n)_{n \ge 0}$ of~\eqref{eq:seg-c2} satisfies $\lim_{n \to \infty} x_n = 1$.
+\end{enumerate}
+\end{theorem}
+
+Specializing Theorem~\ref{thm:segment-c2} to $\beta = 2$ ($\alpha = 0$) immediately settles Conjecture~5.94.1 at $(\beta, C) = (2, 2)$:
+
+\begin{corollary}[Case~\#94 Endpoint $(\beta, C) = (2, 2)$; \lean{case94\_endpoint\_beta2\_C2}]\label{cor:case94}
+In the homogeneous third-order equation $x_{n+3} = \frac{2 x_{n+2} + x_n}{2 x_{n+1} + x_n}$, $1$ is the unique positive equilibrium, is Lyapunov stable, and attracts every positive solution.
+\end{corollary}
+
+We also formalize the exact equivalence between the normalized three-parameter equation~\eqref{eq:176-nat} and the general five-parameter equation~\eqref{eq:unnorm}:
+
+\begin{theorem}[Five-Parameter Scaling Equivalence and Unnormalized Segment]\label{thm:scaling}
+Let $\alpha \ge 0$ and $\beta, \delta, C, D > 0$, and define normalized parameters
+\begin{equation}\label{eq:scaled-params}
+\alpha' := \frac{\alpha D}{\delta^2}, \qquad \beta' := \frac{\beta}{\delta}, \qquad C' := \frac{C}{D}.
+\end{equation}
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Exact conjugacy; \lean{case176\_unnormalized\_gas\_iff}.)} For any $\bar{y} > 0$, $\bar{y}$ is the unique positive equilibrium, Lyapunov stable, and globally attracting for all positive solutions of $y_{n+3} = \frac{\alpha' + \beta' y_{n+2} + y_n}{C' y_{n+1} + y_n}$ if and only if $\bar{x} := \frac{\delta}{D}\bar{y}$ has the same three properties for $x_{n+3} = \frac{\alpha + \beta x_{n+2} + \delta x_n}{C x_{n+1} + D x_n}$.
+\item \emph{(Unnormalized $C = 2D$ segment; \lean{case176\_segment\_unnormalized}.)} Whenever $C = 2D$, $\beta \le 2\delta$, and $\alpha D + \beta\delta = 2\delta^2$, the equilibrium $\bar{x} = \delta/D$ is the unique positive equilibrium, is Lyapunov stable, and attracts every positive solution of $x_{n+3} = \frac{\alpha + \beta x_{n+2} + \delta x_n}{C x_{n+1} + D x_n}$.
+\end{enumerate}
+\end{theorem}
+
+Both parts of this work rest on the uniform compact absorbing-box theorem for~\eqref{eq:176-nat}~\cite[Theorem~1, pp.~1060--1061]{KnopfHuang2007}, formalized with explicit constants:
+
+\begin{proposition}[Uniform Compact Absorbing Box~\cite{KnopfHuang2007}; \lean{compact\_absorbing\_box\_case176}]\label{prop:absorbing-box}
+Let $\alpha \ge 0$, $\beta > 0$, and $C > 0$. Set
+\begin{gather}
+K := \min\!\left(\frac{\beta}{C^2},\, \min(C, 1)\right), \qquad D_c := \frac{2\alpha}{K} + 2, \qquad E_c := \frac{2\beta}{K}, \nonumber\\
+U := 2 \max\!\left(\frac{\alpha + \beta D_c}{K},\, \max\!\left(\frac{\beta E_c}{C},\, 1\right)\right), \qquad L := \min\!\left(\frac{\beta^2}{U C(C + 1)},\, 1\right) > 0. \label{eq:box-consts}
+\end{gather}
+Then every positive solution $(x_n)_{n \ge 0}$ of~\eqref{eq:176-nat} satisfies $x_n \le U$ for all $n \ge 7$ and $x_n \ge L$ for all $n \ge 11$.
+\end{proposition}
+
+\subsection{Part II: Beyond $\beta \le 1$ and Off $\alpha + \beta = C$ via Eventual Log-Box Contraction}
+
+A classical approach to global attractivity in rational recurrences is the one-step monotone-interval ($M$--$m$) method (e.g.\ Camouzis and Ladas~\cite[Theorem~1.6.5, p.~10]{CamouzisLadas2008}) or one-step contraction in Thompson's part metric $d_T(z, w) = \|\ln z - \ln w\|_\infty$ on $(0, \infty)^3$~\cite[Proposition~2.2.1, p.~35]{LemmensNussbaum2012}. Our next proposition proves that whenever $\beta > 1$ and $\alpha + \beta \ge C$ (so $\bar{x} \ge 1$), the one-step update $F(u, v, w) = (\alpha + \beta w + u)/(C v + u)$ has absolute partial-derivative sum \emph{strictly greater than~$1$} at the equilibrium itself:
+
+\begin{proposition}[Equilibrium One-Step Lipschitz Obstruction]\label{prop:obstruction}
+Let $\alpha \ge 0$, $\beta > 1$, $C > 0$, and $C \le \alpha + \beta$, and let $\bar{x}$ be given by~\eqref{eq:xbar}. At $(\bar{x}, \bar{x}, \bar{x})$, the first-order partial derivatives of $F(u, v, w) = \frac{\alpha + \beta w + u}{C v + u}$ satisfy (\lean{one\_step\_lipschitz\_\allowbreak obstruction\_gt\_one})
+\begin{equation}\label{eq:obstruction}
+\left|\frac{1 - \bar{x}}{(C + 1)\bar{x}}\right| + \left|-\frac{C}{C + 1}\right| + \left|\frac{\beta}{(C + 1)\bar{x}}\right|
+= 1 + \frac{\beta - 1}{(C + 1)\bar{x}} > 1.
+\end{equation}
+In particular, both the Euclidean $\ell_\infty$ operator norm of $\mathrm{D}F(\bar{x}, \bar{x}, \bar{x})$ and the unweighted logarithmic $\ell_\infty$ norm of $\mathrm{D}(\ln \circ F \circ \exp)(\ln \bar{x}, \ln \bar{x}, \ln \bar{x})$ equal $1 + \frac{\beta - 1}{(C + 1)\bar{x}} > 1$.
+\end{proposition}
+
+Even when one passes to a higher iterate $T^m$ of the companion state map $T(z_0, z_1, z_2) = (z_1, z_2, F(z_0, z_1, z_2))$ to make the spectral radius strictly smaller than~$1$, a second geometric obstacle appears: on a coordinate box $[L, U]^3$, evaluating $T$ at the off-orbit corner $(L, L, U)$ produces $F(L, L, U) = \frac{\alpha + \beta U + L}{(C + 1)L}$, which exceeds $U$ whenever $\beta > 1$ and $U/L$ is not tiny. Consequently, $[L, U]^3$ fails to be forward invariant under $T$.
+
+The key observation proved here is that \emph{forward box invariance is completely unnecessary once eventual orbit entry is known}. For positive weights $w = (w_0, w_1, w_2) \in (0, \infty)^3$, write $\|u\|_{\infty, w} := \max_{i \in \{0, 1, 2\}} |u_i|/w_i$ on $\R^3$, and write $T^m_{\log}(u) := \ln\bigl(T^m(e^{u_0}, e^{u_1}, e^{u_2})\bigr)$ coordinatewise.
+
+\begin{theorem}[Eventual Convex Log-Box Contraction Principle]\label{thm:log-box}
+Let $T : (0, \infty)^3 \to (0, \infty)^3$ satisfy $T(\bar{x}, \bar{x}, \bar{x}) = (\bar{x}, \bar{x}, \bar{x})$ for some $0 < L < \bar{x} < U$, let $m \ge 1$, $0 \le \kappa < 1$, and $w_0, w_1, w_2 > 0$, and assume that every positive orbit eventually enters and stays in $[L, U]^3$:
+\begin{equation}\label{eq:eventual-absorb}
+\forall z_0 \in (0, \infty)^3,\ \exists N_0 \in \N,\ \forall n \ge N_0,\quad T^n(z_0) \in [L, U]^3.
+\end{equation}
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Weighted log-Lipschitz form; \lean{eventual\_log\_box\_lipschitz\_contraction\_gas}.)} If $T$ is continuous on $(0, \infty)^3$ and $T^m_{\log}$ is $\kappa$-Lipschitz in $\|\cdot\|_{\infty, w}$ on the convex log-cube $[\ln L, \ln U]^3$, then $(\bar{x}, \bar{x}, \bar{x})$ is globally asymptotically stable on $(0, \infty)^3$: for every $z_0 \in (0, \infty)^3$, $T^n(z_0) \to (\bar{x}, \bar{x}, \bar{x})$ as $n \to \infty$ with
+\[
+\exists C_0 \ge 0,\ \exists N_1 \in \N,\ \forall n \ge N_1,\ \max_{0 \le i \le 2} \bigl|(T^n(z_0))_i - \bar{x}\bigr| \le C_0 \bigl(\kappa^{1/m}\bigr)^n,
+\]
+and $(\bar{x}, \bar{x}, \bar{x})$ is Lyapunov stable.
+\item \emph{($C^1$ log-Jacobian form; \lean{eventual\_log\_box\_jacobian\_contraction\_gas}.)} If $T$ is $C^1$ on $(0, \infty)^3$ and
+\begin{equation}\label{eq:log-jac-sup}
+\sup_{u \in [\ln L, \ln U]^3} \max_{0 \le i \le 2} \frac{1}{w_i}\sum_{j=0}^2 \bigl|\partial_{u_j} (T^m_{\log})_i(u)\bigr|\,w_j \le \kappa < 1,
+\end{equation}
+then all conclusions of part~(a) hold.
+\end{enumerate}
+\end{theorem}
+
+Notice that Theorem~\ref{thm:log-box} never requires $T([L, U]^3) \subseteq [L, U]^3$ or $T^m([L, U]^3) \subseteq [L, U]^3$: for $n \ge N_0$, both $u_n := \ln T^n(z_0)$ and $\bar{u} := (\ln \bar{x}, \ln \bar{x}, \ln \bar{x})$ belong to $[\ln L, \ln U]^3$, and because $[\ln L, \ln U]^3$ is \emph{convex}, the straight-line segment joining $u_n$ and $\bar{u}$ stays inside $[\ln L, \ln U]^3$ even if intermediate iterates of off-orbit points leave $[L, U]^3$.
+
+Combining Theorem~\ref{thm:log-box}(b) at $m = 6$ with a three-step bivariate Bernstein-$(2, 2)$ stage-tightening algorithm (which shrinks $[L_0, U_0]$ to a tight rational box $[L_*, U_*]$ around $\bar{x}$ with zero three-dimensional grid subdivision) and outward integer-scaled ($S = 10^6$) interval arithmetic over $4^3 = 64$ subboxes, we prove unconditional global asymptotic stability at four benchmarks having $\beta > 1$ and $\alpha + \beta \ne C$:
+
+\begin{theorem}[Certified Off-Segment and $\beta > 1$ Global Asymptotic Stability]\label{thm:benchmarks}
+In the normalized recurrence~\eqref{eq:176-nat}, the unique positive equilibrium $\bar{x}$ is Lyapunov stable and attracts every positive solution $(x_n)_{n \ge 0}$ with $|x_n - \bar{x}| \le C_0 (\kappa^{1/6})^n$ eventually, at each of the following four parameter triples $(\alpha, \beta, C)$:
+\begin{enumerate}[label=(\alph*)]
+\item $(\alpha, \beta, C) = \bigl(2, \frac{6}{5}, 1\bigr)$ (\lean{case176\_benchmark\_2\_6div5\_1}): $\bar{x} = \frac{11 + \sqrt{521}}{20}$, $\kappa = \frac{29}{50} = 0.58$;
+\item $(\alpha, \beta, C) = \bigl(1, \frac{3}{2}, 1\bigr)$ (\lean{case176\_benchmark\_1\_3div2\_1}): $\bar{x} = \frac{5 + \sqrt{57}}{8}$, $\kappa = \frac{17}{25} = 0.68$;
+\item $(\alpha, \beta, C) = \bigl(5, \frac{3}{2}, 1\bigr)$ (\lean{case176\_benchmark\_5\_3div2\_1}): $\bar{x} = \frac{5 + \sqrt{185}}{8}$, $\kappa = \frac{19}{25} = 0.76$;
+\item $(\alpha, \beta, C) = (2, 2, 2)$ (\lean{case176\_benchmark\_2\_2\_2}): $\bar{x} = \frac{3 + \sqrt{33}}{6}$, $\kappa = \frac{41}{50} = 0.82$.
+\end{enumerate}
+\end{theorem}
+
+Note that at each of these four points the linearized stability polynomial $Q = C\bar{x}^2 + (2 - \beta)\bar{x} + \beta - 1$~\cite[Theorem~2]{KnopfHuang2007} is strictly positive ($Q \approx 4.41$, $3.75$, $7.07$, and $5.25$, respectively), so Theorem~\ref{thm:benchmarks} also confirms Conjecture~5.176.1 at four points outside $\alpha + \beta = C$ and inside $\beta > 1$. Table~\ref{tab:benchmarks} summarizes the equilibrium values, tight certified absorbing boxes $[L_*, U_*]$, weights $w$, exact $4^3$-grid supremum bounds on $\|\mathrm{D}(T^6)_{\log}\|_{\infty, w}$, and per-step geometric rates $\kappa^{1/6}$.
+
+\begin{table}[!htbp]
+\centering
+\caption{Summary of the four certified off-segment / $\beta > 1$ benchmarks of Theorem~\ref{thm:benchmarks}.}\label{tab:benchmarks}
+{\setlength{\tabcolsep}{4pt}\small
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+$(\alpha, \beta, C)$ & Equilibrium $\bar{x}$ & Box $[L_*, U_*]$ & Stages & Weights $w$ & Grid sup & $\kappa$ ($\kappa^{1/6}$) \\
+\midrule
+$(2, \frac{6}{5}, 1)$ & $\frac{11 + \sqrt{521}}{20} \approx 1.6913$ & $[\frac{63}{40}, \frac{357}{200}]$ & $9$ & $(10, 9, 9)$ & $0.560890$ & $\frac{29}{50} = 0.58$ ($0.9132$) \\[3pt]
+$(1, \frac{3}{2}, 1)$ & $\frac{5 + \sqrt{57}}{8} \approx 1.5687$ & $[\frac{147}{100}, \frac{41}{25}]$ & $7$ & $(10, 9, 9)$ & $0.674668$ & $\frac{17}{25} = 0.68$ ($0.9378$) \\[3pt]
+$(5, \frac{3}{2}, 1)$ & $\frac{5 + \sqrt{185}}{8} \approx 2.3252$ & $[\frac{53}{25}, \frac{251}{100}]$ & $14$ & $(10, 10, 10)$ & $0.758976$ & $\frac{19}{25} = 0.76$ ($0.9553$) \\[3pt]
+$(2, 2, 2)$ & $\frac{3 + \sqrt{33}}{6} \approx 1.4574$ & $[\frac{1329}{1000}, \frac{397}{250}]$ & $44$ & $(10, 11, 12)$ & $0.817863$ & $\frac{41}{50} = 0.82$ ($0.9675$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Geometric Intuition and Companion Log-Jacobian Structure}\label{sec:geom}
+
+\subsection{Why One-Step Interval and Thompson Contractions Fail for $\beta > 1$}
+
+To understand why Conjecture~5.176.1 resists standard one-step techniques once $\beta > 1$, we first establish Proposition~\ref{prop:obstruction}.
+
+\begin{proof}[Proof of Proposition~\ref{prop:obstruction}]
+Let $F(u, v, w) := \frac{\alpha + \beta w + u}{C v + u}$ on $(0, \infty)^3$. Differentiating with respect to each variable gives
+\[
+\partial_u F(u, v, w) = \frac{C v - \alpha - \beta w}{(C v + u)^2}, \quad
+\partial_v F(u, v, w) = -\frac{C(\alpha + \beta w + u)}{(C v + u)^2}, \quad
+\partial_w F(u, v, w) = \frac{\beta}{C v + u}.
+\]
+At $(u, v, w) = (\bar{x}, \bar{x}, \bar{x})$, the equilibrium relation $\alpha + \beta\bar{x} + \bar{x} = (C + 1)\bar{x}^2$ implies $C\bar{x} - \alpha - \beta\bar{x} = \bar{x}(1 - \bar{x})$ and $C\bar{x} + \bar{x} = (C + 1)\bar{x}$. Hence
+\[
+\partial_u F(\bar{x}, \bar{x}, \bar{x}) = \frac{1 - \bar{x}}{(C + 1)\bar{x}}, \qquad
+\partial_v F(\bar{x}, \bar{x}, \bar{x}) = -\frac{C}{C + 1}, \qquad
+\partial_w F(\bar{x}, \bar{x}, \bar{x}) = \frac{\beta}{(C + 1)\bar{x}}.
+\]
+In logarithmic coordinates $y_j = \ln z_j$, $\partial_{y_j} \ln F(e^y)\big|_{y_j = \ln \bar{x}} = \frac{\bar{x}}{F(\bar{x}, \bar{x}, \bar{x})}\,\partial_{z_j} F(\bar{x}, \bar{x}, \bar{x}) = \partial_{z_j} F(\bar{x}, \bar{x}, \bar{x})$, so the Euclidean and logarithmic partial derivatives at the equilibrium agree identically.
+
+Next, rewrite the equilibrium polynomial $(C + 1)\bar{x}^2 - (\beta + 1)\bar{x} - \alpha = 0$ as
+\[
+(\bar{x} - 1)\bigl((C + 1)\bar{x} + \alpha\bigr) = (\alpha + \beta - C)\bar{x}.
+\]
+Since $C \le \alpha + \beta$ and $\bar{x} > 0$, the right-hand side is nonnegative; dividing by $(C + 1)\bar{x} + \alpha > 0$ gives $\bar{x} \ge 1$, so $1 - \bar{x} \le 0$. Therefore
+\[
+\left|\frac{1 - \bar{x}}{(C + 1)\bar{x}}\right| + \left|-\frac{C}{C + 1}\right| + \left|\frac{\beta}{(C + 1)\bar{x}}\right|
+= \frac{\bar{x} - 1 + C\bar{x} + \beta}{(C + 1)\bar{x}}
+= 1 + \frac{\beta - 1}{(C + 1)\bar{x}} > 1,
+\]
+since $\beta > 1$ and $(C + 1)\bar{x} > 0$.
+\end{proof}
+
+Proposition~\ref{prop:obstruction} exposes two distinct geometric obstructions:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Stalling of one-step $M$--$m$ monotone-interval iteration:} Any coupled interval map $(m, M) \mapsto (\mathcal{L}(m, M), \mathcal{U}(m, M))$ built from extreme values of $F$ on $[m, M]^3$ has Jacobian spectral radius at $(\bar{x}, \bar{x})$ equal to the spectral radius of the nonnegative absolute-derivative companion matrix, which is strictly greater than~$1$ whenever $|\partial_u F| + |\partial_v F| + |\partial_w F| > 1$ at $\bar{x}$. Consequently, one-step interval iteration stalls at a nondegenerate interval $[m_*, M_*]$ with $m_* < \bar{x} < M_*$.
+\item \emph{Off-orbit corner excursions vs.\ multi-step cancellation:} On a starting box $[L_0, U_0]^3$ (for example $[L_0, U_0] = [\frac{2}{87}, 29]$ at $(\alpha, \beta, C) = (2, 2, 2)$), the off-orbit corner $(L_0, L_0, U_0)$ maps under one step to $F(L_0, L_0, U_0) = \frac{2 + 58 + 2/87}{6/87} \approx 870.3 \gg 29$, so $T([L_0, U_0]^3) \not\subseteq [L_0, U_0]^3$. Along an \emph{actual positive orbit}, however, a large value $x_{n+2} \approx U_0$ enters the denominator $C x_{n+2} + x_{n+1}$ two steps later, suppressing $x_{n+4}$ and $x_{n+5}$. Eliminating intermediate iterates symbolically (via the two-step identity~\eqref{eq:two-step-c2} in Section~\ref{sec:segment} and the three-step identity~\eqref{eq:three-step-gen} in Section~\ref{sec:benchmarks}) captures this cancellation algebraically without subdividing $[L_0, U_0]^3$.
+\end{enumerate}
+
+\subsection{Universal Simplex-Difference Structure of Companion Log-Jacobians}
+
+Passing to logarithmic coordinates $u_j = \ln z_j \in \R$ converts multiplicative positive rational expressions into differences of log-sum-exp functionals whose gradients lie in the sub-probability simplex:
+
+\begin{proposition}[Simplex-Difference Companion Log-Jacobian]\label{prop:simplex}
+Let $\alpha \ge 0$, $A \ge 0$, and $a_0, a_1, a_2, b_0, b_1, b_2 \ge 0$ satisfy $\alpha + a_0 + a_1 + a_2 > 0$ and $A + b_0 + b_1 + b_2 > 0$ (\lean{rational\_companion\_\allowbreak log\_jacobian\_simplex}). Define $T_{\log} : \R^3 \to \R^3$ by
+\[
+T_{\log}(u_0, u_1, u_2) := \left(u_1,\, u_2,\, \ln\frac{\alpha + a_0 e^{u_0} + a_1 e^{u_1} + a_2 e^{u_2}}{A + b_0 e^{u_0} + b_1 e^{u_1} + b_2 e^{u_2}}\right).
+\]
+Then $T_{\log}$ is everywhere differentiable on $\R^3$. Setting $z_j := e^{u_j} > 0$,
+\[
+p_j(z) := \frac{a_j z_j}{\alpha + a_0 z_0 + a_1 z_1 + a_2 z_2}, \qquad
+q_j(z) := \frac{b_j z_j}{A + b_0 z_0 + b_1 z_1 + b_2 z_2} \qquad (j \in \{0, 1, 2\}),
+\]
+the Fr\'echet derivative of $(T_{\log})_2$ at $u$ has coordinate entries $\partial_{u_j}(T_{\log})_2(u) = p_j(z) - q_j(z)$, where $p_j(z) \ge 0$, $\sum_{j=0}^2 p_j(z) \le 1$, $q_j(z) \ge 0$, $\sum_{j=0}^2 q_j(z) \le 1$, and $\sum_{j=0}^2 |p_j(z) - q_j(z)| \le 2$ at every $u \in \R^3$.
+\end{proposition}
+
+\begin{proof}
+For every $u \in \R^3$, $z_j = e^{u_j} > 0$. Setting $m := \min(z_0, z_1, z_2, 1) > 0$, we have $\alpha + \sum_{j=0}^2 a_j z_j \ge m(\alpha + \sum_{j=0}^2 a_j) > 0$ and $A + \sum_{j=0}^2 b_j z_j \ge m(A + \sum_{j=0}^2 b_j) > 0$. Hence on all of $\R^3$,
+\[
+(T_{\log})_2(u) = \ln\bigl(\alpha + a_0 e^{u_0} + a_1 e^{u_1} + a_2 e^{u_2}\bigr) - \ln\bigl(A + b_0 e^{u_0} + b_1 e^{u_1} + b_2 e^{u_2}\bigr).
+\]
+Differentiating coordinatewise gives $\partial_{u_j} \ln(\alpha + \sum_{k=0}^2 a_k e^{u_k}) = a_j z_j/(\alpha + \sum_{k=0}^2 a_k z_k) = p_j(z)$ and $\partial_{u_j} \ln(A + \sum_{k=0}^2 b_k e^{u_k}) = q_j(z)$, so $T_{\log} = (u_1, u_2, (T_{\log})_2(u))$ is differentiable at $u$ with $\partial_{u_j}(T_{\log})_2(u) = p_j(z) - q_j(z)$. Since $\alpha \ge 0$ and $a_j z_j \ge 0$, each $p_j(z) \ge 0$ and $\sum_{j=0}^2 p_j(z) = \frac{\sum_{j=0}^2 a_j z_j}{\alpha + \sum_{j=0}^2 a_j z_j} \le 1$; likewise $q_j(z) \ge 0$ and $\sum_{j=0}^2 q_j(z) \le 1$. Finally, $\sum_{j=0}^2 |p_j(z) - q_j(z)| \le \sum_{j=0}^2 (p_j(z) + q_j(z)) \le 2$.
+\end{proof}
+
+For Equation~\#176 ($A = 0$, $a = (1, 0, \beta)$, $b = (1, C, 0)$), the bottom row of $\mathrm{D} T_{\log}(u)$ takes the explicit form
+\begin{equation}\label{eq:176-log-row}
+r(z) = \left(\frac{z_0}{\alpha + \beta z_2 + z_0} - \frac{z_0}{C z_1 + z_0},\; -\frac{C z_1}{C z_1 + z_0},\; \frac{\beta z_2}{\alpha + \beta z_2 + z_0}\right),
+\end{equation}
+in which every term is a self-normalized ratio $\frac{X}{Y + X} \in [0, 1]$ that is separately increasing in $X \ge 0$ and decreasing in $Y \ge 0$.
+
+\section{Absorbing Boxes, Equilibrium Uniqueness, and Scaling}\label{sec:absorbing}
+
+\subsection{Proof of Proposition~\ref{prop:absorbing-box} and the Compact Absorbing Variant}
+
+Let $(x_n)_{n \ge 0}$ be any positive solution of~\eqref{eq:176-nat} with $\alpha \ge 0$ and $\beta, C > 0$. Clearing the positive denominator $C x_{n+1} + x_n > 0$ gives, for every $n \ge 0$,
+\begin{equation}\label{eq:gen-step}
+x_{n+3}(C x_{n+1} + x_n) = \alpha + \beta x_{n+2} + x_n.
+\end{equation}
+
+\begin{proof}[Proof of Proposition~\ref{prop:absorbing-box}]
+With $K, D_c, E_c, U, L$ as in~\eqref{eq:box-consts}, note that $K > 0$, $K C^2 \le \beta$, $K \le C$, and $K \le 1$.
+
+\emph{Step~1 ($C x_{m+4} + x_{m+3} > K$ for all $m \ge 0$; cf.\ \cite[eq.~(3), p.~1060]{KnopfHuang2007}).} Combining~\eqref{eq:gen-step} at $m$ and $m + 1$ gives the exact polynomial identity
+\begin{align*}
+(C x_{m+4} + x_{m+3})(C x_{m+1} + x_m)(C x_{m+2} + x_{m+1})
+&= C(\alpha + \beta x_{m+3} + x_{m+1})(C x_{m+1} + x_m)\\
+&\quad + (\alpha + \beta x_{m+2} + x_m)(C x_{m+2} + x_{m+1}).
+\end{align*}
+Expanding the product on the left yields $C^2 x_{m+1} x_{m+2} + C x_{m+1}^2 + C x_m x_{m+2} + x_m x_{m+1}$. Multiplying by $K$ and comparing term-by-term with the expanded right-hand side via $K C^2 \le \beta$, $K \le C$, and $K \le 1$:
+\begin{align*}
+K C^2 x_{m+1} x_{m+2} &\le \beta x_{m+1} x_{m+2}, &
+K C x_{m+1}^2 &\le C^2 x_{m+1}^2,\\
+K(C x_m x_{m+2} + x_m x_{m+1}) &\le C x_m x_{m+2} + x_m x_{m+1},
+\end{align*}
+while the remaining terms on the right include $C x_m x_{m+1} > 0$ and nonnegative multiples of $\alpha, \beta, C$. Dividing by $(C x_{m+1} + x_m)(C x_{m+2} + x_{m+1}) > 0$ yields $C x_{m+4} + x_{m+3} > K$.
+
+\emph{Step~2 ($x_{m+6} \le D_c + E_c x_{m+5}$ for all $m \ge 0$; cf.\ \cite[eq.~(4), p.~1060]{KnopfHuang2007}).} Claim first that $K x_{m+6} \le \alpha + K + \beta x_{m+5}$. If $x_{m+6} \le 1$, this is immediate since $\alpha \ge 0$ and $\beta x_{m+5} > 0$. If $x_{m+6} > 1$, then Step~1 ($C x_{m+4} + x_{m+3} > K$) and~\eqref{eq:gen-step} at $m + 3$ give
+\[
+K(x_{m+6} - 1) \le (C x_{m+4} + x_{m+3})(x_{m+6} - 1) = \alpha + \beta x_{m+5} - C x_{m+4} < \alpha + \beta x_{m+5},
+\]
+again giving $K x_{m+6} \le \alpha + K + \beta x_{m+5}$. Dividing by $K > 0$ gives $x_{m+6} \le \frac{\alpha}{K} + 1 + \frac{\beta}{K} x_{m+5} \le \frac{2\alpha}{K} + 2 + \frac{2\beta}{K} x_{m+5} = D_c + E_c x_{m+5}$.
+
+\emph{Step~3 ($x_n \le U$ for all $n \ge 7$; cf.\ \cite[eq.~(5), p.~1060]{KnopfHuang2007}).} Write $n = m + 7$ ($m \ge 0$) and put $M := \max\bigl(\frac{\alpha + \beta D_c}{K}, \frac{\beta E_c}{C}, 1\bigr)$, so $U = 2M \ge 2$. By~\eqref{eq:gen-step} at $m + 4$ and Step~2,
+\[
+x_{m+7}(C x_{m+5} + x_{m+4}) = \alpha + \beta x_{m+6} + x_{m+4} \le (\alpha + \beta D_c) + \beta E_c x_{m+5} + x_{m+4}.
+\]
+Here $\alpha + \beta D_c \le M K < M(C x_{m+5} + x_{m+4})$ (by Step~1 at $m + 1$), while $\beta E_c x_{m+5} + x_{m+4} \le M C x_{m+5} + M x_{m+4} = M(C x_{m+5} + x_{m+4})$. Adding gives $x_{m+7}(C x_{m+5} + x_{m+4}) \le 2M(C x_{m+5} + x_{m+4})$, so $x_{m+7} \le 2M = U$.
+
+\emph{Step~4 ($x_n \ge L$ for all $n \ge 11$; cf.\ \cite[eq.~(6), p.~1061]{KnopfHuang2007}).} Write $n = m + 11$ ($m \ge 0$). By Step~3, $x_{m+7}, x_{m+8} \le U$, so $C x_{m+8} + x_{m+7} \le U(C + 1)$. Hence~\eqref{eq:gen-step} at $m + 7$ gives $\beta x_{m+9} < \alpha + \beta x_{m+9} + x_{m+7} = x_{m+10}(C x_{m+8} + x_{m+7}) \le x_{m+10} U(C + 1)$. Since $L U C(C + 1) \le \beta^2$ and $L \le 1$, it follows from~\eqref{eq:gen-step} at $m + 8$ that
+\[
+x_{m+11}(C x_{m+9} + x_{m+8}) = \alpha + \beta x_{m+10} + x_{m+8} \ge \frac{\beta^2}{U(C + 1)} x_{m+9} + x_{m+8} \ge L(C x_{m+9} + x_{m+8}),
+\]
+whence $x_{m+11} \ge L$.
+\end{proof}
+
+For our rational stage tables in Sections~\ref{sec:segment} and~\ref{sec:benchmarks}, we also prove a sharper compact variant (\lean{variant\_compact\_absorbing\_box} in \lean{AbsorbingBox.lean}):
+
+\begin{lemma}[Compact Absorbing Variant]\label{lem:variant-box}
+Let $\alpha \ge 0$, $\beta > 0$, $C > 0$, and put
+\[
+D_{\min} := \min\!\left(\frac{C}{2},\, \frac{\beta}{C^2},\, 1\right), \quad
+U_0 := 1 + \frac{\alpha + \beta}{D_{\min}} + \frac{\alpha\beta}{D_{\min}^2} + \frac{\beta^2}{C D_{\min}}, \quad
+L_0 := \min\!\left(\frac{\beta^2}{C(C + 1)U_0},\, 1\right).
+\]
+Then every positive solution of~\eqref{eq:176-nat} satisfies $L_0 \le x_n \le U_0$ for all $n \ge 11$ (with $x_n \le U_0$ already for $n \ge 7$).
+\end{lemma}
+
+\begin{proof}
+First, for every $m \ge 0$, if $C x_{m+2} \le x_{m+1}$ then $x_{m+4} = \frac{\alpha + \beta x_{m+3} + x_{m+1}}{C x_{m+2} + x_{m+1}} \ge \frac{x_{m+1}}{2 x_{m+1}} = \frac{1}{2}$, so $C x_{m+4} + x_{m+3} > \frac{C}{2} \ge D_{\min}$; if instead $x_{m+1} < C x_{m+2}$, then putting $\kappa := \min(\beta/C^2, 1)$ gives $\kappa C x_{m+1} \le \frac{\beta}{C} x_{m+1} < \beta x_{m+2}$ and $\kappa x_m \le x_m$, so $x_{m+3} = \frac{\alpha + \beta x_{m+2} + x_m}{C x_{m+1} + x_m} \ge \kappa \ge D_{\min}$, again giving $C x_{m+4} + x_{m+3} > D_{\min}$. Next, splitting $\frac{\alpha + \beta x_{m+5} + x_{m+3}}{C x_{m+4} + x_{m+3}} \le \frac{\alpha + \beta x_{m+5}}{D_{\min}} + 1$ gives a bound on $x_{m+6}$, and substituting this into $x_{m+7} = \frac{\alpha + \beta x_{m+6} + x_{m+4}}{C x_{m+5} + x_{m+4}}$ using $\frac{1}{C x_{m+5} + x_{m+4}} \le \frac{1}{D_{\min}}$, $\frac{x_{m+5}}{C x_{m+5} + x_{m+4}} \le \frac{1}{C}$, and $\frac{x_{m+4}}{C x_{m+5} + x_{m+4}} \le 1$ yields $x_{m+7} \le U_0$. The lower bound $x_{m+11} \ge L_0$ then follows identically to Step~4 of Proposition~\ref{prop:absorbing-box}.
+\end{proof}
+
+\subsection{Equilibrium Uniqueness and Five-Parameter Scaling}
+
+\begin{lemma}[Unique Positive Equilibrium; \lean{case176Equilibrium\_iff}]\label{lem:eq-unique}
+For any $\alpha \ge 0$ and $\beta, C > 0$, a positive real number $c > 0$ satisfies $c = \frac{\alpha + \beta c + c}{C c + c}$ if and only if $c = \bar{x}$, where $\bar{x} > 0$ is given by~\eqref{eq:xbar}.
+\end{lemma}
+
+\begin{proof}
+Since $C c + c > 0$, $c = \frac{\alpha + \beta c + c}{C c + c}$ is equivalent to $(C + 1)c^2 - (\beta + 1)c - \alpha = 0$. Direct substitution shows that $\bar{x} > 0$ in~\eqref{eq:xbar} satisfies $(C + 1)\bar{x}^2 - (\beta + 1)\bar{x} - \alpha = 0$. Subtracting the two quadratics gives
+\[
+(c - \bar{x})\bigl((C + 1)(c + \bar{x}) - (\beta + 1)\bigr) = 0.
+\]
+Because $\sqrt{(\beta + 1)^2 + 4(C + 1)\alpha} \ge \beta + 1$, we have $2(C + 1)\bar{x} \ge 2(\beta + 1)$, i.e.\ $(C + 1)\bar{x} \ge \beta + 1$. Since $(C + 1)c > 0$, the second factor $(C + 1)(c + \bar{x}) - (\beta + 1)$ is strictly positive, forcing $c = \bar{x}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:scaling}]
+\textbf{Part~(a).} Let $\lambda := D/\delta > 0$, so $\lambda^{-1} = \delta/D > 0$ and $\bar{x} = \lambda^{-1}\bar{y}$. Given any sequence $x : \N \to \R$, set $y_n := \lambda x_n$. Clearly $x_n > 0$ for all $n$ if and only if $y_n > 0$ for all $n$. Moreover, multiplying and dividing by $D/\delta^2 > 0$ gives, for every $n \ge 0$,
+\[
+\frac{\alpha' + \beta' y_{n+2} + y_n}{C' y_{n+1} + y_n}
+= \frac{\frac{\alpha D}{\delta^2} + \frac{\beta}{\delta}\frac{D}{\delta}x_{n+2} + \frac{D}{\delta}x_n}{\frac{C}{D}\frac{D}{\delta}x_{n+1} + \frac{D}{\delta}x_n}
+= \frac{D}{\delta}\cdot\frac{\alpha + \beta x_{n+2} + \delta x_n}{C x_{n+1} + D x_n},
+\]
+so $(x_n)$ solves~\eqref{eq:unnorm} (shifted by~$2$) if and only if $(y_n)$ solves~\eqref{eq:176-nat} with parameters $(\alpha', \beta', C')$. Because $x \mapsto \lambda x$ is an invertible positive linear homeomorphism of $(0, \infty)$ sending $\bar{x}$ to $\bar{y}$ and scaling distances by $|y_n - \bar{y}| = \lambda|x_n - \bar{x}|$, uniqueness of the positive equilibrium, Lyapunov stability (with $\eta_x = \lambda^{-1}\eta_y$), and global attractivity ($y_n \to \bar{y} \iff x_n \to \bar{x}$) correspond bijectively.
+
+\textbf{Part~(b).} When $C = 2D$, $\beta \le 2\delta$, and $\alpha D + \beta\delta = 2\delta^2$, the scaled parameters~\eqref{eq:scaled-params} satisfy $C' = 2$, $0 < \beta' = \beta/\delta \le 2$, and $\alpha' = \frac{2\delta^2 - \beta\delta}{\delta^2} = 2 - \beta'$. By Theorem~\ref{thm:segment-c2}, $\bar{y} = 1$ is the unique positive equilibrium, Lyapunov stable, and globally attracting for the $(\alpha', \beta', 2)$ equation; Part~(a) then gives the conclusion for $\bar{x} = \frac{\delta}{D}\cdot 1 = \frac{\delta}{D}$.
+\end{proof}
+
+\section{Complete Proof on the Segment $C = 2, \alpha = 2 - \beta, 0 < \beta \le 2$}\label{sec:segment}
+
+Throughout this section we consider the recurrence~\eqref{eq:seg-c2} on $0 < \beta \le 2$ (allowing $0 \le \beta \le 2$ in the algebraic lemmas). Clearing denominators in~\eqref{eq:seg-c2} gives
+\begin{equation}\label{eq:one-step-c2}
+x_{n+3}(2 x_{n+1} + x_n) = 2 - \beta + \beta x_{n+2} + x_n.
+\end{equation}
+Multiplying~\eqref{eq:one-step-c2} at index $n + 1$ by $2 x_{n+1} + x_n$ and substituting $\beta x_{n+3}(2 x_{n+1} + x_n) = \beta(2 - \beta + \beta x_{n+2} + x_n)$ yields, with $(u, v, w) := (x_n, x_{n+1}, x_{n+2})$, the exact two-step identity
+\begin{equation}\label{eq:two-step-c2}
+x_{n+4}(2w + v)(2v + u) = N_\beta(u, v, w) := (2 + v)(2v + u) + 2\beta(1 - v) + \beta^2(w - 1).
+\end{equation}
+
+\subsection{Two-Step Uniform Upper Bound}
+
+\begin{lemma}[Two-Step Upper Bound; \lean{two\_step\_upper\_poly}, \lean{late\_upper}]\label{lem:U}
+Let $0 < l \le 1$ and $0 \le \beta \le 2$. If $x_n, x_{n+1}, x_{n+2} \ge l$, then
+\begin{equation}\label{eq:phi-bound}
+x_{n+4} \le \Phi_\beta(l) := 1 + \frac{(1 - l)\bigl(6l + \beta(2 - \beta)\bigr)}{9l^2}
+\le \Phi(l) := 1 + \frac{(1 - l)(6l + 1)}{9l^2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $u = l + p$, $v = l + q$, $w = l + r$ with $p, q, r \ge 0$, and put $c := \beta(2 - \beta) = 1 - (1 - \beta)^2 \in [0, 1]$. Setting $A := 9l^2 + (1 - l)(6l + c) = 3l^2 + 6l + (1 - l)c = N_\beta(l, l, l)$, expand around $(l, l, l)$:
+\begin{align*}
+(2w + v)(2v + u) &= 9l^2 + 3l(p + 3q + 2r) + (2r + q)(2q + p),\\
+N_\beta(u, v, w) &= A + (2 + l)p + (4 + 5l - 2\beta)q + \beta^2 r + q(2q + p).
+\end{align*}
+Using $A - 9l^2 = (1 - l)(6l + c)$, direct expansion yields the exact nonnegative decomposition
+\begin{align*}
+A(2w + v)(2v + u) - 9l^2 N_\beta(u, v, w)
+&= (1 - l)(c + 6l)\,pq + 2\bigl((1 - l)c + 3l^2 + 6l\bigr)\,pr\\
+&\quad + 3\beta l(2 - \beta)(1 - l)\,p + 2(1 - l)(c + 6l)\,q^2\\
+&\quad + 4\bigl((1 - l)c + 3l^2 + 6l\bigr)\,qr + 9l\bigl(c + \beta^2 l + 2l(1 - l)\bigr)\,q\\
+&\quad + 3l\bigl(6l^2 + 6l(2 - \beta) + \beta(l + 2)(2 - \beta)\bigr)\,r \ge 0.
+\end{align*}
+Dividing by $9l^2(2w + v)(2v + u) > 0$ and invoking~\eqref{eq:two-step-c2} gives $x_{n+4} \le \frac{A}{9l^2} = \Phi_\beta(l) \le \Phi(l)$ since $c \le 1$ and $1 - l \ge 0$.
+\end{proof}
+
+\subsection{Geometric Ascent for Small Lower Bounds ($0 < l \le 2/5$)}
+
+\begin{lemma}[Look-Back Geometric Step; \lean{small\_core}, \lean{small\_step}]\label{lem:S}
+Let $0 < l \le \frac{2}{5}$ and $0 \le \beta \le 2$. If $x_n > 0$ and $x_{n+1}, x_{n+2}, x_{n+3}, x_{n+4}, x_{n+5} \ge l$, then $x_{n+6} \ge \frac{11}{10}l$.
+\end{lemma}
+
+\begin{proof}
+Abbreviate $(r, t, u, v, w, z, y) := (x_n, x_{n+1}, x_{n+2}, x_{n+3}, x_{n+4}, x_{n+5}, x_{n+6})$, so $r > 0$ and $t, u, v, w, z \ge l$. By~\eqref{eq:one-step-c2},
+\begin{equation}\label{eq:four-rels}
+\begin{aligned}
+v(2t + r) &= 2 - \beta + \beta u + r, &\qquad w(2u + t) &= 2 - \beta + \beta v + t,\\
+z(2v + u) &= 2 - \beta + \beta w + u, &\qquad y(2w + v) &= 2 - \beta + \beta z + v.
+\end{aligned}
+\end{equation}
+
+\emph{Case~I: $w \le 1$.} Because $z \ge l$ and $l \le 1$, we have $2 - \beta + \beta z = 2l + (2 - \beta)(1 - l) + \beta(z - l) \ge 2l$, so $y(2w + v) \ge 2l + v$. Since $w \le 1$ gives $2w + v \le 2 + v$, and $v \ge l$ with $1 - \frac{11}{10}l \ge \frac{14}{25}$ gives $\frac{1}{5}l \le \frac{14}{25}l \le (1 - \frac{11}{10}l)v$, we obtain $\frac{11}{10}l(2w + v) \le \frac{11}{10}l(2 + v) \le 2l + v \le y(2w + v)$, so $y \ge \frac{11}{10}l$.
+
+\emph{Case~II.a: $w > 1 \ge v$.} Here $2 - \beta + \beta w = 2 + \beta(w - 1) \ge 2 \ge 2v$, so the third equation in~\eqref{eq:four-rels} yields $z(2v + u) \ge 2v + u$, i.e.\ $z \ge 1$. Thus $2 - \beta + \beta z \ge 2$ and $y(2w + v) \ge 2 + v$. Meanwhile, the second equation in~\eqref{eq:four-rels} together with $\beta(v - 1) \le 0$ and $u \ge l$ gives $w(2l + t) \le w(2u + t) \le 2 + t$, i.e.\ $2lw \le 2 - t(w - 1) \le 2 - l(w - 1)$, whence $3lw \le 2 + l$. Therefore
+\[
+\frac{11}{10}l(2w + v) = \frac{11}{15}(3lw) + \frac{11}{10}lv \le \frac{11}{15}\left(2 + \frac{2}{5}\right) + \frac{22}{50}v < 2 + v \le y(2w + v),
+\]
+again giving $y \ge \frac{11}{10}l$.
+
+\emph{Case~II.b: $v > 1$ and $w > 1$.} Using $r > 0$ and $t \ge l$, the first two equations of~\eqref{eq:four-rels} rearrange to three look-back inequalities:
+\begin{align*}
+\sigma &:= 2 - \beta + \beta u - 2lv = 2v(t - l) + r(v - 1) \ge 0,\\
+W - w(2u + l) &= (w - 1)(t - l) \ge 0, \qquad \text{where } W := 2 - \beta + \beta v + l,\\
+\tau &:= 2 + \beta(v - 1) - 2u = \bigl(W - w(2u + l)\bigr) + (w - 1)(2u + l) > 0.
+\end{align*}
+Put $M := 2u + l > 0$, so $Mw \le W$ and $W - M = \tau > 0$. Define the affine function of $\omega$
+\[
+g(\omega) := N_\beta(u, v, \omega) - \frac{11}{10}l(2\omega + v)(2v + u).
+\]
+For $1 \le w \le W/M$, affine interpolation across $[1, W/M]$ gives the exact identity
+\begin{equation}\label{eq:g-interp}
+(W - M)\,g(w) = (W - Mw)\,g(1) + (w - 1)\,G,
+\end{equation}
+where $G := M\,g(W/M)$ is the cleared-denominator polynomial
+\begin{equation}\label{eq:G-poly}
+G = (2 + v)(2v + u)(2u + l) + 2\beta(1 - v)(2u + l) + \beta^2 \tau - \frac{11}{10}l(2v + u)\bigl(2W + v(2u + l)\bigr).
+\end{equation}
+At $\omega = 1$, $1 - \frac{11}{10}l \ge \frac{14}{25}$, $u > 0$, and $\beta \le 2$ give
+\[
+g(1) = \left(1 - \frac{11}{10}l\right)(2 + v)(2v + u) - 2\beta(v - 1)
+\ge \frac{14}{25}\cdot 2v(2 + v) - 4(v - 1) = \frac{4}{25}(7v^2 - 11v + 25) > 0.
+\]
+At the upper endpoint, $G \ge 0$ by Lemma~\ref{lem:G} below applied with $p = u - l \ge 0$, $q = v - 1 > 0$, $\sigma \ge 0$, and $\tau > 0$. Since $W - Mw \ge 0$, $w - 1 > 0$, and $W - M > 0$,~\eqref{eq:g-interp} implies $g(w) \ge 0$, which by~\eqref{eq:two-step-c2} at index $n + 2$ ($x_{n+6}(2w + v)(2v + u) = N_\beta(u, v, w)$) means $y \ge \frac{11}{10}l$.
+\end{proof}
+
+\begin{lemma}[Rational Handelman Positivity of $G$; \lean{hardG\_nonneg}]\label{lem:G}
+Let $0 \le l \le \frac{2}{5}$, $0 \le \beta \le 2$, $u = l + p$, $v = 1 + q$ with $p, q \ge 0$, and suppose $\sigma = 2 - \beta + \beta u - 2lv \ge 0$ and $\tau = 2 + \beta(v - 1) - 2u \ge 0$. Then the polynomial $G$ of~\eqref{eq:G-poly} satisfies $G \ge 0$.
+\end{lemma}
+
+\begin{proof}
+Partition $[0, \frac{2}{5}] \times [0, 2]$ into four subrectangles (extending $l$ to $[0, \frac{1}{2}]$ on the first two):
+\[
+[0, \tfrac{1}{2}] \times [0, 1],\qquad
+[0, \tfrac{1}{2}] \times [1, \tfrac{3}{2}],\qquad
+[0, \tfrac{1}{4}] \times [\tfrac{3}{2}, 2],\qquad
+[\tfrac{1}{4}, \tfrac{2}{5}] \times [\tfrac{3}{2}, 2].
+\]
+On each subrectangle, Appendix~\ref{app:handelman} exhibits an explicit polynomial identity (following Handelman~\cite{Handelman1988})
+\[
+G = \sum_{k=1}^{M_r} c_k \prod_{j=1}^{m_k} g_{k,j}, \qquad c_k \in \Q_{\ge 0},\quad m_k \le 5,
+\]
+with $M_1 = 55$, $M_2 = 43$, $M_3 = 42$, and $M_4 = 55$ terms ($195$ terms in total), where every factor $g_{k,j}$ belongs to $\{l - l_{\min},\, l_{\max} - l,\, \beta - \beta_{\min},\, \beta_{\max} - \beta,\, p,\, q,\, \sigma,\, \tau\}$ and is therefore nonnegative on the subrectangle. Expanding both sides in $\Q[l, \beta, p, q]$ verifies equality identically (\lean{ring} in \lean{HardCase.lean}, and independently in \lean{checks/verify\_case\_176.py}), proving $G \ge 0$.
+\end{proof}
+
+\subsection{Fifteen-Stage Quadratic Ascent from $2/5$ to $91/100$}
+
+\begin{lemma}[Moderate Lower-Bound Stage; \lean{stage\_core}, \lean{stage}]\label{lem:H}
+Let $0 < l \le 1 < s$, $l' \in \R$, and $0 \le \beta \le 2$. Suppose that for every $v \in [l, s]$,
+\begin{align*}
+c_1(v) &:= (s - 1)\bigl[(2 + v)(2v + l) - l'(2s + v)(2v + l)\bigr] - (v - 1)^2 \ge 0,\\
+c_2(v) &:= (s - 1)\bigl[(2 + v)(2v + s) - l'(2s + v)(2v + s)\bigr] - (v - 1)^2 \ge 0,\\
+c_3(v) &:= (2 + v)(2v + l) - l'(2l + v)(2v + l) - 4(v - l) \ge 0,\\
+c_4(v) &:= (2 + v)(2v + s) - l'(2l + v)(2v + s) - 4(v - l) \ge 0.
+\end{align*}
+If $x_n, x_{n+1}, x_{n+2} \in [l, s]$, then $x_{n+4} \ge l'$. Consequently, if $s \ge \Phi(l)$ and $x_m \ge l$ for all $m \ge N$, then $x_m \ge l'$ for all $m \ge N + 8$.
+\end{lemma}
+
+\begin{proof}
+Fix $v = x_{n+1} \in [l, s]$ and define $P(a, b) := N_\beta(a, v, b) - l'(2b + v)(2v + a)$, which is affine in $a$ and affine in $b$. Bilinear interpolation over $(u, w) = (x_n, x_{n+2}) \in [l, s]^2$ gives
+\begin{multline*}
+(s - l)^2 P(u, w) = (s - u)(s - w)P(l, l) + (s - u)(w - l)P(l, s)\\
++ (u - l)(s - w)P(s, l) + (u - l)(w - l)P(s, s).
+\end{multline*}
+For $a \in \{l, s\}$, completing the square in $\beta$ at $b = s$ and grouping $(2 - \beta) \ge 0$ at $b = l$ yield
+\begin{align*}
+(s - 1)P(a, s) &= c_{1\text{ or }2}(v) + \bigl(\beta(s - 1) - (v - 1)\bigr)^2 \ge 0,\\
+P(a, l) &= c_{3\text{ or }4}(v) + (2 - \beta)\bigl(2(v - l) + \beta(1 - l)\bigr) \ge 0.
+\end{align*}
+Since $s > 1$ and $s > l$, all four corner values $P(l, l), P(l, s), P(s, l), P(s, s)$ are nonnegative, so $P(u, w) \ge 0$, i.e.\ $x_{n+4} \ge l'$ by~\eqref{eq:two-step-c2}. Finally, if $x_m \ge l$ for all $m \ge N$ and $s \ge \Phi(l)$, Lemma~\ref{lem:U} gives $x_m \in [l, s]$ for all $m \ge N + 4$, whence $x_m \ge l'$ for all $m \ge N + 8$.
+\end{proof}
+
+Table~\ref{tab:c2-stages} lists the fifteen rational triples $(l, s, l')$ chaining $l = \frac{2}{5}$ to $l' = \frac{91}{100}$ (\lean{stage\_1}--\lean{stage\_15} and \lean{stages\_chain} in \lean{Entry.lean}). Each $c_i(v)$ is a univariate quadratic in $v$ whose minimum on $[l, s]$ is attained at $l$, $s$, or its critical point; every entry in Table~\ref{tab:c2-stages} is rounded down to four decimal places, so positivity of all $60$ quadratics and $s - \Phi(l) > 0$ is immediate by inspection.
+
+\begin{table}[!htbp]
+\centering
+\caption{The fifteen stages of Lemma~\ref{lem:H} chaining $l = \frac{2}{5}$ to $l' = \frac{91}{100}$ uniformly for $0 \le \beta \le 2$ (minima and $s - \Phi(l)$ rounded down to $4$ decimal places).}\label{tab:c2-stages}
+\small
+\begin{tabular}{@{}rlllrrrrr@{}}
+\toprule
+Stage & $l$ & $s$ & $l'$ & $\min_{[l,s]} c_1$ & $\min_{[l,s]} c_2$ & $\min_{[l,s]} c_3$ & $\min_{[l,s]} c_4$ & $s - \Phi(l)$ \\
+\midrule
+1 & $2/5$ & $121/50$ & $41/100$ & $0.0687$ & $0.7904$ & $2.2896$ & $6.1437$ & $0.0033$ \\
+2 & $41/100$ & $47/20$ & $43/100$ & $0.0050$ & $0.5621$ & $2.3137$ & $5.9630$ & $0.0006$ \\
+3 & $43/100$ & $223/100$ & $9/20$ & $0.0392$ & $0.5473$ & $2.3858$ & $5.7149$ & $0.0037$ \\
+4 & $9/20$ & $53/25$ & $47/100$ & $0.0689$ & $0.5285$ & $2.4509$ & $5.4828$ & $0.0034$ \\
+5 & $47/100$ & $101/50$ & $1/2$ & $0.0283$ & $0.3682$ & $2.4886$ & $5.2244$ & $0.0016$ \\
+6 & $1/2$ & $189/100$ & $27/50$ & $0.0020$ & $0.2356$ & $2.5350$ & $4.8841$ & $0.0011$ \\
+7 & $27/50$ & $7/4$ & $29/50$ & $0.0275$ & $0.2061$ & $2.5884$ & $4.5291$ & $0.0068$ \\
+8 & $29/50$ & $163/100$ & $31/50$ & $0.0419$ & $0.1737$ & $2.5748$ & $4.1883$ & $0.0085$ \\
+9 & $31/50$ & $38/25$ & $67/100$ & $0.0178$ & $0.0964$ & $2.4007$ & $3.7474$ & $0.0015$ \\
+10 & $67/100$ & $71/50$ & $18/25$ & $0.0116$ & $0.0566$ & $2.0291$ & $3.1022$ & $0.0099$ \\
+11 & $18/25$ & $33/25$ & $77/100$ & $0.0133$ & $0.0388$ & $1.6145$ & $2.3314$ & $0.0007$ \\
+12 & $77/100$ & $5/4$ & $81/100$ & $0.0171$ & $0.0317$ & $1.3176$ & $1.7928$ & $0.0077$ \\
+13 & $81/100$ & $119/100$ & $17/20$ & $0.0093$ & $0.0164$ & $1.0367$ & $1.3413$ & $0.0014$ \\
+14 & $17/20$ & $23/20$ & $22/25$ & $0.0073$ & $0.0108$ & $0.8223$ & $1.0149$ & $0.0092$ \\
+15 & $22/25$ & $111/100$ & $91/100$ & $0.0027$ & $0.0042$ & $0.6247$ & $0.7393$ & $0.0018$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Local Contraction on $[9/10, \infty)$ and Proof of Theorem~\ref{thm:segment-c2}}
+
+\begin{lemma}[Two-Step Contraction Near $1$; \lean{one\_step\_local}, \lean{two\_step\_local}]\label{lem:C}
+Let $0 < \beta \le 2$, and set $e_n := x_n - 1$ and $D_n := 2 x_{n+1} + x_n$. If $x_n, x_{n+1}, x_{n+2} \ge \frac{9}{10}$, then
+\begin{equation}\label{eq:lem-C}
+|e_{n+4}| \le \frac{640}{729}\,\max\bigl(|e_{n+2}|, |e_{n+1}|\bigr), \qquad
+|e_{n+3}| \le \frac{40}{27}\,\max\bigl(|e_{n+2}|, |e_{n+1}|\bigr).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Subtracting $D_n = 2 x_{n+1} + x_n$ from~\eqref{eq:one-step-c2} gives $D_n e_{n+3} = \beta e_{n+2} - 2 e_{n+1}$. Eliminating $e_{n+3}$ between index $n$ and index $n + 1$ ($D_{n+1} e_{n+4} = \beta e_{n+3} - 2 e_{n+2}$) yields
+\[
+D_n D_{n+1} e_{n+4} = (\beta^2 - 2 D_n) e_{n+2} - 2\beta e_{n+1}.
+\]
+Because $x_n, x_{n+1}, x_{n+2} \ge \frac{9}{10}$, we have $D_n \ge \frac{27}{10}$ and $D_{n+1} \ge \frac{27}{10}$, while $\beta \le 2$ gives $2 D_n \ge \frac{27}{5} > 4 \ge \beta^2$. Thus $|\beta^2 - 2 D_n| + 2\beta = 2 D_n + 2\beta - \beta^2 = 2 D_n + 1 - (1 - \beta)^2 \le 2 D_n + 1$. Dividing by $D_n D_{n+1} > 0$ gives
+\begin{align*}
+|e_{n+4}| &\le \frac{2 + 1/D_n}{D_{n+1}}\,\max\bigl(|e_{n+2}|, |e_{n+1}|\bigr)\\
+&\le \frac{2 + 10/27}{27/10}\,\max\bigl(|e_{n+2}|, |e_{n+1}|\bigr)
+= \frac{640}{729}\,\max\bigl(|e_{n+2}|, |e_{n+1}|\bigr).
+\end{align*}
+Similarly, $|e_{n+3}| \le \frac{\beta + 2}{D_n}\max(|e_{n+2}|, |e_{n+1}|) \le \frac{4}{27/10}\max(|e_{n+2}|, |e_{n+1}|) = \frac{40}{27}\max(|e_{n+2}|, |e_{n+1}|)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:segment-c2} and Corollary~\ref{cor:case94}]
+\textbf{(a)} A positive $c > 0$ satisfies $c = \frac{(2 - \beta) + \beta c + c}{2c + c}$ iff $3c^2 = 2 - \beta + (\beta + 1)c$, i.e.\ $(c - 1)(3c + 2 - \beta) = 0$. Since $c > 0$ and $\beta \le 2$, $3c + 2 - \beta > 0$, so $c = 1$.
+
+\textbf{(c)} Let $(x_n)_{n \ge 0}$ be any positive solution of~\eqref{eq:seg-c2}. By Proposition~\ref{prop:absorbing-box} (or Lemma~\ref{lem:variant-box}), there exist $L' > 0$ and $N_0 \in \N$ such that $x_m \ge L'$ for all $m \ge N_0$. Define $l_k := \min\bigl(\frac{2}{5}, (\frac{11}{10})^k L'\bigr)$. By induction on $k$ using Lemma~\ref{lem:S} (advancing the tail index by $6$ whenever $l_k < \frac{2}{5}$), for every $k \in \N$ we have $x_m \ge l_k$ for all sufficiently large $m$. Choosing $k$ with $(\frac{11}{10})^k L' \ge \frac{2}{5}$ gives $x_m \ge \frac{2}{5}$ eventually. Applying the $15$ stages of Table~\ref{tab:c2-stages} (Lemma~\ref{lem:H}) yields $x_m \ge \frac{91}{100}$ eventually, and Lemma~\ref{lem:U} with $l = \frac{91}{100}$ gives $x_m \le \Phi(\frac{91}{100}) = 1 + \frac{9 \cdot 646}{74529} = \frac{8927}{8281} < \frac{27}{25} \le 2$ eventually. Hence there exists $N \in \N$ such that $x_m \in [\frac{9}{10}, 2]$ (so $|e_m| \le 1$) for all $m \ge N$. By induction on $j \ge 0$ using the first inequality of Lemma~\ref{lem:C} (\lean{convergence\_of\_tail\_box} in \lean{Results.lean}), $|e_m| \le 2(\frac{640}{729})^j$ for all $m \ge N + 1 + 3j$. Since $0 < \frac{640}{729} < 1$, $e_m \to 0$, so $\lim_{n \to \infty} x_n = 1$.
+
+\textbf{(b)} Given $\varepsilon > 0$, set $\delta := \min\bigl(\frac{1}{15}, \frac{\varepsilon}{2}\bigr) > 0$, and suppose $M := \max(|e_0|, |e_1|, |e_2|) < \delta$. We prove $|e_n| \le \frac{3}{2}M$ for all $n \ge 0$ by strong induction on $n$. For $n \in \{0, 1, 2\}$, $|e_n| \le M \le \frac{3}{2}M$. Whenever $|e_k| \le \frac{3}{2}M < \frac{3}{2}\cdot\frac{1}{15} = \frac{1}{10}$, we have $x_k \ge \frac{9}{10}$. Thus for $n = 3$, the second bound in Lemma~\ref{lem:C} gives $|e_3| \le \frac{40}{27}M \le \frac{3}{2}M$; for $n = k + 4$ ($k \ge 0$), the induction hypothesis gives $x_k, x_{k+1}, x_{k+2} \ge \frac{9}{10}$ and $|e_{k+1}|, |e_{k+2}| \le \frac{3}{2}M$, so the first bound in Lemma~\ref{lem:C} gives $|e_{k+4}| \le \frac{640}{729}\cdot\frac{3}{2}M \le \frac{3}{2}M$. Hence $|e_n| \le \frac{3}{2}M < \frac{3}{2}\delta \le \frac{3}{4}\varepsilon < \varepsilon$ for all $n \ge 0$. Corollary~\ref{cor:case94} is the case $\beta = 2$.
+\end{proof}
+
+\section{Proof of the Eventual Convex Log-Box Contraction Principle}\label{sec:logbox}
+
+\subsection{Elementary Logarithmic Bi-Lipschitz Bounds}
+
+\begin{lemma}[Logarithmic Bi-Lipschitz Estimates]\label{lem:log-bilip}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item (\lean{abs\_sub\_le\_mul\_abs\_log\_sub}) For all $0 < x \le U$ and $0 < y \le U$, $|x - y| \le U\,|\ln x - \ln y|$.
+\item (\lean{abs\_log\_sub\_le\_div\_abs\_sub}) For all $0 < L \le x$ and $L \le y$, $|\ln x - \ln y| \le \frac{1}{L}|x - y|$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By symmetry assume $x \le y$, so $\ln x \le \ln y$. Applying $1 + t \le e^t$ at $t = \ln x - \ln y \le 0$ gives $1 + \ln x - \ln y \le \frac{x}{y}$, i.e.\ $y - x \le y(\ln y - \ln x) \le U(\ln y - \ln x)$, proving~(a). Applying $1 + t \le e^t$ at $t = \ln y - \ln x \ge 0$ gives $1 + \ln y - \ln x \le \frac{y}{x}$, i.e.\ $\ln y - \ln x \le \frac{y - x}{x} \le \frac{y - x}{L}$, proving~(b).
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:log-box}(a) and~(b)}
+
+\begin{proof}[Proof of Theorem~\ref{thm:log-box}(a)]
+Put $\bar{z} := (\bar{x}, \bar{x}, \bar{x}) \in (L, U)^3$ and $\bar{u} := (\ln \bar{x}, \ln \bar{x}, \ln \bar{x}) \in (\ln L, \ln U)^3$, and set $w_{\min} := \min_{0 \le i \le 2} w_i > 0$ and $w_{\max} := \max_{0 \le i \le 2} w_i > 0$. Since $T(\bar{z}) = \bar{z}$, we have $T^m(\bar{z}) = \bar{z}$, so $T^m_{\log}(\bar{u}) = \bar{u}$. The weighted Lipschitz hypothesis evaluated against $v = \bar{u}$ gives
+\begin{equation}\label{eq:log-step-ubar}
+\bigl\|T^m_{\log}(u) - \bar{u}\bigr\|_{\infty, w} \le \kappa\,\|u - \bar{u}\|_{\infty, w}
+\qquad \forall u \in [\ln L, \ln U]^3.
+\end{equation}
+
+\textbf{Global attractivity and geometric rate $\kappa^{1/m}$.} Let $z_0 \in (0, \infty)^3$, and let $N_0 \in \N$ satisfy $T^n(z_0) \in [L, U]^3$ for all $n \ge N_0$. Setting $u^{(n)}_i := \ln\bigl((T^n(z_0))_i\bigr)$, we have $u^{(n)} \in [\ln L, \ln U]^3$ for all $n \ge N_0$ and $u^{(n + m)} = T^m_{\log}(u^{(n)})$. Applying~\eqref{eq:log-step-ubar} repeatedly yields, for all $q, r \in \N$,
+\[
+\bigl\|u^{(N_0 + r + qm)} - \bar{u}\bigr\|_{\infty, w} \le \kappa^q \bigl\|u^{(N_0 + r)} - \bar{u}\bigr\|_{\infty, w} \le \kappa^q M_{\mathrm{box}},
+\qquad M_{\mathrm{box}} := \frac{\ln U - \ln L}{w_{\min}} \ge 0.
+\]
+Put $\rho := \kappa^{1/m} \in [0, 1)$. For every $n \ge N_0 + m$, write $n - N_0 = q m + r$ with $q = \lfloor (n - N_0)/m \rfloor \ge 1$ and $0 \le r < m$. If $\kappa = 0$, then $\kappa^q = 0$, so $u^{(n)} = \bar{u}$ and $(T^n(z_0))_i = \bar{x}$ for all $n \ge N_0 + m$ (giving the rate bound with $C_0 = 0$). If $0 < \kappa < 1$, then $0 < \rho < 1$, $\rho^m = \kappa$, and $\rho^{N_0 + m} \le \rho^{N_0 + r}$ since $r < m$, so $\kappa^q = \rho^{qm} \le \rho^{-(N_0 + m)} \rho^{N_0 + r + qm} = \rho^{-(N_0 + m)} \rho^n$. By Lemma~\ref{lem:log-bilip}(a), for every $n \ge N_0 + m$ and $i \in \{0, 1, 2\}$,
+\[
+\bigl|(T^n(z_0))_i - \bar{x}\bigr| \le U\,\bigl|u^{(n)}_i - \bar{u}_i\bigr| \le U w_{\max}\bigl\|u^{(n)} - \bar{u}\bigr\|_{\infty, w} \le C_0 \rho^n,
+\]
+where $C_0 := U w_{\max} M_{\mathrm{box}} \rho^{-(N_0 + m)} \ge 0$. Since $0 \le \rho < 1$, $\rho^n \to 0$ as $n \to \infty$, proving $T^n(z_0) \to \bar{z}$.
+
+\textbf{Lyapunov stability.} Given $\varepsilon > 0$, define $\Delta_{\log} := \min(\ln \bar{x} - \ln L,\, \ln U - \ln \bar{x}) > 0$ and
+\[
+r_0 := \min\!\left(\frac{\Delta_{\log}}{w_{\max}},\, \frac{\varepsilon}{2 U w_{\max}}\right) > 0, \qquad
+\eta := \min\bigl(\bar{x} - L,\, U - \bar{x},\, L w_{\min} r_0\bigr) > 0.
+\]
+Observe that $\|u - \bar{u}\|_{\infty, w} \le r_0 \implies |u_i - \ln \bar{x}| \le w_{\max} r_0 \le \Delta_{\log} \implies u \in [\ln L, \ln U]^3$. Because $(0, \infty)^3$ is open in $\R^3$ and $T$ is continuous on $(0, \infty)^3$, each iterate $T^j$ ($0 \le j < m$) is continuous at $\bar{z}$ with $T^j(\bar{z}) = \bar{z}$. Thus for each $0 \le j < m$ there exists $\delta_j > 0$ such that $\max_i |z_{0,i} - \bar{x}| < \delta_j \implies \max_i |(T^j(z_0))_i - \bar{x}| < \eta$. Set $\delta := \min_{0 \le j < m} \delta_j > 0$.
+
+If $z_0 \in (0, \infty)^3$ satisfies $\max_i |z_{0,i} - \bar{x}| < \delta$, then for every $0 \le j < m$ we have $|(T^j(z_0))_i - \bar{x}| < \eta \le \bar{x} - L$, so $(T^j(z_0))_i \ge L$, and Lemma~\ref{lem:log-bilip}(b) gives
+\[
+\frac{|u^{(j)}_i - \ln \bar{x}|}{w_i} \le \frac{|(T^j(z_0))_i - \bar{x}|}{L w_i} \le \frac{\eta}{L w_{\min}} \le r_0,
+\quad\text{so}\quad \bigl\|u^{(j)} - \bar{u}\bigr\|_{\infty, w} \le r_0 \quad (0 \le j < m).
+\]
+By induction on $q \ge 0$, if $\|u^{(j + qm)} - \bar{u}\|_{\infty, w} \le r_0$, then $u^{(j + qm)} \in [\ln L, \ln U]^3$, so~\eqref{eq:log-step-ubar} gives $\|u^{(j + (q+1)m)} - \bar{u}\|_{\infty, w} \le \kappa r_0 \le r_0$. Writing any $n \in \N$ as $n = j + qm$ ($0 \le j < m$) gives $\|u^{(n)} - \bar{u}\|_{\infty, w} \le r_0$, hence $(T^n(z_0))_i \le U$ and, by Lemma~\ref{lem:log-bilip}(a), $|(T^n(z_0))_i - \bar{x}| \le U w_{\max} r_0 \le \frac{\varepsilon}{2} < \varepsilon$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:log-box}(b)]
+Since $T$ is $C^1$ on the open octant $(0, \infty)^3$ and maps $(0, \infty)^3$ into itself, $G := T^m_{\log}$ is differentiable everywhere on $\R^3$. Given any $u, v \in [\ln L, \ln U]^3$ and $i \in \{0, 1, 2\}$, define the straight-line segment $\gamma(t) := v + t(u - v)$ for $t \in [0, 1]$. By convexity of $[\ln L, \ln U]^3$, $\gamma(t) \in [\ln L, \ln U]^3$ for all $t \in [0, 1]$. Applying the classical one-dimensional Mean-Value Theorem to $t \mapsto G_i(\gamma(t))$ on $[0, 1]$ yields $c \in (0, 1)$ such that
+\[
+G_i(u) - G_i(v) = \mathrm{D} G_i(\gamma(c))(u - v) = \sum_{j=0}^2 (u_j - v_j)\,\partial_{u_j} G_i(\gamma(c)).
+\]
+Using $|u_j - v_j| \le w_j \|u - v\|_{\infty, w}$ and~\eqref{eq:log-jac-sup} at $\gamma(c) \in [\ln L, \ln U]^3$, we obtain
+\[
+\frac{|G_i(u) - G_i(v)|}{w_i} \le \left(\frac{1}{w_i}\sum_{j=0}^2 \bigl|\partial_{u_j} G_i(\gamma(c))\bigr|\,w_j\right) \|u - v\|_{\infty, w} \le \kappa\,\|u - v\|_{\infty, w},
+\]
+verifying the weighted log-Lipschitz hypothesis of Theorem~\ref{thm:log-box}(a).
+\end{proof}
+
+\section{Three-Step Bernstein-$(2, 2)$ Tightening and Certified Benchmarks}\label{sec:benchmarks}
+
+\subsection{Exact Cleared-Denominator Three-Step Identity}
+
+To tighten wide starting intervals $[L_0, U_0]$ to narrow neighborhoods $[L_*, U_*]$ of $\bar{x}$ without three-dimensional grid subdivision, we eliminate two intermediate terms along any positive orbit of~\eqref{eq:176-nat}:
+
+\begin{lemma}[Exact Three-Step Identity; \lean{three\_step\_eq\_general}]\label{lem:three-step}
+For any positive solution $(x_n)_{n \ge 0}$ of~\eqref{eq:176-nat} with $C > 0$, setting $(t, u, v) := (x_n, x_{n+1}, x_{n+2})$, we have for every $n \ge 0$:
+\begin{equation}\label{eq:three-step-gen}
+x_{n+5}\,\mathcal{D}_3(t, u, v) = \mathcal{N}_3(t, u, v),
+\end{equation}
+where both $\mathcal{N}_3$ and $\mathcal{D}_3 > 0$ are \emph{affine in $t = x_n$} and \emph{bivariate quadratic of degree $(2, 2)$ in $(u, v) = (x_{n+1}, x_{n+2})$}:
+\begin{equation}\label{eq:N3-D3}
+\begin{aligned}
+\mathcal{N}_3(t, u, v) &:= \bigl((\alpha + v)(C v + u) + \beta(\alpha + u)\bigr)(C u + t) + \beta^2(\alpha + \beta v + t),\\
+\mathcal{D}_3(t, u, v) &:= (C v + u)\bigl(C(\alpha + \beta v + t) + v(C u + t)\bigr).
+\end{aligned}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $e_k$ denote the identity $x_{k+3}(C x_{k+1} + x_k) - (\alpha + \beta x_{k+2} + x_k) = 0$ from~\eqref{eq:gen-step}. Direct polynomial algebra gives the exact linear combination
+\begin{multline*}
+x_{n+5}\,\mathcal{D}_3(t, u, v) - \mathcal{N}_3(t, u, v)
+= (C v + u)(C u + t)\,e_{n+2}\\
++ \beta(C u + t)\,e_{n+1} + \bigl(\beta^2 - x_{n+5} C(C v + u)\bigr)\,e_n = 0.
+\end{multline*}
+Moreover, $\alpha + \beta v + t = x_{n+3}(C u + t) > 0$, so $\mathcal{D}_3(t, u, v) > 0$.
+\end{proof}
+
+\subsection{Bivariate Bernstein-$(2, 2)$ Matrix Positivity and Stage Soundness}
+
+Fix $t_0 \in \Q$ and $m \in \Q$. By~\eqref{eq:N3-D3}, both $\mathcal{N}_3(t_0, u, v) - m\mathcal{D}_3(t_0, u, v)$ and $m\mathcal{D}_3(t_0, u, v) - \mathcal{N}_3(t_0, u, v)$ are bivariate polynomials $Q(u, v) = \sum_{i=0}^2 \sum_{j=0}^2 c_{ij} u^i v^j$ of degree at most $2$ in $u$ and at most $2$ in $v$ (\lean{g3PolyCoeffs} in \lean{LogBoxContraction.lean}). For $[l, s] \subset \R$ with $l < s$, define the nonnegative quadratic Bernstein basis vector
+\[
+\phi_{[l, s]}(w) := \bigl((s - w)^2,\; (s - w)(w - l),\; (w - l)^2\bigr) \in [0, \infty)^3 \qquad (w \in [l, s]),
+\]
+and the $3 \times 3$ rational transformation matrix
+\begin{equation}\label{eq:bernstein-M}
+M(l, s) :=
+\begin{pmatrix}
+1 & l & l^2 \\
+2 & l + s & 2ls \\
+1 & s & s^2
+\end{pmatrix}.
+\end{equation}
+
+\begin{lemma}[Bivariate Bernstein-$(2, 2)$ Identity; \lean{bivariate\_quad\_bernstein\_identity}]\label{lem:bernstein}
+For any $3 \times 3$ coefficient matrix $C_{\mathrm{poly}} = (c_{ij})_{0 \le i, j \le 2}$ and any $l, s, u, v \in \R$, setting $B := M(l, s)\,C_{\mathrm{poly}}\,M(l, s)^\top$, we have
+\begin{equation}\label{eq:bernstein-id}
+(s - l)^4 \sum_{i=0}^2 \sum_{j=0}^2 c_{ij} u^i v^j
+= \sum_{a=0}^2 \sum_{b=0}^2 B_{ab}\,\phi_{[l, s], a}(u)\,\phi_{[l, s], b}(v).
+\end{equation}
+In particular, if $l < s$ and all nine entries $B_{ab} \ge 0$, then $\sum_{i,j=0}^2 c_{ij} u^i v^j \ge 0$ for all $(u, v) \in [l, s]^2$.
+\end{lemma}
+
+\begin{proof}
+Observe the univariate identities $(s - l)^2\cdot 1 = \phi_0(w) + 2\phi_1(w) + \phi_2(w)$, $(s - l)^2 w = l\phi_0(w) + (l + s)\phi_1(w) + s\phi_2(w)$, and $(s - l)^2 w^2 = l^2\phi_0(w) + 2ls\phi_1(w) + s^2\phi_2(w)$, i.e.\ $(s - l)^2 (1, w, w^2)^\top = M(l, s)^\top \phi_{[l, s]}(w)^\top$. Taking the tensor product in $u$ and $v$ yields~\eqref{eq:bernstein-id}. When $l < s$ and $(u, v) \in [l, s]^2$, $(s - l)^4 > 0$ and $\phi_{[l, s], a}(u), \phi_{[l, s], b}(v) \ge 0$, so $B_{ab} \ge 0$ implies $\sum_{i,j} c_{ij} u^i v^j \ge 0$.
+\end{proof}
+
+\begin{proposition}[Two-Pass Three-Step Stage Soundness]\label{prop:stage-sound}
+Let $\alpha, \beta, C \in \Q$ with $C > 0$, and let $0 < l \le l' < s' \le s$ be rationals (\lean{stage\_step\_sound}, \lean{stage\_chain\_sound}). Suppose:
+\begin{enumerate}[label=(\roman*)]
+\item either $l = l'$, or the nine Bernstein coefficients of $\mathcal{N}_3(t_0, u, v) - l'\mathcal{D}_3(t_0, u, v)$ on $[l, s]^2$ are nonnegative for both $t_0 = l$ and $t_0 = s$; and
+\item either $s' = s$, or the nine Bernstein coefficients of $s'\mathcal{D}_3(t_0, u, v) - \mathcal{N}_3(t_0, u, v)$ on $[l', s]^2$ are nonnegative for both $t_0 = l'$ and $t_0 = s$.
+\end{enumerate}
+Then for any positive solution $(x_n)_{n \ge 0}$ of~\eqref{eq:176-nat}, if $x_n \in [l, s]$ for all $n \ge N$, then $x_n \in [l', s]$ for all $n \ge N + 5$ and $x_n \in [l', s']$ for all $n \ge N + 10$.
+\end{proposition}
+
+\begin{proof}
+For Pass~1 ($n = k + 5 \ge N + 5$), if $l < l'$, then $(x_k, x_{k+1}, x_{k+2}) \in [l, s]^3$. By Lemma~\ref{lem:bernstein} and~(i), $P(\tau) := \mathcal{N}_3(\tau, x_{k+1}, x_{k+2}) - l'\mathcal{D}_3(\tau, x_{k+1}, x_{k+2})$ satisfies $P(l) \ge 0$ and $P(s) \ge 0$. Since $P(\tau)$ is affine in $\tau$ and $x_k \in [l, s]$, $(s - l)P(x_k) = (s - x_k)P(l) + (x_k - l)P(s) \ge 0$, so $P(x_k) \ge 0$; dividing by $\mathcal{D}_3(x_k, x_{k+1}, x_{k+2}) > 0$ and applying Lemma~\ref{lem:three-step} gives $x_{k+5} \ge l'$. Thus $x_m \in [l', s]$ for all $m \ge N + 5$. Pass~2 ($n = k + 5 \ge N + 10$) applies the symmetric affine interpolation in $\tau \in [l', s]$ to $Q(\tau) := s'\mathcal{D}_3(\tau, x_{k+1}, x_{k+2}) - \mathcal{N}_3(\tau, x_{k+1}, x_{k+2})$ on $[l', s]^2$ using~(ii), giving $x_{k+5} \le s'$. Inducting along a finite rational stage list $(l_0, s_0), \dots, (l_K, s_K)$ shrinks $[l_0, s_0]$ to $[l_K, s_K]$ in $10K$ indices.
+\end{proof}
+
+\subsection{Integer-Scaled Outward Interval Certifier and Proof of Theorem~\ref{thm:benchmarks}}
+
+To certify~\eqref{eq:log-jac-sup} at $m = 6$ inside Lean's kernel via \lean{decide +kernel}, fix the integer scale $S := 10^6$ and represent an interval enclosure of $x \in \R$ by a pair $I = (I_1, I_2) \in \Z^2$ satisfying $I_1 \le S x \le I_2$ (\lean{inIv I x} in \lean{LogBoxContraction.lean}). Write $\lfloor a / b \rfloor$ for Euclidean integer floor division ($b > 0$) and $\lceil a / b \rceil := -\lfloor (-a) / b \rfloor$, so $b\lfloor a/b \rfloor \le a \le b\lceil a/b \rceil$. Addition, negation, subtraction, and four-corner product enclosures are standard; to avoid dependency blowup in rational steps, we propagate states and log-Jacobian rows using two exact monotonic interval enclosures (\lean{inIv\_ratioSelf} and \lean{inIv\_fracLin}):
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Self-normalized ratio $x / (A + x)$ ($x \ge 0, A \ge 0, A + x > 0$):} Since $(x, A) \mapsto \frac{x}{A + x}$ is nondecreasing in $x \ge 0$ and nonincreasing in $A \ge 0$, if $0 \le x_1$, $0 \le A_1$, and $A_1 + x_1 > 0$, then
+\[
+\left\lfloor \frac{S x_1}{A_2 + x_1} \right\rfloor \le S\,\frac{x}{A + x} \le \left\lceil \frac{S x_2}{A_1 + x_2} \right\rceil.
+\]
+\item \emph{Fractional-linear step $(A + u)/(B + u)$ ($A, B \ge 0, u > 0$):} Writing $x_{n+3} = \frac{(\alpha + \beta z_2) + z_0}{C z_1 + z_0}$ puts the state variable $z_0$ into the fractional-linear form $u \mapsto \frac{A + u}{B + u}$, which is monotone in $u$ on $(-B, \infty)$ (increasing if $A \le B$, decreasing if $A \ge B$) and therefore attains its extrema on $[u_1, u_2]$ at the endpoints $u \in \{u_1, u_2\}$:
+\[
+\min_{r \in \{1, 2\}} \left\lfloor \frac{S(A_1 + u_r)}{B_2 + u_r} \right\rfloor
+\le S\,\frac{A + u}{B + u}
+\le \max_{r \in \{1, 2\}} \left\lceil \frac{S(A_2 + u_r)}{B_1 + u_r} \right\rceil.
+\]
+\end{enumerate}
+
+\begin{proof}[Proof of Theorem~\ref{thm:benchmarks}]
+Fix any of the four rational triples $(\alpha, \beta, C)$ in Table~\ref{tab:benchmarks}.
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Absorbing starting box:} By Lemma~\ref{lem:variant-box}, every positive orbit $(x_n)_{n \ge 0}$ satisfies $x_n \in [L_0, U_0]$ for all $n \ge 11$. Rational arithmetic verifies $[L_0, U_0] \subseteq [l_0, s_0]$, where $(l_0, s_0)$ is the initial pair in Appendix~\ref{app:stages}: $(\frac{18}{497}, \frac{497}{25})$, $(\frac{3}{44}, \frac{33}{2})$, $(\frac{9}{388}, \frac{97}{2})$, and $(\frac{2}{87}, 29)$, respectively.
+\item \emph{Three-step Bernstein tightening:} Applying Proposition~\ref{prop:stage-sound} along the explicit rational stage lists \lean{bm1Stages}--\lean{bm4Stages} in Appendix~\ref{app:stages} (verified in Lean via \lean{decide +kernel} in \lean{bm1\_chain\_ok}--\lean{bm4\_chain\_ok}) proves that every positive orbit eventually enters and stays in $[L_*, U_*]$, where $[L_*, U_*]$ is $[\frac{63}{40}, \frac{357}{200}]$, $[\frac{147}{100}, \frac{41}{25}]$, $[\frac{53}{25}, \frac{251}{100}]$, and $[\frac{1329}{1000}, \frac{397}{250}]$, respectively. Direct rational squaring verifies $L_* < \bar{x} < U_*$ in each case.
+\item \emph{Six-step log-Jacobian contraction on $[\ln L_*, \ln U_*]^3$:} Partition $[L_*, U_*]^3$ into $G^3 = 4^3 = 64$ integer-scaled subboxes (\lean{exists\_gridSubIv\_mem}). On each subbox, $6$ iterations of the outward interval chain rule $\mathrm{D}(T^{k+1})_{\log} = \mathrm{D} T_{\log}(z^{(k)})\,\mathrm{D}(T^k)_{\log}$ using~\eqref{eq:176-log-row} and enclosures~(i)--(ii) above bound every entry $J_{ij}$ of $\mathrm{D}(T^6)_{\log}(u)$ ($u \in [\ln L_*, \ln U_*]^3$, $z_0 = e^u \in [L_*, U_*]^3$) and verify $\frac{1}{S w_i}\sum_{j=0}^2 \max(-J_{ij,1}, J_{ij,2})\,w_j \le \kappa < 1$ across all $64$ subboxes (\lean{bm1\_grid\_ok}--\lean{bm4\_grid\_ok} via \lean{decide +kernel}, and \lean{log\_jacobian\_grid\_sound}).
+\item \emph{Conclusion:} Since $T(z_0, z_1, z_2) = (z_1, z_2, \frac{\alpha + \beta z_2 + z_0}{C z_1 + z_0})$ is smooth on $(0, \infty)^3$ with fixed point $(\bar{x}, \bar{x}, \bar{x})$, Theorem~\ref{thm:log-box}(b) (and Lemma~\ref{lem:eq-unique} via \lean{certified\_case176\_gas}) yields uniqueness of $\bar{x}$, Lyapunov stability, global attractivity $\lim_{n \to \infty} x_n = \bar{x}$, and the geometric rate $|x_n - \bar{x}| \le C_0 (\kappa^{1/6})^n$.
+\end{enumerate}
+\end{proof}
+
+\subsection{Scope of Results Relative to Conjectures~5.176.1 and~5.94.1}
+
+To keep the exact mathematical scope completely transparent:
+\begin{itemize}
+\item \emph{Proved unconditionally across a continuum:} Conjecture~5.176.1 holds at every parameter point $(2 - \beta, \beta, 2)$ ($0 < \beta < 2$) on the segment $C = 2$ of the plane $\alpha + \beta = C$, Conjecture~5.94.1 holds at the endpoint $(\beta, C) = (2, 2)$ ($\alpha = 0$), and the five-parameter family $C = 2D, \alpha D + \beta\delta = 2\delta^2, 0 < \beta \le 2\delta$ is globally asymptotically stable (Theorems~\ref{thm:segment-c2}--\ref{thm:scaling}).
+\item \emph{Proved unconditionally at explicit off-segment / $\beta > 1$ points:} Global asymptotic stability (and hence Conjecture~5.176.1) holds at $(\alpha, \beta, C) = (2, \frac{6}{5}, 1)$, $(1, \frac{3}{2}, 1)$, $(5, \frac{3}{2}, 1)$, and $(2, 2, 2)$, via the general Eventual Convex Log-Box Contraction Principle (Theorems~\ref{thm:log-box}--\ref{thm:benchmarks}).
+\item \emph{Remaining open in general:} Conjectures~5.176.1 and~5.94.1 across the full three-dimensional locally asymptotically stable region $\{(\alpha, \beta, C) : \alpha + \beta = C \text{ or } Q > 0\}$, particularly near the Neimark--Sacker stability boundary $Q = 0$ where the spectral radius approaches~$1$.
+\end{itemize}
+
+\appendix
+\section{Theorem-to-Lean Concordance}\label{app:concordance}
+
+Every headline theorem in \lean{lean/Statement.lean} is stated exclusively in terms of Mathlib4 and Lean core declarations, as verified mechanically by \lean{\#statement\_constants} in \lean{lean/Audit.lean}, and depends only on the standard foundational axioms \lean{[propext, Classical.choice, Quot.sound]}.
+
+\begin{center}
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.44\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}@{}}
+\toprule
+\textbf{Paper Statement} & \textbf{Lean~4 Declaration (\lean{Statement.lean})} & \textbf{Library Module} \\
+\midrule
+\endhead
+Theorem~\ref{thm:segment-c2} ($C = 2$ segment) &
+\lean{Case176Statements.\allowbreak case176\_segment\_C2} &
+\lean{Entry.lean}, \lean{Stability.lean} \\[4pt]
+Corollary~\ref{cor:case94} (\#94 at $(2, 2)$) &
+\lean{Case176Statements.\allowbreak case94\_endpoint\_beta2\_C2} &
+\lean{Statement.lean} \\[4pt]
+Theorem~\ref{thm:scaling}(a) (5-param iff) &
+\lean{Case176Statements.\allowbreak case176\_unnormalized\_gas\_iff} &
+\lean{AbsorbingBox.lean} \\[4pt]
+Theorem~\ref{thm:scaling}(b) ($C = 2D$ segment) &
+\lean{Case176Statements.\allowbreak case176\_segment\_unnormalized} &
+\lean{Statement.lean} \\[4pt]
+Proposition~\ref{prop:absorbing-box} (Uniform compact absorbing box $[L, U]$) &
+\lean{Case176Statements.\allowbreak compact\_absorbing\_box\_case176} &
+\lean{AbsorbingBox.lean} \\[4pt]
+Proposition~\ref{prop:obstruction} ($\beta > 1$ obstruction) &
+\lean{Case176Statements.\allowbreak one\_step\_lipschitz\_\allowbreak obstruction\_gt\_one} &
+\lean{Statement.lean}, \lean{AbsorbingBox.lean} \\[4pt]
+Proposition~\ref{prop:simplex} (simplex log-Jac) &
+\lean{Case176Statements.\allowbreak rational\_companion\_\allowbreak log\_jacobian\_simplex} &
+\lean{LogBox\allowbreak Contraction.lean} \\[4pt]
+Theorem~\ref{thm:log-box}(a) (log-Lipschitz GAS) &
+\lean{Case176Statements.\allowbreak eventual\_log\_box\_\allowbreak lipschitz\_contraction\_gas} &
+\lean{LogBox\allowbreak Contraction.lean} \\[4pt]
+Theorem~\ref{thm:log-box}(b) ($C^1$ log-Jac GAS) &
+\lean{Case176Statements.\allowbreak eventual\_log\_box\_\allowbreak jacobian\_contraction\_gas} &
+\lean{LogBox\allowbreak Contraction.lean} \\[4pt]
+Theorem~\ref{thm:benchmarks}(a) ($(2, \frac{6}{5}, 1)$) &
+\lean{Case176Statements.\allowbreak case176\_benchmark\_2\_6div5\_1} &
+\lean{LogBox\allowbreak Contraction.lean} \\[4pt]
+Theorem~\ref{thm:benchmarks}(b) ($(1, \frac{3}{2}, 1)$) &
+\lean{Case176Statements.\allowbreak case176\_benchmark\_1\_3div2\_1} &
+\lean{LogBox\allowbreak Contraction.lean} \\[4pt]
+Theorem~\ref{thm:benchmarks}(c) ($(5, \frac{3}{2}, 1)$) &
+\lean{Case176Statements.\allowbreak case176\_benchmark\_5\_3div2\_1} &
+\lean{LogBox\allowbreak Contraction.lean} \\[4pt]
+Theorem~\ref{thm:benchmarks}(d) ($(2, 2, 2)$) &
+\lean{Case176Statements.\allowbreak case176\_benchmark\_2\_2\_2} &
+\lean{LogBox\allowbreak Contraction.lean} \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\section{Explicit Rational Stage Chains for Theorem~\ref{thm:benchmarks}}\label{app:stages}
+
+The rational stage sequences $(l_r, s_r) \in \Q^2$ below are checked via \lean{decide +kernel} in the module \lean{LogBoxContraction.lean} and independently in \lean{checks/verify\_case\_176.py}:
+\begin{itemize}
+\item \textbf{Benchmark~(a), $(\alpha, \beta, C) = (2, \frac{6}{5}, 1)$ ($9$ transitions, \lean{bm1Stages}):}
+$(\frac{18}{497}, \frac{497}{25}) \to (\frac{1}{8}, \frac{153}{10}) \to (\frac{1}{4}, \frac{87}{10}) \to (\frac{11}{25}, \frac{51}{10}) \to (\frac{17}{25}, \frac{17}{5}) \to (\frac{47}{50}, \frac{51}{20}) \to (\frac{119}{100}, \frac{54}{25}) \to (\frac{69}{50}, \frac{49}{25}) \to (\frac{3}{2}, \frac{37}{20}) \to (\frac{63}{40}, \frac{357}{200})$.
+\item \textbf{Benchmark~(b), $(\alpha, \beta, C) = (1, \frac{3}{2}, 1)$ ($7$ transitions, \lean{bm2Stages}):}
+$(\frac{3}{44}, \frac{33}{2}) \to (\frac{21}{100}, \frac{93}{10}) \to (\frac{41}{100}, 5) \to (\frac{17}{25}, 3) \to (\frac{49}{50}, \frac{11}{5}) \to (\frac{61}{50}, \frac{93}{50}) \to (\frac{69}{50}, \frac{171}{100}) \to (\frac{147}{100}, \frac{41}{25})$.
+\item \textbf{Benchmark~(c), $(\alpha, \beta, C) = (5, \frac{3}{2}, 1)$ ($14$ transitions, \lean{bm3Stages}):}
+$(\frac{9}{388}, \frac{97}{2}) \to (\frac{3}{40}, \frac{97}{2}) \to (\frac{27}{200}, \frac{173}{5}) \to (\frac{43}{200}, \frac{108}{5}) \to (\frac{13}{40}, \frac{141}{10}) \to (\frac{47}{100}, \frac{48}{5}) \to (\frac{13}{20}, \frac{69}{10}) \to (\frac{43}{50}, \frac{26}{5}) \to (\frac{11}{10}, \frac{41}{10}) \to (\frac{34}{25}, \frac{7}{2}) \to (\frac{8}{5}, \frac{31}{10}) \to (\frac{179}{100}, \frac{143}{50}) \to (\frac{193}{100}, \frac{27}{10}) \to (\frac{51}{25}, \frac{259}{100}) \to (\frac{53}{25}, \frac{251}{100})$.
+\item \textbf{Benchmark~(d), $(\alpha, \beta, C) = (2, 2, 2)$ ($44$ transitions, \lean{bm4Stages}):}
+$(\frac{2}{87}, 29) \to (\frac{1}{20}, 29) \to (\frac{7}{100}, \frac{2877}{100}) \to (\frac{21}{250}, 26) \to (\frac{97}{1000}, 23) \to (\frac{111}{1000}, \frac{101}{5}) \to (\frac{63}{500}, \frac{89}{5}) \to (\frac{71}{500}, \frac{157}{10}) \to (\frac{4}{25}, \frac{139}{10}) \to (\frac{9}{50}, \frac{123}{10}) \to (\frac{201}{1000}, 11) \to (\frac{223}{1000}, \frac{49}{5}) \to (\frac{247}{1000}, \frac{44}{5}) \to (\frac{34}{125}, \frac{159}{20}) \to (\frac{149}{500}, \frac{36}{5}) \to (\frac{163}{500}, \frac{131}{20}) \to (\frac{71}{200}, 6) \to (\frac{77}{200}, \frac{11}{2}) \to (\frac{209}{500}, \frac{101}{20}) \to (\frac{9}{20}, \frac{93}{20}) \to (\frac{97}{200}, \frac{43}{10}) \to (\frac{13}{25}, \frac{199}{50}) \to (\frac{279}{500}, \frac{37}{10}) \to (\frac{299}{500}, \frac{69}{20}) \to (\frac{319}{500}, \frac{161}{50}) \to (\frac{17}{25}, \frac{151}{50}) \to (\frac{18}{25}, \frac{71}{25}) \to (\frac{191}{250}, \frac{267}{100}) \to (\frac{81}{100}, \frac{63}{25}) \to (\frac{171}{200}, \frac{239}{100}) \to (\frac{9}{10}, \frac{227}{100}) \to (\frac{189}{200}, \frac{54}{25}) \to (\frac{99}{100}, \frac{413}{200}) \to (\frac{207}{200}, \frac{99}{50}) \to (\frac{539}{500}, \frac{191}{100}) \to (\frac{559}{500}, \frac{463}{250}) \to (\frac{577}{500}, \frac{901}{500}) \to (\frac{237}{200}, \frac{44}{25}) \to (\frac{607}{500}, \frac{69}{40}) \to (\frac{619}{500}, \frac{847}{500}) \to (\frac{63}{50}, \frac{1667}{1000}) \to (\frac{32}{25}, \frac{411}{250}) \to (\frac{649}{500}, \frac{1623}{1000}) \to (\frac{657}{500}, \frac{321}{200}) \to (\frac{1329}{1000}, \frac{397}{250})$.
+\end{itemize}
+
+\section{Explicit Handelman Certificates for Lemma~\ref{lem:G}}\label{app:handelman}
+
+Notation: $u = l + p$, $v = 1 + q$, $\sigma = 2 - \beta + \beta u - 2lv$, $\tau = 2 + \beta(v - 1) - 2u$, and $G$ as in~\eqref{eq:G-poly}. Each display is an exact polynomial identity in $\Q[l, \beta, p, q]$ matching \lean{hardG\_nonneg\_1}--\lean{hardG\_nonneg\_4} in \lean{HardCase.lean}.
+
+\input{certificates.tex}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{CamouzisLadas2008}
+E.~Camouzis and G.~Ladas, \emph{Dynamics of Third-Order Rational Difference Equations with Open Problems and Conjectures}, Advances in Discrete Mathematics and Applications, vol.~5, Chapman \& Hall/CRC, Boca Raton, FL, 2008 (Definition~1.1, pp.~3--4; Theorem~1.6.5, p.~10; Theorem~2.9.1, pp.~72--74; \S5.94, pp.~269--270; \S5.176, p.~383; Appendix~A, p.~496).
+
+\bibitem{Handelman1988}
+D.~Handelman, \emph{Representing polynomials by positive linear functions on compact convex polyhedra}, Pacific J.\ Math.\ \textbf{132} (1988), no.~1, 35--62, \texttt{doi:10.2140/pjm.1988.132.35}.
+
+\bibitem{HuangKnopf2011}
+Y.~S. Huang and P.~M. Knopf, \emph{Contracting invariant intervals and convergence properties of difference equations}, J.\ Difference Equ.\ Appl.\ \textbf{17} (2011), no.~1, 85--102, \texttt{doi:10.1080/10236190902976897}.
+
+\bibitem{KnopfHuang2007}
+P.~M. Knopf and Y.~S. Huang, \emph{On the boundedness and local stability of $x_{n+1} = (\alpha + \beta x_n + x_{n-2})/(C x_{n-1} + x_{n-2})$}, J.\ Difference Equ.\ Appl.\ \textbf{13} (2007), no.~11, 1059--1063, \texttt{doi:10.1080/10236190701414801}.
+
+\bibitem{KulenovicLadas2002}
+M.~R.~S. Kulenovi\'c and G.~Ladas, \emph{Dynamics of Second Order Rational Difference Equations with Open Problems and Conjectures}, Chapman \& Hall/CRC, Boca Raton, FL, 2002, \texttt{doi:10.1201/9781420035384}.
+
+\bibitem{LemmensNussbaum2012}
+B.~Lemmens and R.~Nussbaum, \emph{Nonlinear Perron--Frobenius Theory}, Cambridge Tracts in Mathematics, vol.~189, Cambridge University Press, Cambridge, 2012, \texttt{doi:10.1017/CBO9781139026079} (Proposition~2.2.1, p.~35).
+
+\bibitem{Lean4}
+L.~de~Moura and S.~Ullrich, \emph{The Lean~4 theorem prover and programming language}, in \emph{Automated Deduction -- CADE~28}, Lecture Notes in Computer Science, vol.~12699, Springer, Cham, 2021, pp.~625--635, \texttt{doi:10.1007/978-3-030-79876-5\_37}.
+
+\bibitem{Mathlib}
+The mathlib Community, \emph{The Lean mathematical library}, in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP~2020)}, ACM, New York, 2020, pp.~367--381, \texttt{doi:10.1145/3372885.3373824}.
+
+\end{thebibliography}
+
+\end{document}

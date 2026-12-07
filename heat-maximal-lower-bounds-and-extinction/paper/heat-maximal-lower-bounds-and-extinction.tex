@@ -1,0 +1,641 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Certified Lower Bounds Above One for the Euclidean Heat Maximal Operator and the Dimension-26 Exterior Extinction Threshold},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Hmax}{\mathcal{H}_*}
+\newcommand{\Mmax}{\mathcal{M}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Certified Lower Bounds Above One for the\\[4pt]
+Euclidean Heat Maximal Operator and the\\[4pt]
+Dimension-26 Exterior Extinction Threshold\par}
+\vspace{12pt}
+{\large Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{8pt}
+{\normalsize December 2026\par}
+\end{center}
+
+\vspace{6pt}
+\begin{abstract}
+\noindent
+Let $h_n$ and $c_n$ denote the weak-type $(1,1)$ operator norms on $\R^n$ of the unaveraged Gaussian heat maximal operator $\Hmax^{(n)} f(x) = \sup_{t > 0} |H_t^{(n)} f(x)|$ and the centered Euclidean-ball Hardy--Littlewood maximal operator $\Mmax^{(n)} f(x)$, respectively. While the strong-type $L^p(\R^n)$ norm of $\Hmax^{(n)}$ equals $p/(p-1)$ in every dimension for $1 < p < \infty$ (Ciccone, Hormozi, Madrid, Niksi\'nski, and Wr\'obel, 2026), so that $\lim_{p \downarrow 1}(p-1)\|\Hmax^{(n)}\|_{L^p \to L^p} = 1$, we prove unconditionally that the weak-type $(1,1)$ endpoint exhibits a strict jump above~$1$:
+\begin{align*}
+c_n &\ge h_n \ge h_2 \ge \left(\frac{12{,}200}{12{,}109}\right)^2 > 1.0150866 \quad (n \ge 2),\\
+c_n &\ge h_n \ge h_3 \ge \left(\frac{2100}{2089}\right)^3 > 1.0158803 \quad (n \ge 3).
+\end{align*}
+The lower bounds are obtained by lacunary multi-scale block-tensoring of periodic gap-plus-atom measures, discharged over $\Q$ via positive reciprocal-Taylor and telescoping Kummer--Dawson polynomial brackets with zero floating-point or interval-arithmetic oracles. In the complementary upper-bound direction, we analyze the exact variational exterior heat constant $C_\Delta(n)$ arising from Yongxi Lin's (2026) Laplacian partial-balayage majorant on active sets $\Omega = \{u > 0\}$. We establish strict dimension monotonicity $C_\Delta(m) < C_\Delta(n)$ ($1 \le m < n$), the universal bound $C_\Delta(n) < \sqrt{n}$ ($n \ge 2$), the exact phase transition
+\[
+C_\Delta(n) < 2 \iff 1 \le n \le 26 \qquad \bigl(C_\Delta(26) \approx 1.98445 < 2 < C_\Delta(27) \approx 2.01069\bigr),
+\]
+structural extinction of the exterior above-$2\kappa$ temporal square function across dimensions $1 \le n \le 26$, and the same-point temporal Harnack inequality $t(-\partial_t H_t f(x))_+/H_t f(x) \le \sqrt{\frac{1}{2}n\log n}$ on exterior heat collars. Every theorem in this paper is accompanied by a complete written mathematical proof and a machine-checked formalization in Lean~4 (\lean{v4.36.0} / Mathlib4) using standard foundations only.
+\end{abstract}
+
+\smallskip
+\noindent\textbf{Methodology and Formal Verification Disclosure.}
+This exposition and its accompanying Lean~4 formalization were developed with AI assistance and verified mechanically against the Lean~4 kernel (\lean{leanprover/lean4:v4.36.0}, pinned Mathlib4 commit \lean{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}) with zero \lean{sorry} placeholders, zero custom axioms, and zero \lean{native\_decide} calls. Every headline theorem in \lean{lean/Statement.lean} uses exclusively definitions from Mathlib4 and the Lean core libraries (verified mechanically in \lean{lean/Audit.lean}). Following scholarly practice when MathSciNet and zbMATH bibliographic checks have not yet been carried out, results established in this work are described as \emph{proved here} rather than claimed as priority results.
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Background and Literature Context}
+
+For an integer $n \ge 1$ and an integrable function $f \in L^1(\R^n)$, let $\omega_n = \pi^{n/2}/\Gamma(\frac{n}{2} + 1)$ denote the Lebesgue volume of the unit Euclidean ball $B(0, 1) \subset \R^n$. The centered Euclidean-ball Hardy--Littlewood maximal operator and the Gaussian heat maximal operator are defined for $x \in \R^n$ by
+\begin{align}
+\Mmax^{(n)} f(x) &:= \sup_{r > 0} \frac{1}{|B(x, r)|} \int_{B(x, r)} |f(y)|\,dy, \label{eq:def-hl}\\
+H_t^{(n)} f(x) &:= \int_{\R^n} p_t^{(n)}(x - y) f(y)\,dy, \qquad
+p_t^{(n)}(z) := (4\pi t)^{-n/2} \exp\!\left(-\frac{|z|^2}{4t}\right), \label{eq:def-heat-sem}\\
+\Hmax^{(n)} f(x) &:= \sup_{t > 0} \bigl|H_t^{(n)} f(x)\bigr|. \label{eq:def-heat-max}
+\end{align}
+Denote their best weak-type $(1,1)$ constants on $\R^n$ by
+\begin{align}
+c_n &:= \sup_{\|f\|_{L^1(\R^n)} = 1} \sup_{a > 0} a\,\bigl|\{x \in \R^n : \Mmax^{(n)} f(x) > a\}\bigr|, \nonumber\\
+h_n &:= \sup_{\|f\|_{L^1(\R^n)} = 1} \sup_{a > 0} a\,\bigl|\{x \in \R^n : \Hmax^{(n)} f(x) > a\}\bigr|. \label{eq:best-consts}
+\end{align}
+
+In 1983, Stein and Str\"omberg~\cite[Theorem~3, pp.~264--265]{SteinStromberg1983} proved that $c_n = O(n)$ via the ergodic Ces\`aro heat domination $\Mmax^{(n)} f(x) \le C n \sup_{s > 0}\frac{1}{s}\int_0^s H_t^{(n)} |f|(x)\,dt$ and Hopf--Dunford--Schwartz ergodic maximal theory, alongside the pointwise unaveraged comparison $\Mmax^{(n)} f(x) \le A_n \Hmax^{(n)}|f|(x)$ with $A_n = \Gamma(\frac{n}{2}+1)(2e/n)^{n/2} \sim \sqrt{\pi n}$~\cite[Theorem~4, pp.~265--266]{SteinStromberg1983}, and posed the celebrated question of whether $c_n$ is bounded independently of the dimension~$n$. Shortly thereafter, Knopf~\cite[Main Theorem, p.~105; Corollaries~1--2, pp.~106--107]{Knopf1986} proved an $n^{-1/2}$ harmonic-measure projection lower bound in the unit ball, deduced explicit dimensional weak-type $(1,1)$ bounds for the radial Poisson and spherical-cap maximal operators on $S^{n-1}$, and showed via tangent-hyperplane limits~\cite[pp.~116--118]{Knopf1986} that spherical maximal bounds recover Euclidean weak-type $(1,1)$ bounds in one lower dimension; in a companion paper, Knopf~\cite[Theorem, eq.~(3), p.~78; Lemma~3, pp.~81--82]{Knopf1987} (with middle-cap refinement by H.-Q.~Li~\cite{Li2013}) established linear-in-dimension spherical weak-type $(1,1)$ bounds via shifted inverse-Gaussian heat subordination and ergodic Ces\`aro integration by parts. Recently, Spector and Stockdale~\cite[Theorems~1.1--1.2, pp.~1--2]{SpectorStockdale2026} obtained $h_n = O(\log n)$ and hence $c_n = O(\sqrt{n}\log n)$ via Laplacian partial balayage and Mellin-transform decompositions.
+
+In the opposite direction, radial layer-cake integration expresses every Gaussian kernel $p_t^{(n)}$ as a convex mixture of normalized ball indicators, giving $\Hmax^{(n)} f(x) \le \Mmax^{(n)} f(x)$ and hence $h_n \le c_n$ (see Lemma~\ref{lem:subord} below; cf.\ Ciccone and Wr\'obel~\cite[eq.~(1.2)]{CicconeWrobel2026}). For axis-parallel cubes, Aldaz~\cite{Aldaz2011} proved that the weak-type $(1,1)$ constants diverge with dimension, whereas in one dimension Melas~\cite[Theorem~1 and Corollary~1, p.~649]{Melas2003} determined $c_1 = (11+\sqrt{61})/12 \approx 1.56752$. For the heat maximal operator itself, Ciccone, Hormozi, Madrid, Niksi\'nski, and Wr\'obel~\cite{CHMNW2026} recently proved that for every $n \ge 1$ and every $1 < p < \infty$, the strong-type $L^p(\R^n)$ operator norm satisfies
+\[
+\|\Hmax^{(n)}\|_{L^p(\R^n) \to L^p(\R^n)} = \frac{p}{p - 1}.
+\]
+Multiplying by $p - 1$ and letting $p \downarrow 1$ gives $\lim_{p \downarrow 1} (p - 1)\|\Hmax^{(n)}\|_{L^p \to L^p} = 1$. A natural structural question is therefore whether the weak-type $(1,1)$ constant $h_n$ equals $1$ or jumps strictly above~$1$, and how its behavior compares across dimensions.
+
+\subsection{Summary of Main Theorems}
+
+The results proved here and formalized in Lean~4 address two sharp quantitative phenomena for the Euclidean heat semigroup:
+
+\paragraph{Part I: Subordination, monotonicity, and certified strict lower bounds above $1$.}
+First, we record complete self-contained proofs (and plain Mathlib4 theorems) of the three structural inequalities governing $h_n$ and $c_n$:
+
+\begin{theorem}[Subordination, Unit Bound, and Dimension Monotonicity]\label{thm:foundations}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Radial subordination; \lean{heat\_subordinated\_to\_hl\_maximal}.)} For every integer $n \ge 0$ and $C \in \R$, if $\sup_{a > 0} a\,|\{\Mmax^{(n)} f > a\}| \le C\|f\|_{L^1(\R^n)}$ for all $f \in L^1(\R^n)$, then $\sup_{a > 0} a\,|\{\Hmax^{(n)} f > a\}| \le C\|f\|_{L^1(\R^n)}$ for all $f \in L^1(\R^n)$.
+\item \emph{(Unit lower bound; \lean{one\_le\_heat\_maximal\_weak\_constant}.)} For every $n \ge 1$, every universal weak-type $(1,1)$ constant $C$ for $\Hmax^{(n)}$ satisfies $1 \le C$.
+\item \emph{(Dimension monotonicity; \lean{heat\_maximal\_weak\_constant\_mono}.)} For all integers $1 \le m \le n$, every universal weak-type $(1,1)$ constant $C$ for $\Hmax^{(n)}$ on $L^1(\R^n)$ is also a universal weak-type $(1,1)$ constant for $\Hmax^{(m)}$ on $L^1(\R^m)$ (that is, $1 \le h_m \le h_n$).
+\end{enumerate}
+\end{theorem}
+
+Second, by constructing two-scale ($B = 2$) and three-scale ($B = 3$) lacunary block-tensors of periodic gap-plus-atom profiles and certifying cellwise Gaussian lower bounds purely over $\Q$, we prove that $h_n$ jumps strictly above $1$:
+
+\begin{theorem}[Certified Strict Endpoint Jump Above $1$]\label{thm:lower-bounds}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Dimensions $n \ge 2$.)} For every integer $n \ge 2$, every universal weak-type $(1,1)$ constant $C$ for $\Hmax^{(n)}$ (\lean{heat\_maximal\_lower\_bound\_dim\_ge\_two}), and hence also every universal weak-type $(1,1)$ constant for $\Mmax^{(n)}$ (\lean{hl\_maximal\_lower\_bound\_dim\_ge\_two}), satisfies
+\begin{equation}\label{eq:lb-dim2}
+C \ge \left(\frac{12{,}200}{12{,}109}\right)^2 = \frac{148{,}840{,}000}{146{,}627{,}881} > 1.0150866.
+\end{equation}
+\item \emph{(Dimensions $n \ge 3$.)} For every integer $n \ge 3$, every universal weak-type $(1,1)$ constant $C$ for $\Hmax^{(n)}$ (\lean{heat\_maximal\_lower\_bound\_dim\_ge\_three}), and hence also for $\Mmax^{(n)}$ (\lean{hl\_maximal\_lower\_bound\_dim\_ge\_three}), satisfies
+\begin{equation}\label{eq:lb-dim3}
+C \ge \left(\frac{2100}{2089}\right)^3 = \frac{9{,}261{,}000{,}000}{9{,}116{,}230{,}969} > 1.0158803.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Part II: The exact dimension-26 exterior extinction cutoff and temporal Harnack bound.}
+In parabolic partial-balayage arguments for $\Hmax^{(n)}$~\cite{SpectorStockdale2026,Lin2026}, given a nonnegative source $\nu$ of mass $m > 0$ and threshold $\kappa > 0$ with partial-balayage potential $u \ge 0$ and active set $\Omega = \{u > 0\}$ ($-\Delta u + \kappa\mathbf{1}_\Omega = \nu$, $|\Omega| = m/\kappa$), Yongxi Lin~\cite[Principle~2, \S3.2, pp.~6--7; Corollary~4.1, \S4.2, p.~8; \S4.5, pp.~10--11]{Lin2026} constructed a sharp radially symmetric subharmonic majorant $K_t \ge p_t^{(n)}$ showing that at every exterior point $x \in \Omega^c$ and all $t > 0$,
+\[
+H_t^{(n)}\nu(x) \le C_\Delta(n)\,\kappa,
+\]
+where, setting the harmonic-radius ratio
+\begin{equation}\label{eq:rho-def}
+\rho_n := \begin{cases} e, & n = 2,\\[4pt] \left(\dfrac{n}{2}\right)^{\!2/(n-2)}, & n \ge 1,\; n \ne 2 \quad (\text{so }\rho_1 = 4),\end{cases}
+\end{equation}
+the constant $C_\Delta(n)$ is the variational supremum
+\begin{equation}\label{eq:cdelta-def}
+C_\Delta(n) := \sup_{a > 0} J_n(a), \qquad
+J_n(a) := \frac{1}{\Gamma(n/2)}\left(\frac{2(\rho_n a)^{n/2} e^{-a}}{n} + \int_{\rho_n a}^\infty z^{\frac{n}{2}-1} e^{-z}\,dz\right).
+\end{equation}
+In parabolic Rellich and cube-root Tauberian reductions, the exterior square function tracks the positive part $(H_t^{(n)}\nu(x) - 2\kappa)_+$ above threshold $2\kappa$. Whether $C_\Delta(n)$ lies below or above $2$ therefore governs whether exterior above-$2\kappa$ excursions vanish identically. We settle the exact dimensional behavior of $C_\Delta(n)$ and prove the sharp exterior temporal Harnack inequality:
+
+\begin{theorem}[Dimension-26 Exterior Heat Extinction Phase Transition]\label{thm:extinction}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Unique root and variational attainment; \lean{lin\_exterior\_heat\_root\_exists\_unique}.)} For every integer $n \ge 1$, the equation $e^{-(\rho_n - 1)a} = 1 - \frac{2a}{n}$ admits a unique solution $a(n) \in \bigl(\frac{n}{2\rho_n}, \frac{n}{2}\bigr)$, and $J_n(a)$ attains its strict global maximum on $(0, \infty)$ uniquely at $a = a(n)$, so $C_\Delta(n) = J_n(a(n))$.
+\item \emph{(Strict monotonicity, exact $n = 26$ cutoff, and $\sqrt{n}$ cap.)} The sequence $(C_\Delta(n))_{n \ge 1}$ is strictly increasing, $C_\Delta(m) < C_\Delta(n)$ for $1 \le m < n$ (\lean{lin\_exterior\_heat\_strict\_mono}), satisfies $C_\Delta(n) < \sqrt{n}$ for all $n \ge 2$ (\lean{lin\_exterior\_heat\_lt\_sqrt}), and obeys the cutoff (\lean{lin\_exterior\_heat\_sub\_two\_iff}, \lean{lin\_exterior\_heat\_gt\_two\_of\_ge\_27})
+\begin{equation}\label{eq:cutoff-26}
+C_\Delta(n) < 2 \iff 1 \le n \le 26, \qquad\text{whereas}\qquad C_\Delta(n) > 2 \quad \forall\, n \ge 27
+\end{equation}
+\emph{(specifically $C_\Delta(26) = 1.984449\dots < 2 < 2.010690\dots = C_\Delta(27)$).}
+\item \emph{(Exterior above-$2\kappa$ extinction; \lean{exterior\_above\_two\_kappa\_extinction}.)} On any measure space $(X, \mu)$, measurable set $\Omega \subseteq X$, integer $1 \le k \le 26$, $\kappa \ge 0$, and functions $\Phi, \mathrm{dtPhi} : X \times \R \to \R$, if $\Phi(x, t) \le C_\Delta(k)\kappa$ for all $x \in \Omega^c$ and $t > 0$, then $\max(\Phi(x, t) - 2\kappa, 0) = 0$ identically on $\Omega^c \times (0, \infty)$, and both the Lebesgue and Bochner exterior above-$2\kappa$ square-function integrals vanish:
+\begin{align*}
+\int_{\Omega^c} \int_0^\infty t\,\bigl|\partial_t \max(\Phi(x, t) - 2\kappa, 0)\bigr|^2\,dt\,d\mu(x) &= 0,\\
+\int_{\Omega^c} \int_0^\infty \mathbf{1}_{\{\Phi(x, \cdot) > 2\kappa\}}(t)\,t\,\mathrm{dtPhi}(x, t)^2\,dt\,d\mu(x) &= 0.
+\end{align*}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Same-Point Heat-Semigroup Temporal Harnack Inequality]\label{thm:harnack}
+Let $n \ge 2$, let $f \in L^1(\R^n)$ satisfy $f \ge 0$ everywhere, and let $x \in \R^n$, $t > 0$, and $\kappa > 0$ (\lean{heat\_semigroup\_temporal\_harnack}). If $\kappa \le H_t^{(n)} f(x)$ and $H_\tau^{(n)} f(x) \le \sqrt{n}\,\kappa$ for all $\tau > 0$ \emph{(which holds automatically on $\Omega^c$ under $H_\tau^{(n)} f(x) \le C_\Delta(n)\kappa$ by Theorem~\ref{thm:extinction}(b))}, then
+\begin{equation}\label{eq:temporal-harnack}
+\frac{t\,\max\bigl(-\partial_s(H_s^{(n)} f(x))\big|_{s = t},\, 0\bigr)}{H_t^{(n)} f(x)} \le \sqrt{\frac{1}{2}\,n\log n}.
+\end{equation}
+\end{theorem}
+
+\section{Foundational Reductions: Subordination and Monotonicity}\label{sec:foundations}
+
+\subsection{Geometric Intuition}
+
+Every radially symmetric, nonnegative, strictly decreasing profile on $\R^n$ of unit integral can be sliced horizontally ("layer cake") into an average of normalized Euclidean ball indicators. Because the Gaussian heat kernel $p_t^{(n)}(z)$ is radially decreasing with integral~$1$, $|H_t^{(n)} f(x)|$ never exceeds the worst ball average $\Mmax^{(n)} f(x)$ centered at~$x$, giving $h_n \le c_n$ pointwise without dimensional loss. Conversely, to lift an $m$-dimensional heat test function $f \in L^1(\R^m)$ to $\R^{m+d}$ without losing mass, one multiplies $|f(x)|$ by the indicator of a huge cube $[-L, L]^d$ in the extra coordinates: deep inside $[-(L - R), L - R]^d$, the $d$-dimensional heat flow stays arbitrarily close to~$1$ over any bounded time horizon $(0, T]$, while the boundary layer of thickness $R$ has negligible relative volume $((2L - 2R)/(2L))^d \to 1$ as $L \to \infty$.
+
+\subsection{Proofs of Theorem~\ref{thm:foundations}(a)--(c)}
+
+\begin{lemma}[Layer-cake subordination]\label{lem:subord}
+For every $n \ge 0$, every $f \in L^1(\R^n)$, and every $x \in \R^n$, $\Hmax^{(n)} f(x) \le \Mmax^{(n)} f(x)$.
+\end{lemma}
+
+\begin{proof}
+For $n = 0$, $\R^0 = \{0\}$ has point mass $1$; at $y = 0$, $p_t^{(0)}(0) = 1$ and $B(0, r) = \{0\}$ for $r > 0$, so both operators equal $|f(0)|$. Now assume $n \ge 1$ and fix $t > 0$. Set $\psi_t(r) := (4\pi t)^{-n/2} e^{-r^2/(4t)}$ for $r \ge 0$, with radial derivative $-\psi_t'(r) = (4\pi t)^{-n/2} \frac{r}{2t} e^{-r^2/(4t)} \ge 0$. Because $\psi_t(r) \to 0$ as $r \to \infty$, the Fundamental Theorem of Calculus gives
+\[
+p_t^{(n)}(x - y) = \psi_t(|x - y|) = \int_{|x - y|}^\infty \bigl(-\psi_t'(r)\bigr)\,dr = \int_0^\infty \mathbf{1}_{B(x, r)}(y)\,\bigl(-\psi_t'(r)\bigr)\,dr.
+\]
+Integrating over $y \in \R^n$ with $f \equiv 1$ via Tonelli's theorem and $\int_{\R^n} p_t^{(n)}(z)\,dz = 1$ yields the exact weight identity
+\begin{equation}\label{eq:radial-weight-one}
+\int_0^\infty \bigl(-\psi_t'(r)\bigr)\,|B(x, r)|\,dr = \int_{\R^n} p_t^{(n)}(x - y)\,dy = 1.
+\end{equation}
+For general $f$, applying the triangle inequality and Tonelli's theorem gives
+\begin{align*}
+\bigl|H_t^{(n)} f(x)\bigr| \le \int_{\R^n} p_t^{(n)}(x - y)|f(y)|\,dy
+&= \int_0^\infty \bigl(-\psi_t'(r)\bigr)|B(x, r)|\left(\frac{1}{|B(x, r)|}\int_{B(x, r)} |f(y)|\,dy\right)dr \\
+&\le \Mmax^{(n)} f(x) \int_0^\infty \bigl(-\psi_t'(r)\bigr)|B(x, r)|\,dr = \Mmax^{(n)} f(x).
+\end{align*}
+Taking the supremum over $t > 0$ gives $\Hmax^{(n)} f(x) \le \Mmax^{(n)} f(x)$, which implies Theorem~\ref{thm:foundations}(a) immediately by monotonicity of Lebesgue measure on level sets.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:foundations}(b) and (c)]
+\textbf{Part (b) ($1 \le C$).} Fix $n \ge 1$ and test $f = \mathbf{1}_{B(0, 1)} \in L^1(\R^n)$, for which $\|f\|_{L^1(\R^n)} = |B(0, 1)| \in (0, \infty)$. Let $a \in (0, 1)$ and $x \in B(0, 1)$, and put $r := 1 - |x| > 0$. For every $y \notin B(0, 1)$ we have $|x - y| \ge |y| - |x| \ge r$, so for any $t > 0$,
+\[
+p_t^{(n)}(x - y) = 2^{n/2}(8\pi t)^{-n/2} e^{-|x-y|^2/(8t)} e^{-|x-y|^2/(8t)} \le 2^{n/2} e^{-r^2/(8t)} p_{2t}^{(n)}(x - y).
+\]
+Integrating over $y \in B(0, 1)^c$ gives
+\[
+1 - H_t^{(n)} f(x) = \int_{B(0, 1)^c} p_t^{(n)}(x - y)\,dy \le 2^{n/2} e^{-r^2/(8t)} \int_{\R^n} p_{2t}^{(n)}(x - y)\,dy = 2^{n/2} e^{-r^2/(8t)}.
+\]
+Choosing $t := \frac{r^2(1 - a)}{16 \cdot 2^{n/2}} > 0$ yields $\frac{r^2}{8t} = \frac{2 \cdot 2^{n/2}}{1 - a} > 0$. Since $e^{-u} < 1/u$ for all $u > 0$, we obtain $2^{n/2} e^{-r^2/(8t)} < \frac{1 - a}{2} < 1 - a$, whence $\Hmax^{(n)} f(x) \ge H_t^{(n)} f(x) > a$ for every $x \in B(0, 1)$. Thus $B(0, 1) \subseteq \{\Hmax^{(n)} f > a\}$, and the weak-type $(1,1)$ hypothesis gives $a\,|B(0, 1)| \le C\,|B(0, 1)|$, so $a \le C$ for every $a \in (0, 1)$. Letting $a \uparrow 1$ proves $1 \le C$.
+
+\medskip
+\noindent\textbf{Part (c) ($h_m \le h_n$).} Let $1 \le m \le n$ and write $n = m + d$ with $d \ge 0$. By Part~(b), $C \ge 1 > 0$. Fix $f \in L^1(\R^m)$, $a > 0$, and $T > 0$, and consider the truncated open level set
+\[
+E_T := \bigcup_{t \in (0, T]} \bigl\{x \in \R^m : |H_t^{(m)} f(x)| > a\bigr\}.
+\]
+Let $\varepsilon \in (0, 1)$, put $\eta := \frac{\varepsilon}{d + 1} \in (0, 1)$ (so $(1 - \eta)^d \ge 1 - d\eta \ge 1 - \varepsilon$ by Bernoulli's inequality), and set $R := \sqrt{16 T / \eta} > 0$. For any $L > R$, $t \in (0, T]$, and $z \in [-(L - R), L - R]$, every $w \notin [-L, L]$ satisfies $|z - w| \ge R$, so the same doubling estimate in dimension~$1$ gives
+\[
+\int_{\R \setminus [-L, L]} p_t^{(1)}(z - w)\,dw \le \sqrt{2}\,e^{-R^2/(8T)} = \sqrt{2}\,e^{-2/\eta} < \sqrt{2}\cdot\frac{\eta}{2} < \eta,
+\]
+and therefore $\int_{-L}^L p_t^{(1)}(z - w)\,dw > 1 - \eta$. Define $F_L(x, y) := |f(x)|\,\mathbf{1}_{[-L, L]^d}(y)$ on $\R^m \times \R^d \cong \R^n$, which satisfies $\|F_L\|_{L^1(\R^n)} = (2L)^d \|f\|_{L^1(\R^m)}$. For every $x \in E_T$ there exists $t \in (0, T]$ with $H_t^{(m)}|f|(x) \ge |H_t^{(m)} f(x)| > a$. Tensorization $p_t^{(m+d)}((x, z) - (x', w)) = p_t^{(m)}(x - x')\prod_{j=1}^d p_t^{(1)}(z_j - w_j)$ then implies that for every $z \in [-(L - R), L - R]^d$,
+\[
+\Hmax^{(m+d)} F_L(x, z) \ge H_t^{(m+d)} F_L(x, z) > a(1 - \eta)^d \ge (1 - \varepsilon)a.
+\]
+Hence $E_T \times [-(L - R), L - R]^d \subseteq \{\Hmax^{(m+d)} F_L > (1 - \varepsilon)a\}$. Applying the $n$-dimensional weak-type $(1,1)$ bound to $F_L$ gives
+\[
+(1 - \varepsilon)a\,|E_T|\,(2L - 2R)^d \le C\,(2L)^d \|f\|_{L^1(\R^m)}.
+\]
+Dividing by $(2L)^d > 0$ and letting $L \to \infty$ yields $(1 - \varepsilon)a\,|E_T| \le C\|f\|_{L^1(\R^m)}$; letting $\varepsilon \downarrow 0$ yields $a\,|E_T| \le C\|f\|_{L^1(\R^m)}$; and finally letting $T = k + 1 \to \infty$ along $k \in \N$ by upward monotone convergence of $\{E_{k+1}\}_{k \ge 0}$ to $\{\Hmax^{(m)} f > a\}$ completes the proof.
+\end{proof}
+
+\section{Lacunary Block-Tensors and Certified Lower Bounds Above One}\label{sec:lower}
+
+\subsection{Why Naive Tests Fail, and How Lacunary Block-Tensoring Works}
+
+To appreciate why proving $h_n > 1$ requires genuine multi-scale structure, observe first what happens to elementary candidate test functions:
+\begin{enumerate}[label=\arabic*.]
+\item \emph{Single-scale bumps or balls:} If $f = \mathbf{1}_B$ is the indicator of a ball or cube, heat diffusion is strictly contractive in $L^\infty$: $H_t^{(n)} \mathbf{1}_B(x) < 1$ everywhere for all $t > 0$, so $\{\Hmax^{(n)} \mathbf{1}_B > a\}$ is empty for $a \ge 1$ and approaches $B$ from inside as $a \uparrow 1$, yielding weak ratio~$1$.
+\item \emph{Single gap-plus-atom in 1D:} Consider removing $(-1, 1)$ from Lebesgue measure on $\R$ and placing a compensating Dirac mass $2\delta_0$ at the origin: $\mu_* = \mathbf{1}_{\R \setminus (-1, 1)}\,dx + 2\delta_0$. Outside $(-1, 1)$ the density is~$1$ as $t \downarrow 0$, while inside $[-1, 1]$ the central atom $2\delta_0$ creates a Gaussian wave whose supremum over $t > 0$ exceeds~$1$ everywhere on $[-1, 1]$. However, $\mu_*(\R) = \infty$! If one naively truncates $\mu_*$ to $[-R, R]$ (total mass $2R$), the local excess occurs only on $(-1, 1)$ of fixed length~$2$, contributing only $O(1/R) \to 0$ to the global weak-$(1,1)$ ratio as $R \to \infty$.
+\item \emph{Periodic 1D array vs.\ multi-scale lacunary block-tensor:} Periodizing the gap-plus-atom profile on period $P > 2$ with atom mass $m \in (0, 2)$,
+\begin{equation}\label{eq:g-raw}
+g_{\mathrm{raw}, P, m} := \mathbf{1}_{\R \setminus \bigcup_{k \in \Z} (kP - 1, kP + 1)}\,dx + m\sum_{k \in \Z} \delta_{kP},
+\end{equation}
+reduces the mean mass per period $[0, P)$ from $P$ to $P - 2 + m < P$. Rescaling by
+\begin{equation}\label{eq:r1}
+r_1(P, m) := \frac{P}{P - 2 + m} > 1
+\end{equation}
+produces a unit-mean $P$-periodic profile whose flat plateau on $[1, P - 1]$ already has height $r_1 > 1$! In $B$ dimensions, we take the product of $B$ copies stretched by a huge lacunary factor $\Lambda \gg 1$ across coordinates: $F_\Lambda(x_1, \dots, x_B) = \prod_{b=1}^B \tilde{g}_\delta(x_b / \Lambda^{b-1})$. At any point $x = (x_1, \dots, x_B)$:
+\begin{itemize}
+\item If \emph{no} rescaled coordinate $u_b = x_b/\Lambda^{b-1}$ lands in a gap $\bigcup_k [kP-1, kP+1]$, then at a tiny time $t = \tau_{\min} \ll 1$ every coordinate sits on its plateau of height $\approx r_1$, giving product $\approx r_1^B$.
+\item Otherwise, let $b_0 \in \{1, \dots, B\}$ be the \emph{largest} (coarsest) index whose coordinate $u_{b_0}$ lands in a gap, and evaluate the heat semigroup at the scale-matched time $t \asymp \Lambda^{2(b_0 - 1)}$. At this single time $t$:
+  \begin{enumerate}[label=(\roman*)]
+  \item All \emph{finer} coordinates ($b < b_0$) experience huge effective time $t/\Lambda^{2(b-1)} \ge \Lambda^2 \gg 1$ and homogenize to their unit periodic mean $\approx 1$;
+  \item All \emph{coarser} coordinates ($b > b_0$) lie on the plateau (by maximality of $b_0$) and experience tiny effective time $t/\Lambda^{2(b-1)} \le \Lambda^{-2} \ll 1$, retaining height $\approx r_1$ each (contributing $r_1^{B - b_0}$);
+  \item Coordinate $b_0$ itself experiences order-one effective time and attains at least $r_1 \gamma(P, m)$, where $\gamma(P, m)$ is the worst-case 1D heat supremum on the half-gap $[0, 1]$.
+  \end{enumerate}
+\end{itemize}
+Whenever $\gamma(P, m) > r_1^{B-1}$, the product at time $t$ exceeds $1^{b_0-1}\cdot (r_1 \gamma(P, m))\cdot r_1^{B-b_0} > r_1^B$ across \emph{every} point of the period box (up to arbitrarily thin collars around gap edges)! Truncating to $2N$ full periods in each coordinate then yields $h_n \ge r_1(P, m)^B$ with zero $1/R$ dilution.
+\end{enumerate}
+
+\subsection{Cell Monotonicity and Pure-Rational Special-Function Enclosures}
+
+Write $\varphi_s(u) := (2\pi s^2)^{-1/2} e^{-u^2/(2s^2)}$ ($s > 0$, so $p_t^{(1)} = \varphi_{\sqrt{2t}}$), $\Phi(z) := \int_{-\infty}^z \varphi_1(v)\,dv = \frac{1}{2}(1 + \operatorname{erf}(z/\sqrt{2}))$, and $\bar{\Phi}(z) := 1 - \Phi(z)$. Convolving~\eqref{eq:g-raw} with $\varphi_s$ gives
+\begin{equation}\label{eq:G-raw}
+G_{\mathrm{raw}, P, m}(x, s) := (g_{\mathrm{raw}, P, m} * \varphi_s)(x) = 1 - \sum_{k \in \Z} D_k(x; s) + m\sum_{k \in \Z} \varphi_s(x - kP),
+\end{equation}
+where $D_k(x; s) := \Phi\!\bigl(\frac{kP + 1 - x}{s}\bigr) - \Phi\!\bigl(\frac{kP - 1 - x}{s}\bigr) > 0$. By reflection invariance of $g_{\mathrm{raw}, P, m}$ and $\varphi_s$, $G_{\mathrm{raw}, P, m}(-x, s) = G_{\mathrm{raw}, P, m}(x, s)$ for all $x \in \R$.
+
+\begin{lemma}[Cell monotonicity and Mills geometric tail]\label{lem:cell-mono}
+Let $P > 2$, $m \ge 0$, $s > 0$, and $0 \le x_0 \le x_1 \le 1$, and set $z_2 := \frac{2P - 2}{s} > 0$. Then for every $x \in [x_0, x_1]$,
+\begin{align}
+G_{\mathrm{raw}, P, m}(x, s) &\ge 1 - D_0(x_0; s) - D_1(x_1; s) - D_{-1}(x_0; s)
+- \frac{2 e^{-z_2^2/2}}{z_2\sqrt{2\pi}\,\bigl(1 - e^{-P z_2 / s}\bigr)} \nonumber\\
+&\quad + m \sum_{k \in \{-1, 0, 1\}} \varphi_s\bigl(\max(|x_0 - kP|, |x_1 - kP|)\bigr). \label{eq:cell-lb}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Differentiating $D_k(x; s)$ in $x \in [0, 1]$:
+\begin{itemize}
+\item For $k = 0$, $\partial_x D_0(x; s) = \frac{1}{s}\bigl[\varphi_1(\frac{1+x}{s}) - \varphi_1(\frac{1-x}{s})\bigr] \le 0$ since $(1+x)^2 - (1-x)^2 = 4x \ge 0$, so $D_0(x; s) \le D_0(x_0; s)$.
+\item For $k = 1$, $0 < P - 1 - x < P + 1 - x$, so $\partial_x D_1(x; s) = \frac{1}{s}\bigl[\varphi_1(\frac{P-1-x}{s}) - \varphi_1(\frac{P+1-x}{s})\bigr] > 0$ and $D_1(x; s) \le D_1(x_1; s)$.
+\item For $k = -1$, $0 < P - 1 + x < P + 1 + x$, so $\partial_x D_{-1}(x; s) = \frac{1}{s}\bigl[\varphi_1(\frac{P+1+x}{s}) - \varphi_1(\frac{P-1+x}{s})\bigr] < 0$ and $D_{-1}(x; s) \le D_{-1}(x_0; s)$.
+\item For $|k| \ge 2$, each $k \ge 2$ satisfies $\frac{kP - 1 \mp x}{s} \ge z_k := \frac{kP - 2}{s} > 0$, whence $D_k(x; s) + D_{-k}(x; s) \le 2\bar{\Phi}(z_k) \le \frac{2}{z_k}\int_{z_k}^\infty v\varphi_1(v)\,dv = \frac{2 e^{-z_k^2/2}}{z_k\sqrt{2\pi}}$. Writing $z_k = z_2 + (k - 2)\frac{P}{s}$ gives $\frac{1}{2}z_k^2 \ge \frac{1}{2}z_2^2 + (k - 2)\frac{P z_2}{s}$ and $z_k^{-1} \le z_2^{-1}$, so summing the geometric series over $k \ge 2$ yields the fourth subtracted term in~\eqref{eq:cell-lb}.
+\item For the atomic sum, dropping $|k| \ge 2$ lowers the sum since $\varphi_s > 0$, and convexity of $x \mapsto |x - kP|$ on $[x_0, x_1]$ gives $|x - kP| \le \max(|x_0 - kP|, |x_1 - kP|)$, whence $\varphi_s(x - kP) \ge \varphi_s(\max(|x_0 - kP|, |x_1 - kP|))$. \qedhere
+\end{itemize}
+\end{proof}
+
+To evaluate~\eqref{eq:cell-lb} inside Lean~4's kernel using pure rational arithmetic \lean{norm\_num} (with zero floating-point approximations and zero \lean{native\_decide}), we bracket $e^{-y}$ and $\operatorname{erf}(w)$ by positive-coefficient rational polynomials whose remainders have one-sign integral formulas:
+
+\begin{lemma}[Reciprocal-Taylor and telescoping Kummer--Dawson brackets]\label{lem:rational-enclosures}
+For $y \ge 0$ and $w \ge 0$, define
+\begin{align*}
+P_{22}(y) &:= \sum_{j=0}^{22} \frac{y^j}{j!}, &
+P_{22}^+(y) &:= P_{22}(y) + \frac{2 y^{23}}{23!}, \\
+Q_{22}(w) &:= \sum_{k=0}^{22} \frac{2^k w^{2k+1}}{(2k+1)!!}, &
+Q_{22}^+(w) &:= Q_{22}(w) + \frac{2^{24} w^{47}}{47!!}.
+\end{align*}
+\begin{enumerate}[label=(\alph*)]
+\item For all $y \ge 0$, $e^{-y} \le 1/P_{22}(y)$; and whenever $0 \le 2y \le 23$, $1/P_{22}^+(y) \le e^{-y}$.
+\item For all $w \ge 0$, $e^{-w^2} Q_{22}(w) \le \int_0^w e^{-t^2}\,dt = \frac{\sqrt{\pi}}{2}\operatorname{erf}(w)$; and whenever $w < 3$ (so $2w^2 < 18 \le 23$), $\int_0^w e^{-t^2}\,dt \le e^{-w^2} Q_{22}^+(w)$. Moreover, for all $w > 0$, $\operatorname{erf}(w) \ge \max\bigl(0, 1 - \frac{1}{w\sqrt{\pi} P_{22}(w^2)}\bigr)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Since $e^y = \sum_{j=0}^\infty y^j/j!$ has nonnegative terms for $y \ge 0$, $e^y \ge P_{22}(y) \ge 1$, giving $e^{-y} \le 1/P_{22}(y)$. When $2y \le 23$, every consecutive term ratio for $j \ge 23$ satisfies $\frac{y}{j+1} \le \frac{23}{48} < \frac{1}{2}$, so $\sum_{j=23}^\infty \frac{y^j}{j!} \le \frac{y^{23}}{23!}\sum_{r=0}^\infty 2^{-r} = \frac{2 y^{23}}{23!}$, giving $e^y \le P_{22}^+(y)$ and $e^{-y} \ge 1/P_{22}^+(y)$.
+
+(b) For any integer $K \ge 1$, set $F_K(w) := e^{-w^2}\sum_{k=0}^K \frac{2^k w^{2k+1}}{(2k+1)!!}$. Differentiating termwise gives a telescoping sum:
+\[
+F_K'(w) = e^{-w^2}\left[1 + \sum_{k=1}^K \frac{2^k w^{2k}}{(2k-1)!!} - \sum_{k=0}^K \frac{2^{k+1} w^{2k+2}}{(2k+1)!!}\right] = e^{-w^2}\left[1 - \frac{2^{K+1} w^{2K+2}}{(2K+1)!!}\right].
+\]
+Integrating from $0$ to $w \ge 0$ yields the exact identity
+\begin{equation}\label{eq:dawson-id}
+\int_0^w e^{-t^2}\,dt - F_K(w) = \int_0^w \frac{2^{K+1} t^{2K+2}}{(2K+1)!!}\,e^{-t^2}\,dt \ge 0.
+\end{equation}
+Taking $K = 22$ gives the lower bound immediately. Furthermore, \eqref{eq:dawson-id} shows $0 \le \int_0^w e^{-t^2}\,dt - F_N(w) \le \frac{2^{N+1} w^{2N+3}}{(2N+3)!!} \to 0$ as $N \to \infty$. When $2w^2 \le 23$, the ratio of consecutive terms in $F_N(w) - F_{22}(w)$ for $k \ge 23$ is $\frac{2w^2}{2k+3} \le \frac{23}{49} < \frac{1}{2}$, so summing the geometric majorant and letting $N \to \infty$ gives $\int_0^w e^{-t^2}\,dt \le e^{-w^2} Q_{22}^+(w)$. Finally, $1 - \operatorname{erf}(w) = \frac{2}{\sqrt{\pi}}\int_w^\infty e^{-t^2}\,dt \le \frac{2}{\sqrt{\pi}}\int_w^\infty \frac{t}{w} e^{-t^2}\,dt = \frac{e^{-w^2}}{w\sqrt{\pi}} \le \frac{1}{w\sqrt{\pi} P_{22}(w^2)}$ by~(a).
+\end{proof}
+
+\subsection{Lacunary Transfer and Proof of Theorem~\ref{thm:lower-bounds}}
+
+\begin{proposition}[Lacunary periodic-to-$L^1(\R^n)$ transfer]\label{prop:lacunary-transfer}
+Let $B \ge 2$ be an integer, $P > 2$, and $m \in [0, 2)$ with $r_1 = \frac{P}{P - 2 + m} > 1$. Suppose $[0, 1] \subseteq \bigcup_{c=1}^M [q_{c-1}, q_c]$ for rational knots $0 = q_0 < q_1 < \dots < q_M = 1$ and positive widths $s_1, \dots, s_M > 0$ such that
+\begin{equation}\label{eq:gamma-cond}
+\gamma_{\min} := \min_{1 \le c \le M} \inf_{x \in [q_{c-1}, q_c]} G_{\mathrm{raw}, P, m}(x, s_c) > r_1^{B - 1}.
+\end{equation}
+Then for every integer $n \ge B$, every universal weak-type $(1,1)$ constant $C$ for $\Hmax^{(n)}$ (and hence also for $\Mmax^{(n)}$) satisfies $C \ge r_1^B$.
+\end{proposition}
+
+\begin{proof}
+By Theorem~\ref{thm:foundations}(a) and~(c), it suffices to prove $C \ge r_1^B$ for $\Hmax^{(B)}$ on $L^1(\R^B)$. Fix arbitrary $\varepsilon \in (0, \frac{1}{4})$ and $\eta \in \bigl(0, \min(\frac{1}{4}, \frac{P-2}{4})\bigr)$. Let $s_{\min} := \min_c s_c > 0$ and $s_{\max} := \max_c s_c$. Choose $\delta \in (0, \frac{1}{2}s_{\min})$ so small that $2\bar{\Phi}(\eta/\delta) \le \varepsilon$, and define the smooth $P$-periodic unit-mean function $\tilde{g}_\delta(u) := r_1 (g_{\mathrm{raw}, P, m} * \varphi_\delta)(u) > 0$.
+
+\emph{Step 1 (Three single-coordinate regimes).}
+(i) For each $1 \le c \le M$, put $s_c' := \sqrt{s_c^2 - \delta^2} \ge \frac{\sqrt{3}}{2} s_{\min} =: s_{\min}' > 0$. By $\varphi_\delta * \varphi_{s_c'} = \varphi_{s_c}$ and even symmetry of $G_{\mathrm{raw}, P, m}$, every $u \in [-1, 1]$ lies in $\pm[q_{c-1}, q_c]$ for some~$c$ and satisfies $H_{(s_c')^2/2}^{(1)} \tilde{g}_\delta(u) = r_1 G_{\mathrm{raw}, P, m}(u, s_c) \ge r_1 \gamma_{\min}$.
+(ii) On the plateau $[1 + \eta, P - 1 - \eta] + P\Z$, distance to the gaps exceeds $\eta$, so $\tilde{g}_\delta(u) \ge r_1(1 - 2\bar{\Phi}(\eta/\delta)) \ge r_1(1 - \varepsilon)$. By uniform continuity of the $P$-periodic function $\tilde{g}_\delta$, there exists $\tau_{\min} > 0$ such that $H_\tau^{(1)}\tilde{g}_\delta(u) \ge r_1(1 - 2\varepsilon)$ for all $\tau \in (0, \tau_{\min}]$ and $u \in [1 + \eta, P - 1 - \eta] + P\Z$.
+(iii) Since $\tilde{g}_\delta - 1$ is $P$-periodic of mean zero, its antiderivative $H(y) := \int_0^y (\tilde{g}_\delta(w) - 1)\,dw$ is bounded on $\R$ ($\|H\|_\infty \le P\|\tilde{g}_\delta - 1\|_\infty$). Integrating by parts against $p_\tau^{(1)}(u - y)$ gives $|H_\tau^{(1)}\tilde{g}_\delta(u) - 1| \le \|H\|_\infty \int_\R |\partial_z p_\tau^{(1)}(z)|\,dz = \frac{\|H\|_\infty}{\sqrt{\pi\tau}}$, so choosing $\tau_{\max} > \frac{1}{2}s_{\max}^2$ with $\frac{\|H\|_\infty}{\sqrt{\pi\tau_{\max}}} \le \varepsilon$ ensures $H_\tau^{(1)}\tilde{g}_\delta(u) \ge 1 - \varepsilon$ for all $\tau \ge \tau_{\max}$ and all $u \in \R$.
+
+\emph{Step 2 (Lacunary product and finite witnessing times).}
+Choose $\Lambda > 1 + \frac{\sqrt{2\tau_{\max}}}{s_{\min}'} + \frac{s_{\max}}{\sqrt{2\tau_{\min}}}$, set $F_\Lambda(x_1, \dots, x_B) := \prod_{b=1}^B \tilde{g}_\delta(x_b / \Lambda^{b-1})$, and define the finite time set $\mathcal{T}_{\mathrm{wit}} := \{\tau_{\min}\} \cup \bigl\{\frac{1}{2}\Lambda^{2(b_0-1)}(s_c')^2 : 1 \le b_0 \le B,\, 1 \le c \le M\bigr\} \subset (0, T_*]$. Let $\widetilde{G}_\eta$ be the set of $x \in \R^B$ such that for every $1 \le b \le B$, $x_b/\Lambda^{b-1} \in ([-1, 1] \cup [1 + \eta, P - 1 - \eta]) + P\Z$; on each period box $Q_\Lambda = \prod_{b=1}^B [0, \Lambda^{b-1}P)$, $|\widetilde{G}_\eta \cap Q_\Lambda|/|Q_\Lambda| = (1 - \frac{2\eta}{P})^B$. At every $x \in \widetilde{G}_\eta$:
+\begin{itemize}
+\item if every coordinate lies on the plateau, $t = \tau_{\min} \in \mathcal{T}_{\mathrm{wit}}$ gives $H_t^{(B)} F_\Lambda(x) \ge r_1^B(1 - 2\varepsilon)^B$;
+\item otherwise, taking the largest $b_0$ in a gap and its cell $c$, $t = \frac{1}{2}\Lambda^{2(b_0-1)}(s_c')^2 \in \mathcal{T}_{\mathrm{wit}}$ satisfies $t/\Lambda^{2(b-1)} > \tau_{\max}$ for $b < b_0$ (factor $\ge 1 - \varepsilon$), $t/\Lambda^{2(b_0-1)} = \frac{1}{2}(s_c')^2$ at $b = b_0$ (factor $\ge r_1\gamma_{\min} > r_1^B$), and $t/\Lambda^{2(b-1)} < \tau_{\min}$ for $b > b_0$ (factor $\ge r_1(1 - 2\varepsilon)$), giving $H_t^{(B)} F_\Lambda(x) > r_1^B(1 - 2\varepsilon)^B$.
+\end{itemize}
+
+\emph{Step 3 ($L^1(\R^B)$ truncation).}
+Choose $R > 0$ with $4\max(1, \|\tilde{g}_\delta\|_\infty)\bar{\Phi}(R/\sqrt{2T_*}) \le \varepsilon$, and for $N > \lceil R/P\rceil + 1$ set $f_N := F_\Lambda \mathbf{1}_{\prod_{b=1}^B [-N\Lambda^{b-1}P, N\Lambda^{b-1}P]} \in L^1(\R^B)$, which has $\|f_N\|_{L^1(\R^B)} = (2N)^B |Q_\Lambda|$. On the interior $2K_N = 2(N - \lceil R/P\rceil)$ periods in each coordinate, truncating outside distance $R$ reduces each coordinate heat factor (already $\ge \frac{1}{2}$) by at most $\varepsilon/2$, so $\Hmax^{(B)} f_N(x) > r_1^B(1 - 2\varepsilon)^B(1 - \varepsilon)^B$ on a subset of measure at least $(2K_N)^B(1 - \frac{2\eta}{P})^B |Q_\Lambda|$. Applying the weak-$(1,1)$ inequality and letting $N \to \infty$, then $\eta \downarrow 0$, and finally $\varepsilon \downarrow 0$ yields $C \ge r_1^B$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lower-bounds}]
+Combine Lemmas~\ref{lem:cell-mono} and~\ref{lem:rational-enclosures} with the certified 10-digit rational brackets
+\[
+\frac{14{,}142{,}135{,}623}{10^{10}} < \sqrt{2} < \frac{14{,}142{,}135{,}624}{10^{10}}, \qquad
+\frac{17{,}724{,}538{,}509}{10^{10}} < \sqrt{\pi} < \frac{17{,}724{,}538{,}510}{10^{10}}
+\]
+(verified by squaring against $2$ and rational $\pi$ bounds) to form the pure-$\Q$ lower bound $\mathrm{LB}_{\Q}(x_0, x_1, s, P, m) \le \inf_{x \in [x_0, x_1]} G_{\mathrm{raw}, P, m}(x, s)$.
+\begin{enumerate}[label=(\alph*)]
+\item For $B = 2$, set $P_2 = \frac{61}{10}$ and $m_2 = \frac{3909}{2000}$, so $r_1(P_2, m_2) = \frac{12{,}200}{12{,}109} \approx 1.007515071$. Partition $[0, 1]$ into the $40$ dyadic cells $[q_{c}, q_{c+1}]$ ($0 \le c \le 39$) with rational Gaussian widths $s_c \in [\frac{313}{5000}, \frac{12{,}971}{10{,}000}]$ listed explicitly in Appendix~\ref{app:cells} (Table~\ref{tab:b2}). Exact rational evaluation gives $\min_{0 \le c < 40} \mathrm{LB}_{\Q}(q_c, q_{c+1}, s_c, P_2, m_2) \ge \frac{100{,}753}{100{,}000} = 1.00753 > \frac{12{,}200}{12{,}109}$. Proposition~\ref{prop:lacunary-transfer} at $B = 2$ gives $C \ge (12{,}200/12{,}109)^2 > 1.0150866$ for all $n \ge 2$.
+\item For $B = 3$, set $P_3 = \frac{63}{10}$ and $m_3 = \frac{1967}{1000}$, so $r_1(P_3, m_3) = \frac{2100}{2089}$ and $r_1(P_3, m_3)^2 = \frac{4{,}410{,}000}{4{,}363{,}921} \approx 1.010559082$. Across the $37$ dyadic cells $[q_c, q_{c+1}]$ with widths $s_c \in [\frac{313}{5000}, \frac{13{,}153}{10{,}000}]$ listed in Appendix~\ref{app:cells} (Table~\ref{tab:b3}), exact rational evaluation gives $\min_{0 \le c < 37} \mathrm{LB}_{\Q}(q_c, q_{c+1}, s_c, P_3, m_3) \ge \frac{101{,}057}{100{,}000} = 1.01057 > r_1(P_3, m_3)^2$. Proposition~\ref{prop:lacunary-transfer} at $B = 3$ yields $C \ge (2100/2089)^3 > 1.0158803$ for all $n \ge 3$. \qedhere
+\end{enumerate}
+\end{proof}
+
+\section{The Exact Dimension-26 Exterior Heat Extinction Cutoff}\label{sec:extinction}
+
+\subsection{Analytic Intuition}
+
+Why does $C_\Delta(n)$ cross the critical threshold~$2$ precisely between $n = 26$ and $n = 27$? Under Laplacian partial balayage at density $\kappa$, a point mass at the origin sweeps out a harmonic ball of radius $R$, whereas Yongxi Lin's~\cite[\S4.5]{Lin2026} subharmonic radial majorant $K_{1/4}$ replaces the Gaussian $p_{1/4}^{(n)}(z) = \pi^{-n/2} e^{-|z|^2}$ inside an outer shell by an affine harmonic profile $\alpha + \beta |z|^{2-n}$ (or $\alpha + \beta \log|z|$ when $n = 2$) tangent to the Gaussian at inner radius $\sqrt{a(n)}$ and outer radius $\sqrt{\rho_n a(n)}$, where $\rho_n = (n/2)^{2/(n-2)} \to 1 + \frac{2\log(n/2)}{n}$. As $n$ grows, the Gaussian mass concentrates near $|z|^2 \approx n/2$, while the harmonic-to-volume ratio $\rho_n^{n/2} = \frac{n}{2}\rho_n$ inflates the inner term of $J_n(a(n))$ at rate $\frac{\sqrt{n}}{\sqrt{\pi}}(1 + o(1))$ and the Gamma tail above $\rho_n a(n) > n/2$ contributes slightly less than $1/2$. Numerically, $C_\Delta(1) \approx 1.0371$, $C_\Delta(2) \approx 1.0941$, $C_\Delta(10) \approx 1.4785$, $C_\Delta(26) \approx 1.98445 < 2$, and $C_\Delta(27) \approx 2.01069 > 2$.
+
+\subsection{Proof of Theorem~\ref{thm:extinction}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:extinction}(a) (Unique root and variational maximum)]
+Fix $n \ge 1$. One checks directly from~\eqref{eq:rho-def} that $\rho_n > 1$ ($\rho_1 = 4$, $\rho_2 = e$, and $(n/2)^{2/(n-2)} > 1$ for $n \ge 3$). Write the root gap as $g_n(a) := e^{-(\rho_n - 1)a} - (1 - \frac{2a}{n})$. On $(0, \infty)$, factor $g_n(a) = a \cdot s_n(a)$, where the secant function
+\[
+s_n(a) := \frac{e^{-(\rho_n - 1)a} - 1}{a} + \frac{2}{n}
+\]
+has derivative $s_n'(a) = \frac{1 - (1 + (\rho_n - 1)a)e^{-(\rho_n - 1)a}}{a^2} > 0$ for all $a > 0$ (since $1 + u < e^u$ for $u = (\rho_n - 1)a > 0$). Thus $s_n$ is strictly increasing on $(0, \infty)$, so $g_n$ has at most one root in $(0, \infty)$. At the upper endpoint $a_1 = \frac{n}{2}$, $g_n(a_1) = e^{-(\rho_n - 1)n/2} > 0$. At the lower endpoint $a_0 = \frac{n}{2\rho_n} < \frac{n}{2}$:
+\begin{itemize}
+\item For $n = 2$ ($\rho_2 = e$, $a_0 = e^{-1}$), $g_2(e^{-1}) = e^{-1 + e^{-1}} - (1 - e^{-1}) < \frac{5}{8} - (1 - 0.368) < 0$.
+\item For $n \ne 2$, set $p = n/2$, $b_0 = \rho_n a_0 = n/2$, and consider $F(z) := e^{-z} - e^{-a_0}\bigl(1 + \frac{2a_0}{n - 2}((z/a_0)^{1-p} - 1)\bigr)$ on $[a_0, b_0]$. Because $z \mapsto z^p e^{-z}$ is strictly increasing on $(0, p] = (0, b_0]$, for every $z \in (a_0, b_0)$ we have $z^p e^{-z} > a_0^p e^{-a_0}$, i.e., $F'(z) = -e^{-z} + e^{-a_0}(z/a_0)^{-p} < 0$. Hence $F(b_0) < F(a_0) = 0$. Using $\rho_n^{1-p} = 2/n$ simplifies $F(b_0) = e^{-a_0} g_n(a_0) < 0$, so $g_n(a_0) < 0$.
+\end{itemize}
+By the Intermediate Value Theorem on $[a_0, a_1]$, there exists a unique $a(n) \in (a_0, a_1)$ with $g_n(a(n)) = 0$, with $g_n(a) < 0$ on $(0, a(n))$ and $g_n(a) > 0$ on $(a(n), \infty)$. Finally, differentiating $J_n(a)$ in~\eqref{eq:cdelta-def} via the Fundamental Theorem of Calculus gives
+\[
+J_n'(a) = \frac{\rho_n^{n/2} a^{\frac{n}{2}-1} e^{-a}}{\Gamma(n/2)}\bigl(-g_n(a)\bigr),
+\]
+which is strictly positive on $(0, a(n))$ and strictly negative on $(a(n), \infty)$. Thus $J_n$ achieves its strict global maximum on $(0, \infty)$ uniquely at $a(n)$, proving $C_\Delta(n) = J_n(a(n)) = \sup_{a > 0} J_n(a)$.
+\end{proof}
+
+\begin{proposition}[Radial majorant projection and strict dimension monotonicity]\label{prop:c-delta-mono}
+For every $1 \le m < n$, $C_\Delta(m) < C_\Delta(n)$.
+\end{proposition}
+
+\begin{proof}
+By induction it suffices to prove $C_\Delta(n) < C_\Delta(n + 1)$ for every $n \ge 1$. For any integer $d \ge 1$, put $a_d := a(d)$, $b_d := \rho_d a_d > d/2$, and define Yongxi Lin's radial majorant profile $k_d : (0, \infty) \to (0, \infty)$ in the squared-radius variable $w = |z|^2$ by $k_d(w) := e^{-w}$ for $w \ge b_d$, while for $0 < w < b_d$:
+\[
+k_d(w) := \begin{cases}
+e^{-a_2}\bigl(1 - a_2 \log(w / a_2)\bigr), & d = 2,\\[4pt]
+e^{-a_d}\left(1 + \dfrac{2a_d}{d - 2}\bigl((w / a_d)^{1 - d/2} - 1\bigr)\right), & d \ne 2.
+\end{cases}
+\]
+By the root identity $e^{-b_d} = (1 - \frac{2a_d}{d})e^{-a_d}$ and $\rho_d^{1 - d/2} = \frac{2}{d}$ ($d \ne 2$), $k_d$ is continuous on $(0, \infty)$ with $k_d(a_d) = e^{-a_d}$ and $k_d(b_d) = e^{-b_d}$. On $(0, b_d)$ its scaled negative derivative $H_d(w) := -w^{d/2} k_d'(w)$ equals the constant $a_d^{d/2} e^{-a_d}$, whereas on $(b_d, \infty)$ it equals $w^{d/2} e^{-w}$. Since $w \mapsto w^{d/2} e^{-w}$ is strictly increasing on $(0, d/2]$ and strictly decreasing on $[d/2, \infty)$, the difference $k_d(w) - e^{-w}$ vanishes at $w = a_d$ and $w = b_d$ and is strictly positive for all $w \in (0, b_d) \setminus \{a_d\}$; in particular $b_d^{d/2} e^{-b_d} < a_d^{d/2} e^{-a_d}$, so $H_d(w)$ is positive and nonincreasing on $(0, \infty)$. Polar integration and Tonelli's theorem on $k_d(w) = e^{-b_d} + \int_w^{b_d} a_d^{d/2} e^{-a_d} u^{-d/2}\,du$ ($0 < w < b_d$) give
+\[
+\int_0^\infty k_d(w)\,w^{\frac{d}{2}-1}\,dw = \Gamma(d/2)\,C_\Delta(d).
+\]
+
+Now set $m := n + 1$ and $p := n/2$, and slice $k_m(|x|^2 + y^2)$ along $\R^{n+1} = \R^n \times \R$ ($w = |x|^2 > 0$, $u = y^2 > 0$) by defining the projected profile
+\[
+T(w) := \frac{1}{\sqrt{\pi}} \int_0^\infty k_m(w + u)\,u^{-1/2}\,du \qquad (w > 0).
+\]
+First, substituting $w + u = s$ ($u = s - w$) and evaluating the Euler Beta integral $\int_0^s w^{p-1}(s - w)^{-1/2}\,dw = \frac{\Gamma(p)\sqrt{\pi}}{\Gamma(p + 1/2)} s^{p - 1/2}$ via Tonelli's theorem yields the global mass identity
+\begin{equation}\label{eq:proj-mass}
+\int_0^\infty T(w)\,w^{p - 1}\,dw = \frac{\Gamma(p)}{\Gamma(m/2)} \int_0^\infty k_m(s)\,s^{\frac{m}{2}-1}\,ds = \Gamma(p)\,C_\Delta(n + 1).
+\end{equation}
+Second, because $k_m(w + u) \ge e^{-(w + u)}$ everywhere and the inequality is \emph{strict} whenever $w + u \in (0, b_m) \setminus \{a_m\}$, we have $T(w) \ge \frac{1}{\sqrt{\pi}}\int_0^\infty e^{-(w+u)} u^{-1/2}\,du = e^{-w}$ for all $w > 0$, with strict inequality $T(a_n) > e^{-a_n}$ whenever $a_n < b_m$ (and even if $a_n \ge b_m$, $T(w) > e^{-w}$ for $0 < w < b_m$). Third, for $0 < z_1 \le z_2$, Tonelli's theorem gives $T(z_1) - T(z_2) = \int_{z_1}^{z_2} D(w)\,dw$, where
+\[
+D(w) := \frac{1}{\sqrt{\pi}} \int_0^\infty H_m(w + u)(w + u)^{-m/2} u^{-1/2}\,du.
+\]
+Substituting $u = w v$ ($v > 0$) rewrites $w^p D(w) = \frac{1}{\sqrt{\pi}}\int_0^\infty H_m(w(1 + v))(1 + v)^{-m/2} v^{-1/2}\,dv$, which is nonincreasing in $w > 0$ because $H_m$ is nonincreasing! Finally, define the nonnegative harmonic test weight $\phi(w) := \frac{b_n^p w^{-p} - 1}{p} \ge 0$ on $(a_n, b_n)$, observing from $\rho_n^{1-p} = \frac{2}{n}$ ($n \ne 2$) and $\log \rho_2 = 1$ that $\int_{a_n}^{b_n} \phi(w)\,dw = \frac{a_n}{p}$. Because $w \mapsto w^p D(w)$ is nonincreasing on $(0, \infty)$, we have $\frac{w^p}{p} D(w) \ge \frac{a_n^p}{p} D(a_n)$ on $(0, a_n)$, whereas on $(a_n, b_n)$ the identity $\frac{w^p}{p} D(w) = \frac{b_n^p}{p} D(w) - \phi(w)\,w^p D(w)$ and $w^p D(w) \le a_n^p D(a_n)$ give $\frac{w^p}{p} D(w) \ge \frac{b_n^p}{p} D(w) - \phi(w)\,a_n^p D(a_n)$. Integrating $T(w) w^{p-1} = (T(b_n) + \int_w^{b_n} D(z)\,dz)w^{p-1}$ over $(0, b_n)$ via Tonelli's theorem and summing the two subintervals $(0, a_n)$ and $(a_n, b_n)$ cancels $a_n^p D(a_n)\bigl(\frac{a_n}{p} - \int_{a_n}^{b_n}\phi(w)\,dw\bigr) = 0$ identically:
+\begin{align*}
+\int_0^{b_n} T(w)\,w^{p-1}\,dw
+&= \frac{b_n^p}{p}\,T(b_n) + \int_0^{b_n} \frac{w^p}{p} D(w)\,dw\\
+&\ge \frac{b_n^p}{p}\left(T(b_n) + \int_{a_n}^{b_n} D(w)\,dw\right)
+= \frac{b_n^p}{p}\,T(a_n)
+\ge \frac{b_n^p}{p}\,e^{-a_n}.
+\end{align*}
+Combining this with $\int_{b_n}^\infty T(w)\,w^{p-1}\,dw \ge \int_{b_n}^\infty e^{-w} w^{p-1}\,dw$ (with strict inequality on $(0, \infty)$ because either $a_n < b_m$, giving $T(a_n) > e^{-a_n}$, or $b_m \le a_n < b_n$, giving strict decrease of $w^p D(w)$ across $(0, a_n)$) yields $\Gamma(p) C_\Delta(n + 1) > \Gamma(p) C_\Delta(n)$, so $C_\Delta(n) < C_\Delta(n + 1)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:extinction}(b) and (c)]
+\textbf{Exact transition at $n = 26 \to 27$.}
+\begin{itemize}
+\item \emph{Upper bound $C_\Delta(26) < 2$ (\lean{C\_Delta\_26\_lt\_two}):} At $n = 26$, $p = 13$ is an integer, $\rho_{26} = 13^{1/12}$, $\Gamma(13) = 12!$, and the upper Gamma integral evaluates in closed form as an exact degree-$12$ polynomial sum:
+\[
+\frac{1}{12!}\int_b^\infty z^{12} e^{-z}\,dz = e^{-b}\sum_{j=0}^{12} \frac{b^j}{j!} \qquad (b = \rho_{26} a(26)).
+\]
+Direct 12th-power comparison certifies $\rho_{26} \in \bigl(\frac{619}{500}, \frac{2477}{2000}\bigr)$, and degree-$6$ ($7$-term) split Taylor bounds on $e^{-x}$ using $e \in \bigl(\frac{27182818283}{10^{10}}, \frac{27182818286}{10^{10}}\bigr)$ verify $g_{26}(\frac{123}{10}) < 0 < g_{26}(\frac{308}{25})$, enclosing $a(26) \in \bigl(\frac{123}{10}, \frac{308}{25}\bigr) = (12.3, 12.32)$ and proving $C_\Delta(26) < 2$ (numerically $C_\Delta(26) = 1.984449\dots$). By Proposition~\ref{prop:c-delta-mono}, $C_\Delta(n) \le C_\Delta(26) < 2$ for every $1 \le n \le 26$.
+\item \emph{Lower bound $C_\Delta(27) > 2$ (\lean{two\_lt\_C\_Delta\_27}):} At $n = 27$ ($p = 27/2$), since $C_\Delta(27) = \sup_{a > 0} J_{27}(a)$, it suffices to exhibit one rational test point $a_0 > 0$ with $J_{27}(a_0) > 2$. Choose $a_0 := \frac{64}{5} = 12.8$, $s_0 := \frac{397}{100}$, $b_0 := s_0^2 = \frac{157{,}609}{10{,}000}$, and $\rho_{\mathrm{lo}} := \frac{b_0}{a_0} = \frac{157{,}609}{128{,}000} > 1$. Exact integer arithmetic gives $\rho_{\mathrm{lo}}^{25} < (27/2)^2$, so $\rho_{\mathrm{lo}} < (27/2)^{2/25} = \rho_{27}$. Since $\partial_\rho J_{27, \rho}(a_0) = \frac{(\rho a_0)^{25/2} a_0(e^{-a_0} - e^{-\rho a_0})}{\Gamma(27/2)} > 0$ for all $\rho > 1$, we have $C_\Delta(27) \ge J_{27}(a_0) = J_{27, \rho_{27}}(a_0) > J_{27, \rho_{\mathrm{lo}}}(a_0)$. Because $b_0 = s_0^2$ and $36 = 6^2$ are exact rational squares, half-integer powers $b_0^{27/2} = s_0^{27}$ rationalize completely, and integrating $\int_{b_0}^{36} z^{25/2} e^{-z}\,dz \le \int_{b_0}^\infty z^{25/2} e^{-z}\,dz$ by parts $8$ times cancels $\Gamma(27/2)$ into factors $\Gamma(k + \frac{1}{2}) = \sqrt{\pi}\prod_{j=0}^{k-1}(j + \frac{1}{2})$. Bracketing $\sqrt{\pi} \in (\frac{17724}{10000}, \frac{17725}{10000})$ yields a pure rational lower bound strictly above~$2$ (numerically $C_\Delta(27) = 2.010690\dots > 2$). By Proposition~\ref{prop:c-delta-mono}, $C_\Delta(n) \ge C_\Delta(27) > 2$ for all $n \ge 27$, proving~\eqref{eq:cutoff-26}.
+\end{itemize}
+
+\textbf{Universal bound $C_\Delta(n) < \sqrt{n}$ ($n \ge 2$).}
+For $n = 2$, $g_2(\frac{3}{5}) < 0 < g_2(\frac{3}{4})$ gives $a(2) \in (\frac{3}{5}, \frac{3}{4})$, so $C_\Delta(2) = (1 + (e - 1)a(2))e^{-a(2)} < \frac{47}{20} e^{-3/5} < \sqrt{2}$. For $n = 3$ ($\rho_3 = \frac{9}{4}$, $\Gamma(\frac{3}{2}) = \frac{1}{2}\sqrt{\pi}$), $a(3) < \frac{3}{2} < \frac{9}{4}a(3)$ gives $\frac{2}{3}(\frac{9}{4}a(3))^{3/2} e^{-a(3)} < \frac{9}{4}(\frac{3}{2})^{3/2} e^{-3/2} < \frac{135}{32}e^{-3/2}$ and $\int_{\frac{9}{4}a(3)}^\infty z^{1/2} e^{-z}\,dz \le \int_{3/2}^\infty z e^{-z}\,dz = \frac{5}{2}e^{-3/2}$, whence $C_\Delta(3) < \frac{215/16}{\sqrt{\pi}} e^{-3/2} < \sqrt{3}$. For $n \in \{4, 5\}$ we already have $C_\Delta(n) < 2 \le \sqrt{n}$. For $n \ge 6$: first, induction shows $(n/2)^2 \le 2^{n-2}$, so $\rho_n \le 2$ and $\rho_n^{n/2} = \frac{n}{2}\rho_n \le n$. Second, log-convexity of $\Gamma$ at $(p, p+1)$ ($p = n/2$), Legendre duplication $\Gamma(p+\frac{1}{2})\Gamma(p+1) = n! 2^{-n}\sqrt{\pi}$, and Stirling's inequality $n! \ge \sqrt{2\pi n}(n/e)^n$ give $A_n = \Gamma(p+1)(2e/n)^p \ge \sqrt{\pi n}$. Because $a(n) < p$ and $a \mapsto a^p e^{-a}$ is strictly increasing on $(0, p]$, the first term of $J_n(a(n))$ is strictly less than $\frac{\rho_n^p p^p e^{-p}}{\Gamma(p+1)} = \frac{\rho_n^p}{A_n} \le \frac{n}{\sqrt{\pi n}} = \sqrt{\frac{n}{\pi}}$, while the normalized Gamma tail is at most~$1$. Since $\frac{1}{\sqrt{\pi}} < \frac{4}{7}$ and $\sqrt{n} \ge \sqrt{6} > \frac{7}{3}$, we obtain $C_\Delta(n) < \frac{4}{7}\sqrt{n} + 1 < \sqrt{n}$.
+
+\textbf{Part (c) (Exterior extinction).}
+If $1 \le k \le 26$ and $\Phi(x, t) \le C_\Delta(k)\kappa$ on $\Omega^c \times (0, \infty)$ with $\kappa \ge 0$, then since $C_\Delta(k) < 2$, $\Phi(x, t) - 2\kappa \le (C_\Delta(k) - 2)\kappa \le 0$ for every $x \in \Omega^c$ and $t > 0$. Thus $s \mapsto \max(\Phi(x, s) - 2\kappa, 0)$ and $\mathbf{1}_{\{\Phi(x, \cdot) > 2\kappa\}}(s)$ vanish identically on $(0, \infty)$, so both exterior square-function integrals equal~$0$.
+\end{proof}
+
+\section{Same-Point Jensen Temporal Harnack Inequality}\label{sec:harnack}
+
+\subsection{Probabilistic Intuition and Proof of Theorem~\ref{thm:harnack}}
+
+Differentiating $H_s^{(n)} f(x) = \int_{\R^n} (4\pi s)^{-n/2} e^{-|x-y|^2/(4s)} f(y)\,dy$ under the integral sign at $s = t > 0$ (justified for $f \in L^1(\R^n)$ by dominated convergence on $[t/2, 2t]$) gives
+\[
+-t\,\partial_s\bigl(H_s^{(n)} f(x)\bigr)\Big|_{s = t}
+= \int_{\R^n} \left(\frac{n}{2} - \frac{|x - y|^2}{4t}\right) p_t^{(n)}(x - y) f(y)\,dy.
+\]
+Dividing by $H := H_t^{(n)} f(x) \ge \kappa > 0$ expresses this logarithmic time derivative as the expectation of $\frac{n}{2} - S(y)$ under the heat-weighted probability measure $d\gamma_{x,t}(y) := \frac{p_t^{(n)}(x - y) f(y)}{H}\,dy$, where $S(y) := \frac{|x - y|^2}{4t} \ge 0$:
+\begin{equation}\label{eq:harnack-moment}
+-\frac{t\,\partial_s(H_s^{(n)} f(x))\big|_{s = t}}{H_t^{(n)} f(x)} = \frac{n}{2} - \int_{\R^n} S(y)\,d\gamma_{x,t}(y).
+\end{equation}
+Why can $\int S\,d\gamma_{x,t}$ never fall much below $\frac{n}{2}$ at an exterior collar point? Because if typical sources $y$ lay unusually close to $x$ ($S(y) \ll \frac{n}{2}$), then rewinding time slightly from $t$ to $\tau = \frac{t}{1 + \eta} < t$ ($\eta > 0$) \emph{at the identical spatial point~$x$} would amplify the heat prefactor by $(1 + \eta)^{n/2}$ while shrinking $e^{-|x-y|^2/(4\tau)} = e^{-\eta S(y)} e^{-|x-y|^2/(4t)}$ by much less than $(1 + \eta)^{-n/2}$, violating the exterior cap $H_\tau^{(n)} f(x) \le \sqrt{n}\,\kappa \le \sqrt{n}\,H$!
+
+\begin{proof}[Proof of Theorem~\ref{thm:harnack}]
+With $H = H_t^{(n)} f(x) \ge \kappa > 0$, $\gamma_{x,t}$, and $S(y) = \frac{|x-y|^2}{4t} \ge 0$ as above, observe first the exact kernel rescaling identity at $\tau = \frac{t}{1 + \eta} > 0$ ($\eta > 0$):
+\[
+p_{t/(1+\eta)}^{(n)}(x - y) = (1 + \eta)^{n/2} \exp\bigl(-\eta S(y)\bigr)\,p_t^{(n)}(x - y).
+\]
+Integrating against $f(y)/H$, using $H_{t/(1+\eta)}^{(n)} f(x) \le \sqrt{n}\,\kappa \le \sqrt{n}\,H$, and applying Jensen's inequality for the convex function $u \mapsto e^u$ on the probability space $(\R^n, \gamma_{x,t})$ yields, for every $\eta > 0$,
+\[
+(1 + \eta)^{n/2} \exp\!\left(-\eta \int_{\R^n} S(y)\,d\gamma_{x,t}(y)\right)
+\le (1 + \eta)^{n/2} \int_{\R^n} e^{-\eta S(y)}\,d\gamma_{x,t}(y)
+= \frac{H_{t/(1+\eta)}^{(n)} f(x)}{H} \le \sqrt{n}.
+\]
+Taking logarithms and writing $D := \frac{n}{2} - \int_{\R^n} S(y)\,d\gamma_{x,t}(y)$ gives
+\[
+\frac{n}{2}\log(1 + \eta) - \eta\left(\frac{n}{2} - D\right) \le \frac{1}{2}\log n
+\quad\Longrightarrow\quad
+\eta D \le \frac{n}{2}\bigl(\eta - \log(1 + \eta)\bigr) + \frac{1}{2}\log n.
+\]
+For all $\eta \ge 0$, integrating $\frac{d}{du}\bigl(\log(1+u) - (u - \frac{1}{2}u^2)\bigr) = \frac{u^2}{1+u} \ge 0$ from $0$ to $\eta$ gives $\eta - \log(1 + \eta) \le \frac{1}{2}\eta^2$, so
+\[
+\eta D \le \frac{n}{4}\,\eta^2 + \frac{1}{2}\log n.
+\]
+Choosing the optimal parameter $\eta := \sqrt{\frac{2\log n}{n}} > 0$ ($n \ge 2$) makes the right-hand side equal $\log n = \eta \sqrt{\frac{1}{2}n\log n}$. Dividing by $\eta > 0$ gives $D \le \sqrt{\frac{1}{2}n\log n}$, and taking $\max(\cdot, 0)$ with~\eqref{eq:harnack-moment} yields~\eqref{eq:temporal-harnack}.
+\end{proof}
+
+\appendix
+\section{Theorem-to-Lean Concordance}\label{app:concordance}
+
+Every headline theorem in \lean{lean/Statement.lean} is stated exclusively in terms of Mathlib4 and Lean core declarations, as verified mechanically by \lean{\#statement\_constants} in \lean{lean/Audit.lean}, and depends only on the standard foundational axioms \lean{[propext, Classical.choice, Quot.sound]}.
+
+\begin{center}
+\small
+\begin{longtable}{@{}p{0.28\textwidth}p{0.44\textwidth}p{0.22\textwidth}@{}}
+\toprule
+\textbf{Paper Statement} & \textbf{Lean~4 Declaration (\lean{Statement.lean})} & \textbf{Library Module} \\
+\midrule
+\endhead
+Theorem~\ref{thm:foundations}(a) ($h_n \le c_n$) &
+\lean{HeatMaximalStatements.\allowbreak heat\_subordinated\_to\_hl\_maximal} &
+\lean{CertifiedHeat\allowbreak LowerBounds.lean} \\[4pt]
+Theorem~\ref{thm:foundations}(b) ($1 \le h_n$) &
+\lean{HeatMaximalStatements.\allowbreak one\_le\_heat\_maximal\_weak\_constant} &
+\lean{CertifiedHeat\allowbreak LowerBounds.lean} \\[4pt]
+Theorem~\ref{thm:foundations}(c) ($h_m \le h_n$) &
+\lean{HeatMaximalStatements.\allowbreak heat\_maximal\_weak\_constant\_mono} &
+\lean{CertifiedHeat\allowbreak LowerBounds.lean} \\[4pt]
+Theorem~\ref{thm:lower-bounds}(a) ($h_n \ge (\frac{12200}{12109})^2$) &
+\lean{HeatMaximalStatements.\allowbreak heat\_maximal\_lower\_bound\_dim\_ge\_two} &
+\lean{CertifiedHeat\allowbreak LowerBounds.lean} \\[4pt]
+Theorem~\ref{thm:lower-bounds}(a) ($c_n \ge (\frac{12200}{12109})^2$) &
+\lean{HeatMaximalStatements.\allowbreak hl\_maximal\_lower\_bound\_dim\_ge\_two} &
+\lean{CertifiedHeat\allowbreak LowerBounds.lean} \\[4pt]
+Theorem~\ref{thm:lower-bounds}(b) ($h_n \ge (\frac{2100}{2089})^3$) &
+\lean{HeatMaximalStatements.\allowbreak heat\_maximal\_lower\_bound\_dim\_ge\_three} &
+\lean{CertifiedHeat\allowbreak LowerBounds.lean} \\[4pt]
+Theorem~\ref{thm:lower-bounds}(b) ($c_n \ge (\frac{2100}{2089})^3$) &
+\lean{HeatMaximalStatements.\allowbreak hl\_maximal\_lower\_bound\_dim\_ge\_three} &
+\lean{CertifiedHeat\allowbreak LowerBounds.lean} \\[4pt]
+Theorem~\ref{thm:extinction}(a) ($\exists! a(n)$ \& max) &
+\lean{HeatMaximalStatements.\allowbreak lin\_exterior\_heat\_root\_exists\_unique} &
+\lean{HeatSubTwoKappa\allowbreak Threshold.lean} \\[4pt]
+Theorem~\ref{thm:extinction}(b) ($C_\Delta(m) < C_\Delta(n)$) &
+\lean{HeatMaximalStatements.\allowbreak lin\_exterior\_heat\_strict\_mono} &
+\lean{HeatSubTwoKappa\allowbreak Threshold.lean} \\[4pt]
+Theorem~\ref{thm:extinction}(b) ($C_\Delta(n) < 2 \iff n \le 26$) &
+\lean{HeatMaximalStatements.\allowbreak lin\_exterior\_heat\_sub\_two\_iff} &
+\lean{HeatSubTwoKappa\allowbreak Threshold.lean} \\[4pt]
+Theorem~\ref{thm:extinction}(b) ($C_\Delta(n) > 2$ for $n \ge 27$) &
+\lean{HeatMaximalStatements.\allowbreak lin\_exterior\_heat\_gt\_two\_of\_ge\_27} &
+\lean{HeatSubTwoKappa\allowbreak Threshold.lean} \\[4pt]
+Theorem~\ref{thm:extinction}(b) ($C_\Delta(n) < \sqrt{n}$) &
+\lean{HeatMaximalStatements.\allowbreak lin\_exterior\_heat\_lt\_sqrt} &
+\lean{HeatSubTwoKappa\allowbreak Threshold.lean} \\[4pt]
+Theorem~\ref{thm:extinction}(c) (above-$2\kappa$ extinction) &
+\lean{HeatMaximalStatements.\allowbreak exterior\_above\_two\_kappa\_extinction} &
+\lean{HeatSubTwoKappa\allowbreak Threshold.lean} \\[4pt]
+Theorem~\ref{thm:harnack} (temporal Harnack) &
+\lean{HeatMaximalStatements.\allowbreak heat\_semigroup\_temporal\_harnack} &
+\lean{HeatSubTwoKappa\allowbreak Threshold.lean} \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\section{Explicit Rational Cell Partitions for Theorem~\ref{thm:lower-bounds}}\label{app:cells}
+
+Tables~\ref{tab:b2} and~\ref{tab:b3} record the exact rational knots $q_c \in \Q$ and Gaussian widths $s_c \in \Q$ evaluated by \lean{norm\_num} in \lean{CertifiedHeatLowerBounds.lean} (and independently in the check script \lean{checks/verify\_heat\_bounds\_and\_extinction.py}).
+
+\begin{table}[!htbp]
+\centering
+\caption{$40$-cell partition $[q_c, q_{c+1}] \subseteq [0, 1]$ and widths $s_c \in \Q$ for $B = 2$ ($P_2 = \frac{61}{10}$, $m_2 = \frac{3909}{2000}$).}\label{tab:b2}
+\footnotesize
+\begin{tabular}{@{}rllrll@{}}
+\toprule
+$c$ & $[q_c, q_{c+1}]$ & $s_c$ & $c$ & $[q_c, q_{c+1}]$ & $s_c$ \\
+\midrule
+0 & $[0, 1/8]$ & $313/5000$ & 20 & $[31/32, 249/256]$ & $1599/1250$ \\
+1 & $[1/8, 1/4]$ & $939/5000$ & 21 & $[249/256, 125/128]$ & $1599/1250$ \\
+2 & $[1/4, 3/8]$ & $323/1000$ & 22 & $[125/128, 251/256]$ & $1599/1250$ \\
+3 & $[3/8, 1/2]$ & $63/125$ & 23 & $[251/256, 63/64]$ & $1599/1250$ \\
+4 & $[1/2, 9/16]$ & $6473/10000$ & 24 & $[63/64, 505/512]$ & $12971/10000$ \\
+5 & $[9/16, 5/8]$ & $3719/5000$ & 25 & $[505/512, 253/256]$ & $12971/10000$ \\
+6 & $[5/8, 11/16]$ & $8313/10000$ & 26 & $[253/256, 507/512]$ & $12971/10000$ \\
+7 & $[11/16, 3/4]$ & $9291/10000$ & 27 & $[507/512, 127/128]$ & $12971/10000$ \\
+8 & $[3/4, 25/32]$ & $249/250$ & 28 & $[127/128, 1017/1024]$ & $12971/10000$ \\
+9 & $[25/32, 13/16]$ & $649/625$ & 29 & $[1017/1024, 509/512]$ & $12971/10000$ \\
+10 & $[13/16, 27/32]$ & $10827/10000$ & 30 & $[509/512, 1019/1024]$ & $12971/10000$ \\
+11 & $[27/32, 7/8]$ & $1411/1250$ & 31 & $[1019/1024, 255/256]$ & $12971/10000$ \\
+12 & $[7/8, 57/64]$ & $5803/5000$ & 32 & $[255/256, 1021/1024]$ & $12971/10000$ \\
+13 & $[57/64, 29/32]$ & $1471/1250$ & 33 & $[1021/1024, 2043/2048]$ & $12971/10000$ \\
+14 & $[29/32, 59/64]$ & $121/100$ & 34 & $[2043/2048, 511/512]$ & $12971/10000$ \\
+15 & $[59/64, 15/16]$ & $1227/1000$ & 35 & $[511/512, 2045/2048]$ & $12971/10000$ \\
+16 & $[15/16, 121/128]$ & $12441/10000$ & 36 & $[2045/2048, 1023/1024]$ & $12971/10000$ \\
+17 & $[121/128, 61/64]$ & $12441/10000$ & 37 & $[1023/1024, 2047/2048]$ & $12971/10000$ \\
+18 & $[61/64, 123/128]$ & $1577/1250$ & 38 & $[2047/2048, 4095/4096]$ & $12971/10000$ \\
+19 & $[123/128, 31/32]$ & $1577/1250$ & 39 & $[4095/4096, 1]$ & $12971/10000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{$37$-cell partition $[q_c, q_{c+1}] \subseteq [0, 1]$ and widths $s_c \in \Q$ for $B = 3$ ($P_3 = \frac{63}{10}$, $m_3 = \frac{1967}{1000}$).}\label{tab:b3}
+\footnotesize
+\begin{tabular}{@{}rllrll@{}}
+\toprule
+$c$ & $[q_c, q_{c+1}]$ & $s_c$ & $c$ & $[q_c, q_{c+1}]$ & $s_c$ \\
+\midrule
+0 & $[0, 1/8]$ & $313/5000$ & 19 & $[123/128, 31/32]$ & $1577/1250$ \\
+1 & $[1/8, 1/4]$ & $939/5000$ & 20 & $[31/32, 249/256]$ & $1599/1250$ \\
+2 & $[1/4, 3/8]$ & $323/1000$ & 21 & $[249/256, 125/128]$ & $1599/1250$ \\
+3 & $[3/8, 1/2]$ & $63/125$ & 22 & $[125/128, 251/256]$ & $1599/1250$ \\
+4 & $[1/2, 9/16]$ & $6473/10000$ & 23 & $[251/256, 63/64]$ & $1599/1250$ \\
+5 & $[9/16, 5/8]$ & $3719/5000$ & 24 & $[63/64, 505/512]$ & $12971/10000$ \\
+6 & $[5/8, 11/16]$ & $8313/10000$ & 25 & $[505/512, 253/256]$ & $12971/10000$ \\
+7 & $[11/16, 3/4]$ & $9291/10000$ & 26 & $[253/256, 507/512]$ & $12971/10000$ \\
+8 & $[3/4, 25/32]$ & $249/250$ & 27 & $[507/512, 127/128]$ & $12971/10000$ \\
+9 & $[25/32, 13/16]$ & $649/625$ & 28 & $[127/128, 509/512]$ & $12971/10000$ \\
+10 & $[13/16, 27/32]$ & $10827/10000$ & 29 & $[509/512, 1019/1024]$ & $12971/10000$ \\
+11 & $[27/32, 7/8]$ & $1411/1250$ & 30 & $[1019/1024, 255/256]$ & $12971/10000$ \\
+12 & $[7/8, 57/64]$ & $5803/5000$ & 31 & $[255/256, 1021/1024]$ & $12971/10000$ \\
+13 & $[57/64, 29/32]$ & $1471/1250$ & 32 & $[1021/1024, 511/512]$ & $12971/10000$ \\
+14 & $[29/32, 59/64]$ & $11933/10000$ & 33 & $[511/512, 2045/2048]$ & $13153/10000$ \\
+15 & $[59/64, 15/16]$ & $1227/1000$ & 34 & $[2045/2048, 1023/1024]$ & $13153/10000$ \\
+16 & $[15/16, 121/128]$ & $12441/10000$ & 35 & $[1023/1024, 2047/2048]$ & $13153/10000$ \\
+17 & $[121/128, 61/64]$ & $12441/10000$ & 36 & $[2047/2048, 1]$ & $13153/10000$ \\
+18 & $[61/64, 123/128]$ & $1577/1250$ & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{Aldaz2011}
+J.~M. Aldaz, \emph{The weak type $(1,1)$ bounds for the maximal function associated to cubes grow to infinity with the dimension}, Ann.\ of Math.\ (2) \textbf{173} (2011), no.~2, 1013--1023, \texttt{doi:10.4007/annals.2011.173.2.10}.
+
+\bibitem{CHMNW2026}
+V.~Ciccone, M.~Hormozi, J.~Madrid, J.~Niksi\'nski, and B.~Wr\'obel, \emph{On $L^p$ norms of maximal operators}, preprint (2026), \texttt{arXiv:2610.10247v1}.
+
+\bibitem{CicconeWrobel2026}
+V.~Ciccone and B.~Wr\'obel, \emph{High-dimensional limits and extremizers for maximal functions associated with log-concave densities}, preprint (2026), \texttt{arXiv:2607.06041v1}.
+
+\bibitem{Knopf1986}
+P.~M. Knopf, \emph{A variant of Hall's lemma and maximal functions on the unit $n$-sphere}, Ark.\ Mat.\ \textbf{24} (1986), no.~1, 103--118, \texttt{doi:10.1007/BF02384392}.
+
+\bibitem{Knopf1987}
+P.~M. Knopf, \emph{Maximal functions on the unit $n$-sphere}, Pacific J.\ Math.\ \textbf{129} (1987), no.~1, 77--84, \texttt{doi:10.2140/pjm.1987.129.77}.
+
+\bibitem{Li2013}
+H.-Q. Li, \emph{Remark on ``Maximal functions on the unit $n$-sphere'' by Peter M. Knopf (1987)}, Pacific J.\ Math.\ \textbf{263} (2013), no.~1, 253--256, \texttt{doi:10.2140/pjm.2013.263.253}.
+
+\bibitem{Lin2026}
+Y.~Lin, \emph{Two partial balayage principles for weak-type estimates}, preprint (2026), Principle~2 (\S3.2, pp.~6--7), Corollary~4.1 (\S4.2, p.~8), and \S4.5 (pp.~10--11).
+
+\bibitem{Melas2003}
+A.~D. Melas, \emph{The best constant for the centered Hardy--Littlewood maximal inequality}, Ann.\ of Math.\ (2) \textbf{157} (2003), no.~2, 647--688, \texttt{doi:10.4007/annals.2003.157.647}.
+
+\bibitem{SpectorStockdale2026}
+D.~Spector and C.~B. Stockdale, \emph{The weak-type $(1,1)$ bound for the Hardy--Littlewood maximal function is $O(\sqrt{n}\log n)$}, preprint (2026), \texttt{arXiv:2609.05377v2}.
+
+\bibitem{SteinStromberg1983}
+E.~M. Stein and J.-O. Str\"omberg, \emph{Behavior of maximal functions in $\R^n$ for large $n$}, Ark.\ Mat.\ \textbf{21} (1983), no.~2, 259--269, \texttt{doi:10.1007/BF02384314}.
+
+\end{thebibliography}
+
+\end{document}

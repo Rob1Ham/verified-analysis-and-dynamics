@@ -1,0 +1,603 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=0.95in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\DeclareFontFamily{OMS}{lmsy}{\skewchar\font48 }
+\DeclareFontShape{OMS}{lmsy}{m}{n}{<-> lmsy10}{}
+\DeclareFontShape{OMS}{lmsy}{b}{n}{<-> lmsy10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={An Unbounded Fixed-Pole Szego Kernel on a Smooth Bounded Domain in C3 and Positive Companion Bounds},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\D}{\mathbb{D}}
+\newcommand{\cO}{\mathcal{O}}
+\newcommand{\Res}{\operatorname{Res}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\vspace*{-18pt}
+\begin{center}
+{\Large\bfseries An Unbounded Fixed-Pole Szeg\H{o} Kernel on a Smooth Bounded\\[2pt]
+Domain in $\C^3$ and Positive Companion Bounds\par}
+\vspace{5pt}
+{\normalsize Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{3pt}
+{\small December 2026\par}
+\end{center}
+
+\vspace{1pt}
+\begin{abstract}
+\noindent
+For a bounded connected domain $\Omega \subset \C^n$ with $C^\infty$-smooth boundary and Hardy space $H^2(\partial\Omega)$ defined with respect to ordinary Euclidean $(2n-1)$-dimensional surface area on $\partial\Omega$, MathOverflow Question~424812 asks whether every fixed interior pole $w \in \Omega$ yields a bounded Szeg\H{o} column $\sup_{z \in \Omega} |S_\Omega(z, w)| < \infty$. We answer this question negatively in $\C^3$: there exist an explicit bounded path-connected domain $D \subset \C^3$ with $C^\infty$-smooth boundary and an explicit interior point $W_0 \in D$ (at distance parameter $r = 10^{-20}$) for which $\sup_{Z \in D}|S_D(Z, W_0)| = +\infty$, with the $\T^2$-invariant projection growing at rate $h^{-1/4}$ along an explicit interior curve approaching a boundary lens corner. In the positive direction, we establish fixed-pole boundedness via harmonic Poisson densities and Sobolev regularity (covering smooth bounded complete Hartogs domains in $\C^2$, including an explicit non-Reinhardt infinite-type example), prove an explicit uniform fixed-pole bound when smooth interior cavities are removed from the unit ball $B \subset \C^n$ ($n \ge 2$, yielding nonpseudoconvex examples), prove continuous boundary extension of every fixed-pole column on arbitrary smooth bounded circular outer domains in $\C^n$ (with or without symmetry-breaking cavities), and contrast the $\C^3$ blow-up with the uniform fixed-pole bound on the piecewise-smooth bidisc $\D^2$. Whether every smooth bounded domain in $\C^2$ has bounded fixed-pole Szeg\H{o} columns remains open.
+\end{abstract}
+
+\smallskip
+{\small\noindent\textbf{Methodology and Formal Verification Scope Disclosure.}
+This exposition and its accompanying Lean~4 library were developed with AI assistance and verified mechanically against the Lean~4 kernel (\lean{leanprover/\allowbreak lean4:\allowbreak v4.36.0}, Mathlib4 commit \lean{fc4f59e577\allowbreak feb1a49566\allowbreak 71bc04ac18\allowbreak aaaf8cd842}) with zero \lean{sorry}, zero custom axioms, and zero \lean{native\_decide}; every theorem in \lean{lean/Statement.lean} states its proposition exclusively in Mathlib4 and Lean~4 core types (\lean{lean/Audit.lean}). \emph{Unconditional in Lean~4 (10 of 13 headline theorems plus summability/ball-kernel clauses):} Theorems~\ref{thm:smoothing-geom}(a,b,c), \ref{thm:proj-pert}(a,b,c), \ref{thm:mobius-strip}(a,b), \ref{thm:noncancel-blowup}(a), and~\ref{thm:companions}(c)---together with the sharp ball Szeg\H{o} bounds in Theorem~\ref{thm:companions}(a) and polynomial-geometric summability in Theorem~\ref{thm:companions}(b)---are proved unconditionally in Mathlib4, covering the explicit $C^\infty$ convex smoothing $\chi_\eta$, all $\C^3$ domain geometry ($d^2 = 83/25 < 4$, $\nabla m \ne 0$ and $dM \ne 0$ boundary smoothness, path-connectedness, exact projection $\pi_z(D) = G$, compact localization $K \Subset G$, axial area $\le 16\pi\sqrt{22}$ and total-variation $< 1000$ margins), Hilbert projection and $[0,2\pi]^2$ torus-maximum comparison, the holomorphic disk $L^2$ mean-value inequality and Maximum-Modulus compact evaluation bound $\sup_K |g| \le 200\|g\|_{L^2(\nu)}$, the reproducing-kernel perturbation identity, the M\"obius cusp map and strip Laplace simple pole $M(-3i/4)=0$, $M'(-3i/4)=-8\sqrt{2}i\pi/9 \ne 0$, certified $r=10^{-20}$ non-cancellation $|A(w)| \ge 4\cdot 10^{14}/r > 0$, and the bidisc bound. \emph{Explicit analytic interface hypotheses in Lean~4:} Theorem~\ref{thm:noncancel-blowup}(b) (\lean{fixed\_pole\_\allowbreak szego\_\allowbreak blowup\_\allowbreak in\_\allowbreak dim\_\allowbreak three}) takes as explicit pure-Mathlib hypotheses the $(K_\nu,\nu,\lambda_\pm)$ pushforward/reproducing conditions, conformal pullback, the strip contour-shift remainder $K_W(x,t) = c\,e^{(3/4)(x-\bar t)} + O(e^{7x/8})$, $(K,\lambda_\pm)$ integrability and perturbation, and $[0,2\pi]^2$ torus continuity/average trace; Theorem~\ref{thm:companions}(a) takes boundary integrability and the Hartogs reproducing/self-reproducing identities on $B$ and $B \setminus K$ ($\|z\|<1$); and Theorem~\ref{thm:companions}(b) takes homogeneous mode scaling, the $L^\infty$-to-$H^2$ polynomial bound, $\overline{D}$-continuity, and interior series convergence. Complete, self-contained written proofs of every analytic step are given in Sections~\ref{sec:geometry}--\ref{sec:companions}, and exact rational/quadrature checks run in \lean{checks/verify\_szego\_fixed\_pole.py}. The smooth fixed-pole question in $\C^2$ remains open (Section~\ref{sec:open-c2}). Absent comprehensive MathSciNet and zbMATH checks, results established here are described as \emph{proved here} rather than claimed as priority results.\par}
+
+\section{Introduction, Context, and Main Results}\label{sec:intro}
+
+\subsection{The Fixed-Pole Szeg\H{o} Problem and Literature Context}
+
+Let $\Omega \subset \C^n$ ($n \ge 1$) be a bounded connected open domain with $C^\infty$-smooth boundary $\partial\Omega$, endowed with ordinary $(2n-1)$-dimensional Euclidean surface measure $\sigma = \mathcal{H}^{2n-1}\llcorner\partial\Omega$. Following the classical Hardy-space formulation (e.g.\ Stein~\cite{Stein1972}), let $\mathcal{A}(\Omega) := \cO(\Omega) \cap C(\overline{\Omega})$ denote the algebra of functions holomorphic on $\Omega$ and continuous on $\overline{\Omega}$, and define the boundary Hardy space $H^2(\partial\Omega, \sigma)$ as the $L^2(\partial\Omega, \sigma)$-closure of the boundary traces $\{f|_{\partial\Omega} : f \in \mathcal{A}(\Omega)\}$. By Cauchy's inequality on interior balls and harmonic Poisson reproduction from $\partial\Omega$, interior point evaluation $f \mapsto f(w)$ is continuous on $H^2(\partial\Omega, \sigma)$ for each $w \in \Omega$; if $k_w \in H^2(\partial\Omega, \sigma)$ represents evaluation at $w$ via $f(w) = \int_{\partial\Omega} f\,\overline{k_w}\,d\sigma$, the interior Szeg\H{o} kernel is
+\begin{equation}\label{eq:def-szego}
+S_\Omega(z, w) := \int_{\partial\Omega} k_w(\zeta)\,\overline{k_z(\zeta)}\,d\sigma(\zeta) \qquad (z, w \in \Omega).
+\end{equation}
+
+In June 2022, MathOverflow Question~424812~\cite{MO424812} asked whether, for \emph{every} smooth bounded domain $\Omega \subset \C^n$ and \emph{every} fixed interior pole $w \in \Omega$, there exists a finite constant $C(\Omega, w) < \infty$ (allowed to blow up as $w \to \partial\Omega$) such that
+\begin{equation}\label{eq:mo-question}
+\sup_{z \in \Omega} |S_\Omega(z, w)| \le C(\Omega, w) < \infty.
+\end{equation}
+
+Several classical strands in several complex variables make~\eqref{eq:mo-question} natural and subtle:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item[$\bullet$] \textbf{Smooth pseudoconvex domains with Condition~R or Sobolev estimates.} In 1985, Boas~\cite[Theorem~1, p.~218]{Boas1985} proved equivalence between global regularity of the boundary Szeg\H{o} projection $S : C^\infty(\partial\Omega) \to C^\infty(\partial\Omega)$ and derivative bounds on $S_\Omega(\cdot, w)$ uniformly in the first variable when the second variable is restricted to compact interior sets; in 1987, Boas~\cite[Theorem~4.1 and Remark~4.2(1), pp.~117, 119]{Boas1987} showed that Catlin's property~(P) implies smoothness of $S_\Omega(\cdot, w)$ up to $\overline{\Omega}$ for every fixed $w \in \Omega$ (and joint off-diagonal smoothness near finite-type points; cf.\ Nagel, Rosay, Stein, and Wainger~\cite{NRSW1989} in $\C^2$ and McNeal and Stein~\cite{McNealStein1997} on smooth bounded convex domains of finite type). Boas and Straube proved global Bergman and Szeg\H{o} regularity on all smooth bounded complete Hartogs domains in $\C^2$~\cite[Theorem, p.~442]{BoasStraube1989}, and proved global $\bar{\partial}$-Neumann and Bergman regularity on smooth bounded domains in $\C^n$ admitting a defining function plurisubharmonic on the boundary~\cite[Theorem, p.~82]{BoasStraube1991}. On smooth bounded circular domains, S.-C.~Chen~\cite[Lemmas~2.2--2.3, pp.~227--228]{Chen1991} established circle invariance of boundary surface measure and the Szeg\H{o} kernel, inducing the unitary decomposition of $H^2(\partial\Omega)$ into homogeneous polynomial modes.
+\item[$\bullet$] \textbf{Contrast with piecewise-smooth product domains.} Even when smooth boundary regularity is dropped, product domains with corners can still obey~\eqref{eq:mo-question}: for Euclidean surface measure on the full three-dimensional topological boundary of the bidisc $\D^2 \subset \C^2$ (whose two smooth faces meet along the non-smooth distinguished torus $\T^2$, and more generally on the full $(2n-1)$-dimensional topological boundary of the polydisc $\D^n$; see Knopf~\cite{Knopf1989,Knopf1991}), Knopf's explicit rational integral representation~\cite[Lemma~3.2(a), p.~61]{Knopf1989} of $S_{\D^2}(z, w)$ yields uniform boundedness $\sup_{z \in \D^2}|S_{\D^2}(z, w)| \le [4\pi^2(1-|w_1|)^2(1-|w_2|)^2]^{-1}$ for every fixed $w = (w_1, w_2) \in \D^2$ (Theorem~\ref{thm:companions}(c)).
+\item[$\bullet$] \textbf{Failure of Condition~R and strip Fourier--Laplace poles.} On Diederich--Forn\ae ss worm domains, boundary winding destroys high-order Sobolev regularity through explicit poles in weighted strip Fourier--Laplace transforms, a mechanism developed for worm-domain Bergman and Szeg\H{o}-type operators by Barrett, Ehsani, and Peloso~\cite[\S2, pp.~1209--1213]{BarrettEhsaniPeloso2015} (see also Straube~\cite[\S5.12]{Straube2010} and Monguzzi and Peloso~\cite{MonguzziPeloso2017}). On unbounded model tube domains in $\C^2$ with Lebesgue graph measure, singularities off the boundary diagonal require \emph{both} points to approach the boundary in known polynomial models. Constructing a \emph{bounded} $C^\infty$-smooth domain with ordinary Euclidean surface measure where a \emph{single interior} pole blows up requires a geometric mechanism that hides boundary corners inside higher-dimensional torus fibers while preserving a planar lens cusp in the invariant quotient.
+\end{itemize}
+
+\subsection{Geometric Mechanism of the $\C^3$ Counterexample}
+
+The key geometric idea in $\C^3$ is to lift two intersecting four-dimensional Euclidean unit balls into $(z, \zeta_1, \zeta_2) \in \C^3$ via the two radial fiber moduli $u = (|\zeta_1|, |\zeta_2|)$:
+\begin{enumerate}[label=\arabic*.,leftmargin=1.8em,itemsep=2pt]
+\item \textbf{Disjoint fiber centers smooth the corner without changing the planar lens.} In $X = (\operatorname{Re} z, \operatorname{Im} z, u_1, u_2) \in \R^4$, take unit balls $f_j(X) = |z - c_j|^2 + |u - b_j|^2 - 1 < 0$ ($j = 1, 2$) with $c_1 = \sqrt{3}/2$, $c_2 = -\sqrt{3}/2$, $b_1 = (3, 17/5)$, and $b_2 = (17/5, 3)$. Their $z$-projections are the two unit disks $U_j = \{|z - c_j| < 1\}$, which meet at interior angle $\pi/3$ at the two corners $p = i/2$ and $q = -i/2$ (since $|p - c_j|^2 = 3/4 + 1/4 = 1$). Because $b_1 \ne b_2$ ($|b_1 - b_2|^2 = 8/25$), near $z = \pm i/2$ the two four-spheres lie in completely separate $(u_1, u_2)$ regions! Meanwhile, the 4D center distance is $d = \sqrt{3 + 8/25} = \sqrt{83/25} < 2$, so the two balls overlap near the origin and their smoothed minimum $m(X) = \frac{1}{2}(f_1 + f_2 - \chi_\eta(f_1 - f_2)) < 0$ ($\eta = 10^{-4}$) is a \emph{connected} bounded $C^\infty$-smooth domain $D \subset \C^3$ whose entire smoothing transition projects into a compact interior subset $K \Subset G := U_1 \cup U_2$ bounded away from $\pm i/2$ by distance $\ge 0.03$.
+\item \textbf{Exact flat-area projection outside $K$.} On each unperturbed four-sphere $\{f_j = 0\}$, integrating the angular torus factor $(2\pi)^2 u_1 u_2$ over the fiber circle $u(\alpha) = b_j + R(z)(\cos\alpha, \sin\alpha)$ ($R(z) = \sqrt{1 - |z - c_j|^2}$) cancels the spherical Jacobian $\sqrt{1 + |\nabla R|^2} = 1/R$ identically and averages $u_1 u_2$ to $b_{j1} b_{j2} = 51/5$. Thus, outside $K$, scaled Euclidean 5-area on $\partial D$ pushes forward on $G$ to the \emph{exact} unweighted sum of disk area measures $d\mu = (\mathbf{1}_{U_1} + \mathbf{1}_{U_2})\,dA$, perturbed only by a compactly supported signed measure $\lambda = \nu - \mu$ on $K$.
+\item \textbf{Simple pole at $\xi_0 = -3i/4$ gives $h^{-1/4}$ corner blow-up.} Mapping $G = U_1 \cup U_2$ to the strip $|\operatorname{Im} s| < 5\pi/6$ via $s(z) = \log T(z)$, $T(z) = \frac{i/2 - z}{z + i/2}$, converts $K_\mu$ into a strip Fourier--Laplace kernel with weight $M(\xi) = \frac{2\sinh(\pi\xi)\cosh(2\pi\xi/3)}{\xi}$. Its closest lower-half-plane zero is the simple zero $\xi_0 = -\frac{3}{4}i$ ($\gamma = 3/4 < 1$). Pulling back to $z_h = \frac{i}{2}\frac{1-h}{1+h}$ ($T(z_h) = h \downarrow 0^+$) multiplies $e^{\gamma\log h} = h^{3/4}$ by $|s'(z_h)| = (1+h)^2 h^{-1}$, producing $|K_\mu(z_h, w)| \asymp h^{3/4 - 1} = h^{-1/4} \to \infty$! Choosing one explicit fixed pole $w = z_r$ at $r = 10^{-20}$ makes the leading coefficient $|L(w)| \ge 10^{15}/r$ overwhelm the compact-$K$ perturbation $\le 2\cdot 10^{11}/r$ by a factor of $5000$, certifying $|A(w)| \ge 4\cdot 10^{14}/r > 0$ and forcing $\sup_{Z \in D}|S_D(Z, W_0)| = +\infty$.
+\end{enumerate}
+
+\subsection{Statements of Formally Verified Headline Theorems}
+
+We first record the five theorem groups formalized directly in \lean{lean/Statement.lean} in pure Mathlib4 types, followed by the full analytic theorems established in Sections~\ref{sec:geometry}--\ref{sec:companions}.
+
+\begin{theorem}[Smooth Bump Convolution, $C^\infty$ Domain Geometry in $\C^3$, and $K \Subset G$ Localization]\label{thm:smoothing-geom}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(\lean{smooth\_abs\_smoothing\_exists}; unconditional.)} For every $\eta > 0$, there exists a $C^\infty$-smooth convex even function $\chi : \R \to \R$ satisfying $|t| \le \chi(t) \le |t| + \eta$ and $|\chi'(t)| \le 1$ for all $t \in \R$, and $\chi(t) = |t|$ whenever $|t| \ge \eta$.
+\item \emph{(\lean{smooth\_two\_torus\_domain\_geometry}; unconditional.)} Let $\eta = 10^{-4}$ and let $\chi : \R \to \R$ satisfy the conclusions of~(a). For $X = (x_1, x_2, u_1, u_2) \in \R^4$, set $f_1(X) = (x_1 - \frac{\sqrt{3}}{2})^2 + x_2^2 + (u_1 - 3)^2 + (u_2 - \frac{17}{5})^2 - 1$, $f_2(X) = (x_1 + \frac{\sqrt{3}}{2})^2 + x_2^2 + (u_1 - \frac{17}{5})^2 + (u_2 - 3)^2 - 1$, and $m(X) = \frac{1}{2}(f_1(X) + f_2(X) - \chi(f_1(X) - f_2(X)))$. Then $d^2 := (\sqrt{3})^2 + (3 - \frac{17}{5})^2 + (\frac{17}{5} - 3)^2 = \frac{83}{25} < 4$ ($d/2 + \sqrt{1+\eta} < 2$), every $X$ with $m(X) \le 0$ satisfies $\frac{3}{2} < u_1, u_2 < 5$, $\nabla_{\R^4} m(X) \ne 0$ whenever $m(X) \ge 0$, and in orthogonal axial coordinates $m(C_{\mathrm{mid}} + v e + Y) = |Y|^2 - H(v)$ where $H(v) = 1 - \frac{d^2}{4} - v^2 + \frac{1}{2}\chi(2dv) \ge \frac{17}{100}$ on $[-d/2, d/2]$ and $H(v) > 0 \implies H(sv) > 0$ for all $s \in [0, 1]$. Consequently, on $\C^3 \cong \lean{EuclideanSpace}\,\C\,(\lean{Fin}\,3)$ with $M(Z) := m(\operatorname{Re} Z_0, \operatorname{Im} Z_0, |Z_1|, |Z_2|)$, the domain $D := \{Z \in \C^3 : M(Z) < 0\}$ is open, bounded, path-connected (hence connected), and has $C^\infty$-smooth boundary $\partial D = \{Z : M(Z) = 0\}$ inside the open collar $U = \{|Z_1| > 1, |Z_2| > 1\}$ with $dM(p) \ne 0$ at every $p \in \partial D$.
+\item \emph{(\lean{planar\_projection\_and\_perturbation\_localization}; unconditional.)} Put $c_1 = \frac{\sqrt{3}}{2}$, $c_2 = -\frac{\sqrt{3}}{2}$, $U_j = \{z \in \C : |z - c_j| < 1\}$, $G = U_1 \cup U_2$, $V = \{z \in \C : \min_j |z - c_j| < 0.985\}$, and
+\begin{equation}\label{eq:def-K}
+K := \bigl\{z \in \C : \min_{j \in \{1,2\}} |z - c_j| \le \tfrac{97}{100} \;\text{ and }\; \max_{j \in \{1,2\}} |z - c_j| \le \tfrac{101}{100}\bigr\}.
+\end{equation}
+Then $\{Z_0 : Z \in D\} = G$, $K$ is compact with $K \subset V \subset G$, every $(z, u_1, u_2)$ with either $f_1, f_2 \le 0$ or $m \le 0 \wedge |f_1 - f_2| \le \eta$ projects to $z \in K$ (so for $z \notin K$, $m = 0 \iff f_1 = 0 \vee f_2 = 0$ with $\{f_1 \le 0\} \cap \{f_2 \le 0\} = \emptyset$), every $\zeta \in \partial V$ satisfies $\overline{D}(\zeta, \frac{1}{200}) \subset U_j \setminus K$ for some $j$, and
+\begin{gather}
+4\pi \int_{-2}^{2} \sqrt{H_+(v)}\sqrt{H_+(v) + \tfrac{1}{4}H'(v)^2}\,dv \le 16\pi\sqrt{22}, \nonumber\\
+\frac{16\pi\sqrt{22}\cdot 125}{102\pi} = \frac{1000\sqrt{22}}{51} < 200, \qquad
+\frac{16\pi\sqrt{22}\cdot 125}{102\pi} + 2\pi < 1000.\label{eq:area-margins}
+\end{gather}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Orthogonal Projection, Holomorphic Disk Evaluation, and Perturbation Identity]\label{thm:proj-pert}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(\lean{invariant\_subspace\_projection\_and\_torus\_sup}; unconditional.)} For any closed subspace $\mathcal{H}$ of a complex inner product space $E$ with orthogonal projection $P_{\mathcal{H}}$, $\langle f, P_{\mathcal{H}} v\rangle = \langle f, v\rangle$ for all $f \in \mathcal{H}$ and $v \in E$, and $\|P_{\mathcal{H}} v\| \le \|v\|$. Moreover, any continuous $F : [0, 2\pi]^2 \to \C$ attains its maximum modulus at an explicit $(\theta_1^*, \theta_2^*) \in [0, 2\pi]^2$ satisfying
+\[
+\left|(2\pi)^{-2} \int_0^{2\pi}\!\int_0^{2\pi} F(\theta_1, \theta_2)\,d\theta_2\,d\theta_1\right|
+\le |F(\theta_1^*, \theta_2^*)| = \sup_{[0,2\pi]^2} |F|.
+\]
+\item \emph{(\lean{holomorphic\_disk\_mean\_value\_and\_compact\_eval\_bound}; unconditional.)} Every $g_0 : \C \to \C$ complex differentiable on $\overline{D}(z_0, \rho)$ ($\rho > 0$) satisfies $|g_0(z_0)|^2 \le (\pi\rho^2)^{-1}\int_{D(z_0,\rho)} |g_0|^2\,dA$. Consequently, for every $g \in \cO(G)$ and every Borel measure $\nu$ on $\C$ dominating Lebesgue area $dA$ on $G \setminus K$, $\sup_{z \in K} |g(z)| \le 200\,\|g\|_{L^2(\nu)}$.
+\item \emph{(\lean{reproducing\_kernel\_perturbation\_identity}; unconditional.)} If reproducing kernels $K_\mu, K_\nu$ on $(\alpha, \mu)$ and $(\alpha, \nu)$ satisfy $\langle g, h\rangle_\nu = \langle g, h\rangle_\mu + \int_K g\bar{h}\,d\lambda_+ - \int_K g\bar{h}\,d\lambda_-$, then one has $\overline{K_\mu(w, z)} = K_\mu(z, w)$ and
+\begin{equation}\label{eq:perturbation-id}
+K_\nu(z, w) = K_\mu(z, w) - \left(\int_K K_\mu(z, \xi) K_\nu(\xi, w)\,d\lambda_+(\xi) - \int_K K_\mu(z, \xi) K_\nu(\xi, w)\,d\lambda_-(\xi)\right).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[M\"obius Lens-to-Strip Cusp Map and Laplace Strip Simple Pole]\label{thm:mobius-strip}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(\lean{mobius\_cusp\_and\_lens\_strip\_ray}; unconditional.)} Put $T(z) = \frac{i/2 - z}{z + i/2}$ and $z_h = \frac{i}{2}\frac{1 - h}{1 + h}$. For every $h > 0$, $T(z_h) = h$, $T'(z_h)/T(z_h) = i\,\frac{(1+h)^2}{h}$, $|T'(z_h)/T(z_h)| = \frac{(1+h)^2}{h}$, and $T(1 + \frac{\sqrt{3}}{2}) = e^{5\pi i / 6}$.
+\item \emph{(\lean{strip\_laplace\_weight\_and\_simple\_pole}; unconditional.)} For every $\xi \in \C \setminus \{0\}$,
+\begin{equation}\label{eq:laplace-M}
+M(\xi) := \int_{-\frac{\pi}{3}-\frac{\pi}{2}}^{-\frac{\pi}{3}+\frac{\pi}{2}} e^{-2y\xi}\,dy
++ \int_{\frac{\pi}{3}-\frac{\pi}{2}}^{\frac{\pi}{3}+\frac{\pi}{2}} e^{-2y\xi}\,dy
+= \frac{2\sinh(\pi\xi)\cosh(2\pi\xi/3)}{\xi},
+\end{equation}
+and at $\xi_0 = -\frac{3}{4}i$, one has $M(-\frac{3}{4}i) = 0$, $M'(-\frac{3}{4}i) = -\frac{8\sqrt{2}\,i\pi}{9} \ne 0$, and $c := \frac{-i}{M'(-3i/4)} = \frac{9}{8\sqrt{2}\,\pi} > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Certified Fixed-Pole Non-Cancellation at $r = 10^{-20}$ and $h^{-1/4}$ Blow-Up in $\C^3$]\label{thm:noncancel-blowup}
+Set $r = 10^{-20}$, $w = z_r = \frac{i}{2}\frac{1-r}{1+r}$, and $L(\xi) := \overline{(T'(\xi)/T(\xi))\exp(-\frac{3}{4}\operatorname{Log} T(\xi))}$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(\lean{fixed\_pole\_noncancellation\_at\_ten\_neg\_twenty}; unconditional.)} Every $\xi \in K$ satisfies $|\xi \mp \frac{i}{2}| \ge \frac{3}{100}$ and $|L(\xi)| < 10^5$. Moreover, $1 - |w - c_j| \ge \frac{r}{8} > \frac{r}{10}$ with $\overline{D}(w, \frac{r}{10}) \subset (U_1 \cap U_2) \setminus K$. Consequently, for any $K_\nu(\cdot, w) \in \cO(G)$ satisfying $\|K_\nu(\cdot, w)\|_{L^2(\nu)}^2 = |K_\nu(w, w)|$ with $\nu \ge dA$ on $G \setminus K$, $\lambda_\pm(K) < \infty$, and $(\lambda_+ + \lambda_-)(K) < 1000$, one has $\sup_K |K_\nu(\cdot, w)| \le \frac{2000}{r}$, $|L(w)| = (1+r)^2 r^{-7/4} > \frac{10^{15}}{r}$,
+\begin{gather}
+\left|\int_K L(\xi)K_\nu(\xi, w)\,d\lambda(\xi)\right| \le \frac{2\cdot 10^{11}}{r} < \frac{10^{15}}{r} < |L(w)|, \nonumber\\
+|A(w)| := \left|L(w) - \int_K L(\xi)K_\nu(\xi, w)\,d\lambda(\xi)\right| \ge \frac{4\cdot 10^{14}}{r} > 0.\label{eq:noncancel-margin}
+\end{gather}
+\item \emph{(\lean{fixed\_pole\_szego\_blowup\_in\_dim\_three}; from explicit strip-contour and torus-trace hypotheses.)} Let $D \subset \C^3$ be the smooth bounded connected domain of Theorem~\ref{thm:smoothing-geom}(b), put $Z(h, \theta_1, \theta_2) := (z_h, 3e^{i\theta_1}, \frac{17}{5}e^{i\theta_2})$, and set $W_0 := Z(r, 0, 0) = (w, 3, \frac{17}{5}) \in D$. Assume the hypotheses of~(a) on $(K_\nu, \nu, \lambda_\pm)$, together with ($0 < h < 1$, $\xi \in K \cup \{w\}$, $s = \operatorname{Log} T$): conformal pullback $K_\mu(z_h, \xi) = s'(z_h)\overline{s'(\xi)}K_W(\log h, s(\xi))$; the strip contour-shift remainder $|K_W(x, s(\xi)) - c\,e^{(3/4)(x - \overline{s(\xi)})}| \le C_{\mathrm{rem}} e^{7x/8}$ ($x < 0$, $C_{\mathrm{rem}} \ge 0$); integrability of $K_\mu(z_h, \cdot)K_\nu(\cdot, w)$ and $L(\cdot)K_\nu(\cdot, w)$ on $(K, \lambda_\pm)$ with the perturbation identity~\eqref{eq:perturbation-id} at $z = z_h$; and continuity of $(\theta_1, \theta_2) \mapsto S_D(Z(h, \theta_1, \theta_2), W_0)$ on $[0, 2\pi]^2$ with torus-average relation
+\[
+\frac{1}{(2\pi)^2}\int_0^{2\pi}\!\int_0^{2\pi} S_D\bigl(Z(h, \theta_1, \theta_2), W_0\bigr)\,d\theta_2\,d\theta_1
+= \frac{1}{(2\pi)^3 \cdot 3 \cdot \frac{17}{5}}\,K_\nu(z_h, w).
+\]
+Then $|K_\nu(z_h, w)| \ge c\,(2\cdot 10^{14}/r)\,h^{-1/4}$ for all small $h > 0$, and there exists a sequence $Z_n \in D$ along which $|S_D(Z_n, W_0)| \to +\infty$, so $\sup_{Z \in D}|S_D(Z, W_0)| = +\infty$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Positive Companion Bounds: Ball Cavities, Circular Modes, and Bidisc]\label{thm:companions}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(\lean{ball\_cavity\_szego\_uniform\_bound}.)} Let $n \ge 2$, $A > 0$, $R < 1$, $\|w\| < 1$, and $S_B(z, \eta) = A^{-1}(1 - \langle z, \eta\rangle)^{-n}$ ($\langle z, \eta\rangle = \sum_{k=1}^n z_k\bar{\eta}_k$) on the unit ball $B \subset \C^n$. Unconditionally, $|S_B(z, \eta)| \le [A(1-R)^n]^{-1}$ ($\|z\| \le 1$, $\|\eta\| \le R$), and $[A(1-\|w\|)^n]^{-1}$ is the sharp supremum of $|S_B(\cdot, w)|$ on $B$. Suppose $\partial K \subset \overline{B}_R$ is measurable with $A_K := \sigma_K(\partial K) < \infty$, and $g : \C^n \to \C$ satisfies boundary integrability ($|g|^2, |S_B(\cdot, w)|^2, g\overline{S_B(\cdot, w)} \in L^1(\sigma_B)$ and $|g|, |g|^2, S_B(z, \cdot)g \in L^1(\partial K, \sigma_K)$ for $\|z\| < 1$) and the Hartogs reproducing/self-reproducing identities $\int g\overline{S_B(\cdot, z)}\,d\sigma_B = g(z)$ ($\|z\| < 1$), $\int |S_B(\cdot, w)|^2\,d\sigma_B = \operatorname{Re} S_B(w, w)$, $\int S_B(\cdot, z)\bar{g}\,d\sigma_B + \int_{\partial K} S_B(\cdot, z)\bar{g}\,d\sigma_K = S_B(w, z)$ ($\|z\| < 1$), and $\int |g|^2\,d\sigma_B + \int_{\partial K}|g|^2\,d\sigma_K = \operatorname{Re} g(w)$. Then $\|g\|_{L^2(\partial K)}^2 \le [A(1-\|w\|^2)^n]^{-1}$, and for all $\|z\| < 1$, $g(z) = S_B(z, w) - \int_{\partial K} S_B(z, \eta)g(\eta)\,d\sigma_K(\eta)$ and
+\begin{equation}\label{eq:cavity-bound}
+|g(z)| \le \frac{1}{A(1 - \|w\|)^n} + \frac{\sqrt{A_K}}{A(1 - R)^n\sqrt{A(1 - \|w\|^2)^n}}.
+\end{equation}
+\item \emph{(\lean{circular\_domain\_mode\_summability\_and\_bound}.)} Unconditionally for every $n \in \N$ and $t > 1$, $\sum_{j=0}^\infty (1 + j)^n t^{-j} < \infty$. Under homogeneous mode scaling $K_j(z, w) = t^{-j} K_j(z, w_{\mathrm{scaled}})$ on $\overline{D}$, the polynomial bound $\|K_j(\cdot, w_{\mathrm{scaled}})\|_{L^\infty(\overline{D})} \le C_D(1+j)^n M_{tw}$ ($C_D, M_{tw} \ge 0$), mode continuity $K_j(\cdot, w) \in C(\overline{D})$ ($\forall j \in \N$), and interior series convergence $S_D(z, w) = \sum_{j=0}^\infty K_j(z, w)$ ($\forall z \in D$), the series $\sum_{j=0}^\infty K_j(\cdot, w)$ converges uniformly to a continuous extension of $S_D(\cdot, w)$ on $\overline{D}$, and $|S_D(z, w)| \le C_D M_{tw}\sum_{j=0}^\infty (1+j)^n t^{-j}$ for all $z \in D$.
+\item \emph{(\lean{bidisc\_\allowbreak topological\_\allowbreak boundary\_\allowbreak fixed\_\allowbreak pole\_\allowbreak bound}; unconditional.)} The four-term topological boundary bidisc Szeg\H{o} integrand \cite[Lemma 3.2(a), p.\ 61]{Knopf1989} collapses identically to $s / [(1 - xs)^2(1 - ys)^2]$, and for every fixed $(w_1, w_2) \in \D^2$ and all $(z_1, z_2) \in \overline{\D^2}$ one has $|S_{\D^2}((z_1, z_2), (w_1, w_2))| \le [4\pi^2(1-|w_1|)^2(1-|w_2|)^2]^{-1}$.
+\end{enumerate}
+\end{theorem}
+
+Combining Theorems~\ref{thm:smoothing-geom}--\ref{thm:noncancel-blowup} with the complete analytic derivations in Sections~\ref{sec:hardy-measure}--\ref{sec:contour} yields the unconditional mathematical answer to MathOverflow Question~424812 in $\C^3$:
+
+\begin{theorem}[Full Smooth Three-Dimensional Counterexample]\label{thm:main-analytic}
+Let $D \subset \C^3$ be the smooth bounded connected domain of Theorem~\ref{thm:smoothing-geom}(b) with $\chi = \chi_{10^{-4}}$, endowed with ordinary five-dimensional Euclidean surface measure $\sigma = \mathcal{H}^5\llcorner\partial D$ and Hardy space $H^2(\partial D, \sigma) = \overline{\{F|_{\partial D} : F \in \cO(D) \cap C(\overline{D})\}}^{L^2(\sigma)}$. At the explicit interior point $W_0 = (z_{10^{-20}}, 3, \frac{17}{5}) \in D$, the fixed-pole Szeg\H{o} column $Z \mapsto S_D(Z, W_0)$ is unbounded on $D$: $\sup_{Z \in D} |S_D(Z, W_0)| = +\infty$.
+\end{theorem}
+
+\section{Smooth Bump Convolution and $\C^3$ Two-Torus Geometry}\label{sec:geometry}
+
+\begin{proof}[Proof of Theorem~\ref{thm:smoothing-geom}(a)]
+Fix $\eta > 0$ and pick an even nonnegative bump $\varphi \in C_c^\infty(\R)$ supported in $(-\eta, \eta)$ with $\varphi \equiv 1$ on $[-\eta/2, \eta/2]$ (in Lean, \lean{ContDiffBump} at $(0 : \R)$ with inner radius $\eta/2$ and outer radius $\eta$; classically, $\varphi_0(t) = \exp[-1/(1 - (t/\eta)^2)]\,\mathbf{1}_{(|t|<\eta)}$ also suffices). Since $\varphi \ge 0$ and $\varphi \equiv 1$ on $[-\eta/2, \eta/2]$, $I_0 := \int_{-\eta}^\eta \varphi(u)\,du \ge \eta > 0$. Set $\rho(u) := \varphi(u)/I_0$, so $\rho \in C_c^\infty(\R)$ is even, nonnegative, vanishes for $|u| \ge \eta$, and satisfies $\int_{-\eta}^\eta \rho(u)\,du = 1$, hence $\int_0^\eta \rho(u)\,du = \frac{1}{2}$ by parity. Define
+\[
+\sigma(s) := 2\int_0^s \rho(u)\,du, \qquad
+\chi(t) := \eta - \int_0^\eta \sigma(s)\,ds + \int_0^t \sigma(s)\,ds.
+\]
+By the Fundamental Theorem of Calculus, $\chi' = \sigma$ and $\sigma' = 2\rho \in C^\infty(\R)$, so $\chi \in C^\infty(\R)$ by induction on derivative order. Because $\sigma' = 2\rho \ge 0$, $\sigma$ is monotone nondecreasing on $\R$, making $\chi$ convex on $\R$. Since $\rho$ is even, $\sigma$ is odd ($\sigma(-s) = -\sigma(s)$) with $\sigma(0) = 0$, which makes $\chi$ even ($\chi(-t) = \chi(t)$). For $s \ge \eta$, $\sigma(s) = 2\int_0^\eta \rho(u)\,du + 0 = 1$; by oddness, $\sigma(s) = -1$ for $s \le -\eta$, and by monotonicity $|\chi'(s)| = |\sigma(s)| \le 1$ for all $s \in \R$. For $t \ge \eta$, splitting $\int_0^t \sigma = \int_0^\eta \sigma + \int_\eta^t 1$ gives $\chi(t) = \eta + (t - \eta) = t = |t|$, and evenness gives $\chi(t) = |t|$ for $t \le -\eta$. Finally, for $0 \le t \le \eta$, since $\chi(\eta) = \eta$ and $0 = \sigma(0) \le \sigma(s) \le 1$ on $[t, \eta]$,
+\[
+\chi(t) - t = (\chi(t) - t) - (\chi(\eta) - \eta) = \int_t^\eta \bigl(1 - \sigma(s)\bigr)\,ds \in [0, \eta - t] \subset [0, \eta],
+\]
+and evenness extends $|t| \le \chi(t) \le |t| + \eta$ to all $t \in \R$. (Integrating by parts twice shows $\chi(t) = \int_{-\eta}^\eta |t - u|\,\rho(u)\,du = (|\cdot| * \rho)(t)$.)
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:smoothing-geom}(b)]
+In $\R^4$, the centers of $f_1$ and $f_2$ are $C_1 = (\frac{\sqrt{3}}{2}, 0, 3, \frac{17}{5})$ and $C_2 = (-\frac{\sqrt{3}}{2}, 0, \frac{17}{5}, 3)$, so
+\[
+d^2 = |C_1 - C_2|^2 = (\sqrt{3})^2 + 0^2 + \left(-\frac{2}{5}\right)^2 + \left(\frac{2}{5}\right)^2 = 3 + \frac{8}{25} = \frac{83}{25} < 4.
+\]
+Since $d = \sqrt{83/25} < \frac{92}{50} = 1.84$ and $\sqrt{1 + 10^{-4}} < 1.01$, we have $d/2 < 0.92 < 1$ and $d/2 + \sqrt{1+\eta} < 0.92 + 1.01 = 1.93 < 2$. Next, using $\frac{1}{2}(a + b - |a - b|) = \min(a, b)$ and $|a - b| \le \chi(a - b) \le |a - b| + \eta$, we obtain the global two-sided sandwich
+\begin{equation}\label{eq:m-sandwich}
+\min\bigl(f_1(X), f_2(X)\bigr) - \frac{\eta}{2} \le m(X) \le \min\bigl(f_1(X), f_2(X)\bigr) \qquad (X \in \R^4).
+\end{equation}
+If $m(X) \le 0$, then $\min(f_1(X), f_2(X)) \le \frac{\eta}{2} = \frac{1}{20000}$, so $|X - C_j|^2 \le 1 + \frac{1}{20000} < (1.01)^2$ for some $j \in \{1, 2\}$. Because $b_{j,k} \in \{3, \frac{17}{5}\}$, we get $u_k > 3 - 1.01 = 1.99 > \frac{3}{2}$ and $u_k < 3.4 + 1.01 = 4.41 < 5$ for $k = 1, 2$, as well as $|z| \le |z - c_j| + \frac{\sqrt{3}}{2} < 1.01 + 1 < 3$, so $|Z|^2 < 9 + 25 + 25 = 59 < 8^2$ on $\{M \le 0\}$.
+
+To verify $\nabla m(X) \ne 0$ whenever $m(X) \ge 0$, set $s := \chi'(f_1(X) - f_2(X)) \in [-1, 1]$, $\alpha := \frac{1-s}{2} \ge 0$, and $\beta := \frac{1+s}{2} \ge 0$ ($\alpha + \beta = 1$). Then $\nabla m(X) = \alpha\nabla f_1(X) + \beta\nabla f_2(X) = 2\bigl(X - (\alpha C_1 + \beta C_2)\bigr)$. If $\nabla m(X) = 0$, then $X = \alpha C_1 + \beta C_2$, so $X - C_1 = \beta(C_2 - C_1)$ and $X - C_2 = -\alpha(C_2 - C_1)$. Since $\alpha + \beta = 1$, either $\beta \le \frac{1}{2}$ (giving $f_1(X) = \beta^2 d^2 - 1 \le \frac{1}{4}\cdot\frac{83}{25} - 1 = -\frac{17}{100}$) or $\alpha \le \frac{1}{2}$ (giving $f_2(X) = \alpha^2 d^2 - 1 \le -\frac{17}{100}$); in both cases~\eqref{eq:m-sandwich} forces $m(X) \le -\frac{17}{100} < 0$, contradicting $m(X) \ge 0$.
+
+For the axial decomposition, put $C_{\mathrm{mid}} = \frac{1}{2}(C_1 + C_2) = (0, 0, \frac{16}{5}, \frac{16}{5})$ and unit vector $e = \frac{C_1 - C_2}{d} = \frac{1}{d}(\sqrt{3}, 0, -\frac{2}{5}, \frac{2}{5})$. For $X = C_{\mathrm{mid}} + ve + Y$ with $\langle Y, e\rangle = 0$, orthogonality gives $f_1(X) = (v - \frac{d}{2})^2 + |Y|^2 - 1$ and $f_2(X) = (v + \frac{d}{2})^2 + |Y|^2 - 1$. Since $f_1(X) - f_2(X) = -2dv$ and $\chi$ is even,
+\[
+m(X) = v^2 + \frac{d^2}{4} + |Y|^2 - 1 - \frac{1}{2}\chi(2dv) = |Y|^2 - H(v), \qquad
+H(v) := 1 - \frac{d^2}{4} - v^2 + \frac{1}{2}\chi(2dv).
+\]
+For $|v| \le \frac{d}{2}$, $\chi(2dv) \ge 2d|v|$ yields $H(v) \ge 1 - (|v| - \frac{d}{2})^2 \ge 1 - \frac{d^2}{4} = \frac{17}{100} > 0$. If $|v| \ge \frac{d}{2}$, then $|2dv| \ge d^2 = \frac{83}{25} > \eta$, so $\chi(2dv) = 2d|v|$ and $H(v) = 1 - (|v| - \frac{d}{2})^2$, which decreases strictly in $|v|$ on $[\frac{d}{2}, \infty)$. Hence $\{v \in \R : H(v) > 0\}$ is a symmetric open interval containing $[-\frac{d}{2}, \frac{d}{2}]$, proving $H(sv) > 0$ for all $s \in [0, 1]$ whenever $H(v) > 0$.
+
+To connect an arbitrary $Z = (z, \zeta_1, \zeta_2) \in D$ to $Z_{\mathrm{mid}} = (0, \frac{16}{5}, \frac{16}{5}) \in D$: first rotate $\zeta_k = |\zeta_k|e^{i\theta_k}$ ($|\zeta_k| > \frac{3}{2} > 0$) along $s \mapsto |\zeta_k|e^{i(1-s)\theta_k}$ ($s \in [0, 1]$), along which $M$ is constant; next contract the orthogonal component $Y \mapsto (1-s)Y$ in $\R^4$ (decreasing $|Y|^2 - H(v) < 0$); finally contract $v \mapsto (1-s)v$ to $0$ using $H((1-s)v) > 0$. Thus $D$ is path-connected and connected. On the open collar $U = \{|Z_1| > 1, |Z_2| > 1\} \supset \{M \le 0\}$, $|Z_k| = \sqrt{(\operatorname{Re} Z_k)^2 + (\operatorname{Im} Z_k)^2}$ is $C^\infty$, so $M \in C^\infty(U)$. At any $p \in \C^3$ with $M(p) = 0$, $p \in U$ and $g := \nabla m(\operatorname{Re} p_0, \operatorname{Im} p_0, |p_1|, |p_2|) \ne 0$. Along the radial tangent vector $V := (g_1 + ig_2,\, \frac{g_3}{|p_1|}p_1,\, \frac{g_4}{|p_2|}p_2)$, for $|t|$ small one has $|p_1 + tV_1| = |p_1| + tg_3$ and $|p_2 + tV_2| = |p_2| + tg_4$ identically, so $\frac{d}{dt}M(p + tV)\big|_{t=0} = |g|^2 > 0$. This shows both $dM(p)(V) = |g|^2 > 0$ (hence $dM(p) \ne 0$) and $M(p + tV) < 0$ for small $t < 0$ (so $p \in \overline{D}$ and $\partial D = \{M = 0\}$).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:smoothing-geom}(c)]
+First suppose $f_1(z, u) \le 2\eta$ and $f_2(z, u) \le 2\eta$. Then $|z - c_j|^2 \le 1 + 2\eta = 1.0002 < (1.01)^2$ for $j = 1, 2$. Moreover,
+\[
+|u - b_1|^2 + |u - b_2|^2 = 2\left(u_1 - \frac{16}{5}\right)^2 + 2\left(u_2 - \frac{16}{5}\right)^2 + \frac{4}{25} \ge \frac{4}{25},
+\]
+so $\max_j |u - b_j|^2 \ge \frac{2}{25}$. For that $j$, $|z - c_j|^2 \le 1 + 2\eta - \frac{2}{25} = \frac{9202}{10000} < \left(\frac{97}{100}\right)^2 = \frac{9409}{10000}$, proving $z \in K$. Both overlap points ($f_1 \le 0 \wedge f_2 \le 0$) and smoothing-strip points ($m \le 0 \wedge |f_1 - f_2| \le \eta$, where~\eqref{eq:m-sandwich} gives $\min f_j \le \frac{\eta}{2}$ and hence $\max f_j \le \frac{3\eta}{2} < 2\eta$) satisfy $f_1, f_2 \le 2\eta$ and therefore project into $K$. Outside $K$, $m = 0$ forces $|f_1 - f_2| > \eta$, so $m = \min(f_1, f_2) = 0$ with $\{f_1 \le 0\} \cap \{f_2 \le 0\} = \emptyset$. For $\pi_z(D) = G$: if $z \in U_1$, $(z, 3, \frac{17}{5}) \in D$ since $m \le f_1 = |z - c_1|^2 - 1 < 0$ (similarly $(z, \frac{17}{5}, 3) \in D$ for $z \in U_2$); conversely, if $Z \in D$, either $|f_1 - f_2| \le \eta$ (so $Z_0 \in K \subset G$) or $|f_1 - f_2| > \eta$ (so $\min f_j = m < 0$ and $Z_0 \in U_1 \cup U_2 = G$). Compactness of $K$ and separation $\frac{97}{100} < \frac{985}{1000} - \frac{1}{200} = \frac{98}{100}$, $\frac{985}{1000} + \frac{1}{200} = \frac{99}{100} < 1$ on $\partial V$ are immediate. Finally, wherever $H(v) > 0$, $\chi(2dv) \le 2d|v| + \eta$ gives $v^2 - d|v| < 1 - \frac{d^2}{4} + \frac{\eta}{2}$, whence $|v| < 2$, $H(v) \le 1 + \frac{\eta}{2} - (|v| - \frac{d}{2})^2 < 2$, and $|H'(v)| = |-2v + d\chi'(2dv)| \le 2|v| + d < 4 + 1.84 < 6$. Thus $\sqrt{H}\sqrt{H + (H')^2/4} \le \sqrt{2}\sqrt{2 + 9} = \sqrt{22}$ on $[-2, 2]$, yielding~\eqref{eq:area-margins}.
+\end{proof}
+
+\section{Torus-Invariant Hardy Space and Surface-Area Pushforward}\label{sec:hardy-measure}
+
+We now identify the $\T^2$-invariant subspace of $H^2(\partial D, \sigma)$ with the weighted Bergman space on $G$ and establish Theorem~\ref{thm:proj-pert}.
+
+\begin{proposition}[Identification of Torus-Invariant Test Functions and Hardy Space]\label{prop:invariant-test}
+Let $\T^2$ act holomorphically and isometrically on $D$ by $R_{\theta_1,\theta_2}(z, \zeta_1, \zeta_2) := (z, e^{i\theta_1}\zeta_1, e^{i\theta_2}\zeta_2)$.
+\begin{enumerate}[label=(\alph*)]
+\item A function $F \in \cO(D)$ satisfies $F \circ R_{\theta_1,\theta_2} = F$ for all $(\theta_1, \theta_2) \in \R^2$ if and only if $F(z, \zeta_1, \zeta_2) = g(z)$ for a unique $g \in \cO(G)$. Moreover, $F \in \mathcal{A}(D)^{\T^2} := \{F \in \cO(D) \cap C(\overline{D}) : F \circ R_{\theta_1,\theta_2} = F\}$ if and only if $F(z, \zeta_1, \zeta_2) = g(z)$ for a unique $g \in \mathcal{A}(G) := \cO(G) \cap C(\overline{G})$.
+\item The $\T^2$-averaging operator $(P_{\mathrm{inv}} F)(Z) := (2\pi)^{-2}\int_0^{2\pi}\!\int_0^{2\pi} F(R_{\theta_1,\theta_2} Z)\,d\theta_2\,d\theta_1$ maps $\mathcal{A}(D)$ onto $\mathcal{A}(D)^{\T^2}$ and extends to the orthogonal projection of $H^2(\partial D, \sigma)$ onto $H^2_{\mathrm{inv}}(\partial D, \sigma) := \overline{\{F|_{\partial D} : F \in \mathcal{A}(D)^{\T^2}\}}^{L^2(\sigma)}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) If $F \in \cO(D)$ is $\T^2$-invariant, differentiating $\theta_k \mapsto F(z, e^{i\theta_1}\zeta_1, e^{i\theta_2}\zeta_2) \equiv F(z, \zeta_1, \zeta_2)$ at $\theta_k = 0$ gives $i\zeta_k\,\partial_{\zeta_k} F = 0$ (and $\partial_{\bar{\zeta}_k} F = 0$ by holomorphicity). Since $\zeta_k \ne 0$ everywhere on $D$ ($|\zeta_k| > \frac{3}{2}$), $\nabla_{\zeta_1,\zeta_2} F \equiv 0$ on $D$. On each open four-ball lift $D_j := \{Z \in \C^3 : f_j(\operatorname{Re} Z_0, \operatorname{Im} Z_0, |Z_1|, |Z_2|) < 0\} \subset D$, the fiber over every $z \in U_j$ is $\{(\zeta_1, \zeta_2) : |(|\zeta_1|, |\zeta_2|) - b_j|^2 < 1 - |z - c_j|^2\}$, which is a disk in $(u_1, u_2)$ times $\T^2$ and hence connected. Therefore $F|_{D_j}(z, \zeta_1, \zeta_2) = g_j(z)$ with $g_j \in \cO(U_j)$ (evaluating along the holomorphic section $z \mapsto (z, b_{j1}, b_{j2}) \in D_j$). Since $|C_1 - C_2| = d < 2$, $D_1 \cap D_2$ is a nonempty open neighborhood of $Z_{\mathrm{mid}}$ projecting onto an open neighborhood of $0$ in the connected lens $U_1 \cap U_2$. Thus $g_1 = g_2$ near $0$, hence $g_1 \equiv g_2$ on $U_1 \cap U_2$ by the identity theorem, defining $g \in \cO(G)$. By the identity theorem on the connected domain $D$ (since $F(Z) - g(Z_0) = 0$ on $D_1$), $F(Z) = g(Z_0)$ on all of $D$. If in addition $F \in C(\overline{D})$, restricting $F$ to the continuous section $\overline{U_j} \ni z \mapsto (z, b_{j1}, b_{j2}) \in \overline{D}$ shows $g|_{\overline{U_j}} \in C(\overline{U_j})$ for $j = 1, 2$; since $\overline{G} = \overline{U_1} \cup \overline{U_2}$ is a union of two closed sets on whose overlap $\overline{U_1} \cap \overline{U_2} = \overline{U_1 \cap U_2}$ both extensions agree by continuity from $U_1 \cap U_2$, $g \in C(\overline{G})$. The converse is immediate since $Z \mapsto Z_0$ maps $\overline{D}$ into $\overline{G}$.
+
+(b) Because $R_{\theta_1,\theta_2} : \C^3 \to \C^3$ is a Euclidean unitary isometry preserving $D$ and $\partial D$, it preserves $\sigma = \mathcal{H}^5\llcorner\partial D$. Thus $U_{\theta_1,\theta_2} f := f \circ R_{\theta_1,\theta_2}$ is a strongly continuous unitary representation of the compact group $\T^2$ on $L^2(\partial D, \sigma)$ leaving $\mathcal{A}(D)|_{\partial D}$ invariant. For $F \in L^2(\partial D, \sigma)$, Fubini's theorem gives $\langle P_{\mathrm{inv}} F, G\rangle_{L^2(\sigma)} = \langle F, P_{\mathrm{inv}} G\rangle_{L^2(\sigma)}$ and $P_{\mathrm{inv}}^2 = P_{\mathrm{inv}}$, so $P_{\mathrm{inv}}$ is the orthogonal projection onto the closed $\T^2$-fixed subspace of $L^2(\partial D, \sigma)$. Since $P_{\mathrm{inv}}(\mathcal{A}(D)) = \mathcal{A}(D)^{\T^2}$ and $\|P_{\mathrm{inv}}\| \le 1$, $P_{\mathrm{inv}}(H^2(\partial D, \sigma)) = H^2_{\mathrm{inv}}(\partial D, \sigma)$.
+\end{proof}
+
+\begin{proposition}[Scaled Surface Measure Pushforward and Equivalence with Weighted Bergman Space]\label{prop:measure-bergman}
+Put $C := (2\pi)^3 b_{11} b_{12} = (2\pi)^3 \cdot 3 \cdot \frac{17}{5} = \frac{408\pi^3}{5} > 0$, and let $\nu := \pi_{z\#}(\frac{1}{C}\sigma)$ be the pushforward of $\frac{1}{C}\sigma$ to $\C$ under $(z, \zeta_1, \zeta_2) \mapsto z$.
+\begin{enumerate}[label=(\alph*)]
+\item Outside $K$, $\nu$ coincides with $d\mu := (\mathbf{1}_{U_1} + \mathbf{1}_{U_2})\,dA$, so the finite signed measure $\lambda := \nu - \mu$ is supported in $K$, $\nu(\partial G) = 0$, $\nu(G) < 200$, and $\|\lambda\|_{\TV} \le \nu(G) + 2\pi < 1000$.
+\item The norms $\|\cdot\|_{L^2(\mu)}$ and $\|\cdot\|_{L^2(\nu)}$ are equivalent on $\mathcal{A}(G)$, and the completion of $\mathcal{A}(G)$ in either norm equals the full weighted Bergman space $A^2(G, \nu) = \cO(G) \cap L^2(G, \nu) = \cO(G) \cap L^2(G, \mu)$. Under the unitary map $g \mapsto (Z \mapsto g(Z_0))$ from $(A^2(G, \nu), \|\cdot\|_{L^2(\nu)})$ onto $(H^2_{\mathrm{inv}}(\partial D, \frac{1}{C}\sigma), \|\cdot\|_{L^2(\frac{1}{C}\sigma)})$, the full Euclidean-surface-area Szeg\H{o} kernel $S_D$ satisfies
+\begin{equation}\label{eq:torus-trace-id}
+\frac{1}{(2\pi)^2}\int_0^{2\pi}\!\int_0^{2\pi} S_D\bigl((z, \zeta_1 e^{i\theta_1}, \zeta_2 e^{i\theta_2}),\, W_0\bigr)\,d\theta_2\,d\theta_1
+= \frac{1}{C}\,K_\nu(z, w)
+\end{equation}
+for every $(z, \zeta_1, \zeta_2) \in D$ and every $W_0 = (w, \omega_1, \omega_2) \in D$, where $K_\nu$ is the reproducing kernel of $A^2(G, \nu)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Under polar coordinates $\zeta_k = u_k e^{i\theta_k}$ ($u_k > \frac{3}{2}$ on $\partial D$), the map $\Phi(X, \theta_1, \theta_2) = (x_1 + ix_2, u_1 e^{i\theta_1}, u_2 e^{i\theta_2})$ has orthogonal angular tangent vectors $\partial_{\theta_1}\Phi$ (length $u_1$) and $\partial_{\theta_2}\Phi$ (length $u_2$) perpendicular to $\partial_X\Phi$ (isometric in $X$). Hence for any smooth hypersurface $\Sigma \subset \{u_1, u_2 > 0\} \subset \R^4$, integrating over $(\theta_1, \theta_2) \in [0, 2\pi)^2$ gives $\mathcal{H}^5(\Phi(\Sigma \times \T^2)) = \int_\Sigma (2\pi)^2 u_1 u_2\,d\mathcal{H}^3(X)$.
+
+By Theorem~\ref{thm:smoothing-geom}(c), over $\C \setminus K$ the hypersurface $\{m(X) = 0\}$ is the disjoint union of $\{f_1(X) = 0\} \cap \pi_z^{-1}(\C \setminus K)$ and $\{f_2(X) = 0\} \cap \pi_z^{-1}(\C \setminus K)$. On the $j$th three-sphere $\{f_j(X) = 0\}$ over $z \in U_j \setminus K$, write $R(z) := \sqrt{1 - |z - c_j|^2} > 0$ and parametrize the $(u_1, u_2)$-circle (apart from the $\mathcal{H}^3$-null collapsed boundary $|z - c_j| = 1$) by $u(\alpha) = b_j + R(z)(\cos\alpha, \sin\alpha)$, $\alpha \in [0, 2\pi)$. Computing the tangent vectors $\partial_{x_1}(x_1, x_2, u(\alpha))$, $\partial_{x_2}(x_1, x_2, u(\alpha))$, and $\partial_\alpha(x_1, x_2, u(\alpha)) = R(z)(0, 0, -\sin\alpha, \cos\alpha)$, the Gram determinant equals $R(z)^2(1 + |\nabla R(z)|^2)$. Since $R^2 = 1 - |z - c_j|^2$, $|\nabla R| = |z - c_j|/R$, so
+\[
+R(z)\sqrt{1 + |\nabla R(z)|^2} = R(z)\sqrt{1 + \frac{|z - c_j|^2}{1 - |z - c_j|^2}} = 1!
+\]
+Integrating $u_1(\alpha) u_2(\alpha) = (b_{j1} + R\cos\alpha)(b_{j2} + R\sin\alpha)$ over $\alpha \in [0, 2\pi)$ gives
+\[
+\int_0^{2\pi} (b_{j1} + R\cos\alpha)(b_{j2} + R\sin\alpha)\,d\alpha = 2\pi\,b_{j1} b_{j2} + 0 = 2\pi \cdot \frac{51}{5},
+\]
+since $\int_0^{2\pi}\cos\alpha\,d\alpha = \int_0^{2\pi}\sin\alpha\,d\alpha = \int_0^{2\pi}\cos\alpha\sin\alpha\,d\alpha = 0$. Multiplying by $(2\pi)^2$ and dividing by $C = (2\pi)^3 b_{j1} b_{j2}$ gives density $1$ on $U_j \setminus K$ for each $j \in \{1, 2\}$! Because $\pi_z(\partial D) \subset \overline{G}$ and $\partial G \cap K = \emptyset$ (every $z \in K$ has $\min_j |z - c_j| \le 0.97 < 1$, so $K \subset G$), over $\partial G$ we have $R(z) = 0$ and $\sigma(\pi_z^{-1}(\partial G)) = 0$, hence $\nu(\partial G) = 0$ and $\nu\llcorner(\C \setminus K) = \mu\llcorner(\C \setminus K)$.
+
+In $X$-space, $\{m(X) = 0\} = \{(C_{\mathrm{mid}} + ve + Y) : H(v) \ge 0,\; |Y| = \sqrt{H(v)}\}$ is a surface of revolution over $\{H > 0\} \subset (-2, 2)$ with two-sphere cross-sections of radius $r(v) = \sqrt{H(v)}$ (area $4\pi H(v)$) and arc-length element $\sqrt{1 + r'(v)^2}\,dv = \sqrt{1 + \frac{H'(v)^2}{4H(v)}}\,dv$. Thus $\mathcal{H}^3(\{m = 0\}) = 4\pi\int_{H>0}\sqrt{H}\sqrt{H + \frac{1}{4}(H')^2}\,dv \le 16\pi\sqrt{22}$ by~\eqref{eq:area-margins}. Since $0 < u_1, u_2 < 5$ on $\{m = 0\}$, $(2\pi)^2 u_1 u_2 / C = \frac{5 u_1 u_2}{102\pi} < \frac{125}{102\pi}$, so $\nu(G) < 16\pi\sqrt{22} \cdot \frac{125}{102\pi} = \frac{1000\sqrt{22}}{51} < 200$, and $\|\lambda\|_{\TV} \le \nu(K) + \mu(K) \le \nu(G) + (\pi + \pi) < 200 + 2\pi < 1000$.
+
+(b) Let us first record the proof of Theorem~\ref{thm:proj-pert}(b). For $g_0$ holomorphic on $\overline{D}(z_0, \rho)$ and $0 < r < \rho$, Cauchy's mean-value formula gives $g_0(z_0) = (2\pi)^{-1}\int_{-\pi}^\pi g_0(z_0 + re^{i\theta})\,d\theta$. Using $2|g_0(z_0)|\,|g_0(z_0 + re^{i\theta})| \le |g_0(z_0)|^2 + |g_0(z_0 + re^{i\theta})|^2$, integrating in $\theta$ yields $|g_0(z_0)|^2 \le (2\pi)^{-1}\int_{-\pi}^\pi |g_0(z_0 + re^{i\theta})|^2\,d\theta$; multiplying by $r$ and integrating $r \in (0, \rho)$ in polar coordinates yields $|g_0(z_0)|^2 \le (\pi\rho^2)^{-1}\int_{D(z_0,\rho)} |g_0|^2\,dA$. For $g \in \cO(G)$, at every $\zeta \in \partial V$ Theorem~\ref{thm:smoothing-geom}(c) gives $\overline{D}(\zeta, \frac{1}{200}) \subset U_j \setminus K$, where $d\nu = d\mu \ge dA$. Thus $|g(\zeta)|^2 \le \frac{200^2}{\pi}\int_{D(\zeta, 1/200)} |g|^2\,dA \le 200^2\|g\|_{L^2(\nu)}^2$, and the Maximum Modulus Principle on $V \supset K$ gives $\sup_K |g| \le 200\|g\|_{L^2(\nu)}$ (and likewise $\sup_K |g| \le 200\|g\|_{L^2(\mu)}$).
+
+Consequently, for every $g \in \cO(G) \cap (L^2(\mu) + L^2(\nu))$,
+\[
+\bigl|\|g\|_{L^2(\nu)}^2 - \|g\|_{L^2(\mu)}^2\bigr|
+= \left|\int_K |g|^2\,d\lambda\right|
+\le \|\lambda\|_{\TV}\,\sup_K |g|^2,
+\]
+so $\|g\|_{L^2(\nu)}^2 \le (1 + 200^2\|\lambda\|_{\TV})\|g\|_{L^2(\mu)}^2$ and $\|g\|_{L^2(\mu)}^2 \le (1 + 200^2\|\lambda\|_{\TV})\|g\|_{L^2(\nu)}^2$. Thus the two norms are equivalent on $\cO(G)$. To see that $\mathcal{A}(G)$ is dense in $A^2(G, \mu)$, observe that $0 \in U_1 \cap U_2$ ($|c_j| = \frac{\sqrt{3}}{2} < 1$) and both $U_1, U_2$ are convex! Hence for $0 < t < 1$, $t\overline{U_j} \subset U_j$ and $t\overline{G} \subset G$, so for any $g \in A^2(G, \mu)$, the radial dilation $g_t(z) := g(tz)$ belongs to $\cO(\frac{1}{t}G) \supset \mathcal{A}(G)$. Extending $g|_{U_j}$ by zero to $\C$, strong continuity of $L^2(\C, dA)$ dilations gives $\int_{U_j}|g(tz) - g(z)|^2\,dA(z) \to 0$ as $t \uparrow 1^-$ ($j = 1, 2$, since $tU_j \subset U_j$ and $|U_j \setminus tU_j| \to 0$), so $\|g_t - g\|_{L^2(\mu)} \to 0$ and hence $\|g_t - g\|_{L^2(\nu)} \to 0$.
+
+Finally, rescaling $\sigma \mapsto \frac{1}{C}\sigma$ multiplies the reproducing kernel of $H^2(\partial D)$ by $C$: $S_{D, \sigma/C} = C\,S_D$. For fixed $W_0 = (w, \omega_1, \omega_2) \in D$, every $F \in H^2_{\mathrm{inv}}(\partial D)$ has the form $F(Z) = g(Z_0)$ ($g \in A^2(G, \nu)$) with $\|F\|_{L^2(\sigma/C)} = \|g\|_{L^2(\nu)}$ and $F(W_0) = g(w)$. By Theorem~\ref{thm:proj-pert}(a), the orthogonal projection $P_{\mathrm{inv}}\bigl(S_{D,\sigma/C}(\cdot, W_0)\bigr)$ represents $F \mapsto F(W_0)$ on $H^2_{\mathrm{inv}}(\partial D, \frac{1}{C}\sigma)$, which under the unitary identification with $A^2(G, \nu)$ is uniquely represented by $Z \mapsto K_\nu(Z_0, w)$. Since $P_{\mathrm{inv}}$ acts on interior holomorphic representatives by $\T^2$-averaging in $(\zeta_1, \zeta_2)$, $(P_{\mathrm{inv}} S_{D,\sigma/C}(\cdot, W_0))(z, \zeta_1, \zeta_2) = K_\nu(z, w)$, and dividing by $C$ gives~\eqref{eq:torus-trace-id}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:proj-pert}(a) and~(c)]
+In Theorem~\ref{thm:proj-pert}(a), $v - P_{\mathcal{H}} v \in \mathcal{H}^\perp$ gives $\langle f, v - P_{\mathcal{H}} v\rangle = 0$ for all $f \in \mathcal{H}$ and $\|v\|^2 = \|P_{\mathcal{H}} v\|^2 + \|v - P_{\mathcal{H}} v\|^2 \ge \|P_{\mathcal{H}} v\|^2$; on the compact nonempty set $[0, 2\pi]^2$, $|F|$ attains its supremum at $(\theta_1^*, \theta_2^*)$, and the triangle inequality for integrals bounds the $(2\pi)^{-2}$ average by $|F(\theta_1^*, \theta_2^*)|$. In Theorem~\ref{thm:proj-pert}(c), $K_\mu(b, a) = \langle K_\mu(\cdot, a), K_\mu(\cdot, b)\rangle_\mu = \overline{\langle K_\mu(\cdot, b), K_\mu(\cdot, a)\rangle_\mu} = \overline{K_\mu(a, b)}$. Evaluating $\langle K_\nu(\cdot, w), K_\mu(\cdot, z)\rangle_\nu = \overline{\langle K_\mu(\cdot, z), K_\nu(\cdot, w)\rangle_\nu} = \overline{K_\mu(w, z)} = K_\mu(z, w)$ and comparing with $\langle K_\nu(\cdot, w), K_\mu(\cdot, z)\rangle_\mu + \int_K K_\nu(\xi, w)\overline{K_\mu(\xi, z)}\,d\lambda(\xi) = K_\nu(z, w) + \int_K K_\mu(z, \xi)K_\nu(\xi, w)\,d\lambda(\xi)$ yields~\eqref{eq:perturbation-id}.
+\end{proof}
+
+\section{M\"obius Lens-to-Strip Map and Simple-Pole Contour Shift}\label{sec:contour}
+
+\begin{proof}[Proof of Theorem~\ref{thm:mobius-strip}(a) and~(b)]
+Set $p = \frac{i}{2}$, $q = -\frac{i}{2}$, and $T(z) = \frac{p - z}{z - q} = -1 + \frac{i}{z + i/2}$. Differentiating gives $T'(z) = \frac{-i}{(z + i/2)^2}$ and $\frac{T'(z)}{T(z)} = \frac{i}{(z - i/2)(z + i/2)}$. At $z_h = \frac{i}{2}\frac{1-h}{1+h}$ ($h > 0$), $p - z_h = \frac{ih}{1+h}$ and $z_h - q = \frac{i}{1+h}$, so $T(z_h) = h$ and $\frac{T'(z_h)}{T(z_h)} = \frac{i}{(-ih/(1+h))(i/(1+h))} = i\,\frac{(1+h)^2}{h}$. At $z = 1 + \frac{\sqrt{3}}{2} = \frac{2+\sqrt{3}}{2}$,
+\[
+T\!\left(1 + \frac{\sqrt{3}}{2}\right)
+= \frac{i - (2 + \sqrt{3})}{(2 + \sqrt{3}) + i}
+= \frac{-(6 + 4\sqrt{3}) + 2(2 + \sqrt{3})i}{4(2 + \sqrt{3})}
+= -\frac{\sqrt{3}}{2} + \frac{i}{2} = e^{5\pi i / 6}.
+\]
+For $\xi \in \C \setminus \{0\}$ and $m \in \R$, $\int_{m - \pi/2}^{m + \pi/2} e^{-2y\xi}\,dy = \frac{e^{-2(m-\pi/2)\xi} - e^{-2(m+\pi/2)\xi}}{2\xi} = e^{-2m\xi}\frac{\sinh(\pi\xi)}{\xi}$. Summing $m = -\frac{\pi}{3}$ and $m = \frac{\pi}{3}$ gives $(e^{2\pi\xi/3} + e^{-2\pi\xi/3})\frac{\sinh(\pi\xi)}{\xi} = \frac{2\sinh(\pi\xi)\cosh(2\pi\xi/3)}{\xi} = M(\xi)$. At $\xi_0 = -\frac{3}{4}i$, $\frac{2\pi\xi_0}{3} = -\frac{\pi}{2}i$, so $\cosh(\frac{2\pi\xi_0}{3}) = \cos(\frac{\pi}{2}) = 0$ and $M(\xi_0) = 0$. Writing $M(\xi) = F(\xi)G(\xi)$ with $F(\xi) = \frac{2\sinh(\pi\xi)}{\xi}$ and $G(\xi) = \cosh(\frac{2\pi\xi}{3})$, since $G(\xi_0) = 0$ the product rule gives
+\[
+M'(\xi_0) = F(\xi_0) G'(\xi_0)
+= \frac{2\sinh(-3\pi i / 4)}{-3i/4}\cdot \frac{2\pi}{3}\sinh\!\left(-\frac{\pi i}{2}\right)
+= \frac{2(-i\frac{\sqrt{2}}{2})}{-3i/4}\cdot \left(-\frac{2\pi i}{3}\right)
+= -\frac{8\sqrt{2}\,i\pi}{9} \ne 0,
+\]
+and therefore $c = \frac{-i}{M'(\xi_0)} = \frac{9}{8\sqrt{2}\,\pi} > 0$.
+\end{proof}
+
+\begin{proposition}[Strip Reproducing Kernel and Contour-Shift Asymptotic]\label{prop:strip-contour}
+Let $\mathcal{S} := \{s = x + iy \in \C : |y| < \frac{5\pi}{6}\}$ and $W(y) := \mathbf{1}_{(-\frac{5\pi}{6}, \frac{\pi}{6})}(y) + \mathbf{1}_{(-\frac{\pi}{6}, \frac{5\pi}{6})}(y)$.
+\begin{enumerate}[label=(\alph*)]
+\item The map $s(z) := \operatorname{Log} T(z)$ maps $G = U_1 \cup U_2$ biholomorphically onto $\mathcal{S}$, pushing $d\mu = (\mathbf{1}_{U_1} + \mathbf{1}_{U_2})\,dA$ forward via conformal change of area variables to $W(y)\,dx\,dy$:
+\begin{equation}\label{eq:Kmu-pullback}
+K_\mu(z, \xi) = s'(z)\,\overline{s'(\xi)}\,K_W\bigl(s(z), s(\xi)\bigr) \qquad (z, \xi \in G),
+\end{equation}
+where $K_W$ is the reproducing kernel of $A^2(\mathcal{S}, W(y)\,dx\,dy)$.
+\item Extend $M(\xi)$ continuously at $0$ by $M(0) = 2\pi$. Then for all $s, t \in \mathcal{S}$,
+\begin{equation}\label{eq:KW-fourier}
+K_W(s, t) = \frac{1}{2\pi}\int_{\R} \frac{e^{i(s - \bar{t})\xi}}{M(\xi)}\,d\xi.
+\end{equation}
+\item For every compact subset $\mathcal{K} \subset \mathcal{S}$, there exists $C_{\mathrm{rem}}(\mathcal{K}) \ge 0$ such that for all real $x < 0$ and all $t \in \mathcal{K}$,
+\begin{equation}\label{eq:KW-asymp}
+\left|K_W(x, t) - c\,e^{\frac{3}{4}(x - \bar{t})}\right| \le C_{\mathrm{rem}}(\mathcal{K})\,e^{7x/8},
+\qquad c = \frac{9}{8\sqrt{2}\,\pi}.
+\end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Since $\partial U_1$ passes through $p = \frac{i}{2}$ and $q = -\frac{i}{2}$ (which $T$ sends to $0$ and $\infty$), $T(\partial U_1 \setminus \{p, q\})$ is the union of two open rays from $0$. By Theorem~\ref{thm:mobius-strip}(a), $1 + \frac{\sqrt{3}}{2} \in \partial U_1$ maps to $e^{5\pi i / 6}$, while at the opposite real intercept $\frac{\sqrt{3}}{2} - 1 = -\frac{2 - \sqrt{3}}{2} \in \partial U_1$ one has $T(\frac{\sqrt{3}}{2} - 1) = \frac{(2 - \sqrt{3}) + i}{-(2 - \sqrt{3}) + i} = \frac{\sqrt{3}}{2} - \frac{i}{2} = e^{-\pi i / 6}$; since $0 \in U_1$ maps to $T(0) = 1$ (argument $0 \in (-\frac{\pi}{6}, \frac{5\pi}{6})$), $T(U_1) = \{\zeta \ne 0 : -\frac{\pi}{6} < \arg\zeta < \frac{5\pi}{6}\}$. Reflection $z \mapsto -\bar{z}$ swaps $U_1$ and $U_2$ while conjugating $T(-\bar{z}) = \overline{T(z)}$, so $T(U_2) = \{\zeta \ne 0 : -\frac{5\pi}{6} < \arg\zeta < \frac{\pi}{6}\}$. Thus $T(G) = \{\zeta \ne 0 : |\arg\zeta| < \frac{5\pi}{6}\} \subset \C \setminus (-\infty, 0]$, on which the principal logarithm $s = \operatorname{Log} T$ is biholomorphic onto $\mathcal{S}$ and maps $U_1, U_2$ onto $\{y \in (-\frac{\pi}{6}, \frac{5\pi}{6})\}$ and $\{y \in (-\frac{5\pi}{6}, \frac{\pi}{6})\}$. Under $s = s(z)$, $dx\,dy = |s'(z)|^2\,dA(z)$, so $H \mapsto (H \circ s)\,s'$ is a unitary isomorphism from $A^2(\mathcal{S}, W(y)\,dx\,dy)$ onto $A^2(G, \mu)$, yielding~\eqref{eq:Kmu-pullback}.
+
+(b) Let $h \in A^2(\mathcal{S}, W(y)\,dx\,dy)$. On every closed substrip $|y| \le B < \frac{5\pi}{6}$, $W(y) \ge 1$, so $\int_{-B}^B\int_{\R} |h(x + iy)|^2\,dx\,dy \le \|h\|_W^2 < \infty$, and disk mean-value bounds show $h_y := h(\cdot + iy) \in L^2(\R)$ varies smoothly in $y \in (-\frac{5\pi}{6}, \frac{5\pi}{6})$. Taking the Fourier transform $\widehat{h}_y(\xi) = \int_{\R} h(x + iy)e^{-ix\xi}\,dx$ in $\mathcal{S}'(\R)$ on bounded frequency intervals $[-N, N]$, the Cauchy--Riemann equation $\partial_y h = i\partial_x h$ gives $\partial_y\widehat{h}_y(\xi) = i(i\xi)\widehat{h}_y(\xi) = -\xi\widehat{h}_y(\xi)$, hence $\widehat{h}_y(\xi) = e^{-y\xi} F(\xi)$ with $F = \widehat{h}_0$. By Plancherel and Tonelli across $y \in (-\frac{5\pi}{6}, \frac{5\pi}{6})$,
+\[
+\|h\|_W^2 = \int_{-\frac{5\pi}{6}}^{\frac{5\pi}{6}} W(y)\!\left(\frac{1}{2\pi}\int_{\R} e^{-2y\xi}|F(\xi)|^2\,d\xi\right)dy
+= \frac{1}{2\pi}\int_{\R} |F(\xi)|^2 M(\xi)\,d\xi.
+\]
+Conversely, because $M(\xi) \ge c_B e^{2B|\xi|}$ for every $B < \frac{5\pi}{6}$, every $F$ with $(2\pi)^{-1}\int_{\R}|F(\xi)|^2 M(\xi)\,d\xi < \infty$ satisfies $\int_{\R}|F(\xi)|e^{|y\xi|}\,d\xi \le \bigl(\int |F|^2 M\bigr)^{1/2}\bigl(\int e^{2|y\xi|}/M(\xi)\,d\xi\bigr)^{1/2} < \infty$ locally uniformly on $|y| < \frac{5\pi}{6}$ by Cauchy--Schwarz. Thus $h(s) = \frac{1}{2\pi}\int_{\R} F(\xi)e^{is\xi}\,d\xi$ defines a holomorphic function in $A^2(\mathcal{S}, W)$ with evaluation functional $h(t) = \frac{1}{2\pi}\int_{\R} F(\xi)\overline{(e^{-i\bar{t}\xi}/M(\xi))}\,M(\xi)\,d\xi$. The function corresponding to the frequency profile $\xi \mapsto e^{-i\bar{t}\xi}/M(\xi)$ is therefore $K_W(\cdot, t)$, proving~\eqref{eq:KW-fourier} (cf.\ Barrett, Ehsani, and Peloso~\cite[\S2]{BarrettEhsaniPeloso2015}).
+
+(c) Locate all zeros of $M(\xi) = \frac{2\sinh(\pi\xi)\cosh(2\pi\xi/3)}{\xi}$ in the strip $-\frac{7}{8} \le \operatorname{Im}\xi \le 0$:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+\item[$\bullet$] At $\xi = 0$, the removable limit is $M(0) = 2\pi \ne 0$; for $\xi \ne 0$, $\sinh(\pi\xi) = 0 \iff \pi\xi \in i\pi\Z \iff \xi \in i\Z$, which meets $[-\frac{7}{8}, 0]$ only at $\xi = 0$.
+\item[$\bullet$] $\cosh(\frac{2\pi\xi}{3}) = 0 \iff \frac{2\pi\xi}{3} \in i(\frac{\pi}{2} + \pi\Z) \iff \xi \in i(\frac{3}{4} + \frac{3}{2}\Z)$, whose \emph{unique} intersection with $\operatorname{Im}\xi \in [-\frac{7}{8}, 0]$ is the simple zero $\xi_0 = -\frac{3}{4}i$!
+\end{itemize}
+For $\xi = u + iv$ with $v \in [-\frac{7}{8}, 0]$ and $|u| \ge 1$, $|\sinh(\pi\xi)| \ge \sinh(\pi|u|) \ge \frac{1}{4}e^{\pi|u|}$ and $|\cosh(\frac{2\pi\xi}{3})| \ge \sinh(\frac{2\pi|u|}{3}) \ge \frac{1}{4}e^{2\pi|u|/3}$, while $|\xi| \le |u| + 1 \le 2|u|$. Thus
+\begin{equation}\label{eq:M-decay}
+\left|\frac{1}{M(u + iv)}\right| \le 16|u|\,e^{-\frac{5\pi}{3}|u|} \qquad \bigl(|u| \ge 1,\; v \in [-\tfrac{7}{8}, 0]\bigr).
+\end{equation}
+On the compact subset $\mathcal{K} \subset \mathcal{S}$, choose $\delta > 0$ such that $|\operatorname{Im} t| \le \frac{5\pi}{6} - \delta$ for all $t \in \mathcal{K}$. For $x < 0$ and $\xi = u + iv$ ($v \in [-\frac{7}{8}, 0]$), $|e^{i(x - \bar{t})\xi}| = e^{-xv - (\operatorname{Im} t)u - (\operatorname{Re} t)v} \le C_{\mathcal{K}}\,e^{-xv + (\frac{5\pi}{6} - \delta)|u|}$. Combining with~\eqref{eq:M-decay} gives $|e^{i(x-\bar{t})\xi}/M(\xi)| \le 16 C_{\mathcal{K}} |u|\,e^{-xv}\,e^{-(\frac{5\pi}{6} + \delta)|u|}$ for $|u| \ge 1$. Shifting the contour on $[-R, R]$ clockwise down to $[-R - \frac{7}{8}i, R - \frac{7}{8}i]$ and letting $R \to \infty$ discards both vertical sides (since $e^{-xv} \le 1$ for $x < 0$, $v \le 0$) and crosses only $\xi_0 = -\frac{3}{4}i$ clockwise, contributing
+\[
+-2\pi i \Res_{\xi = -\frac{3}{4}i}\!\left(\frac{e^{i(x - \bar{t})\xi}}{2\pi M(\xi)}\right)
+= \frac{-i}{M'(-\frac{3}{4}i)}\,e^{\frac{3}{4}(x - \bar{t})}
+= c\,e^{\frac{3}{4}(x - \bar{t})}.
+\]
+Along the horizontal line $\xi = u - \frac{7}{8}i$ ($u \in \R$), $|e^{i(x - \bar{t})(u - 7i/8)}| = e^{\frac{7}{8}x - \frac{7}{8}\operatorname{Re} t - (\operatorname{Im} t)u} \le C'_{\mathcal{K}} e^{7x/8} e^{(\frac{5\pi}{6}-\delta)|u|}$, and since $M(u - \frac{7}{8}i)$ has no zeros on $\R$ and obeys~\eqref{eq:M-decay} for $|u| \ge 1$, the shifted integral is bounded by $C_{\mathrm{rem}}(\mathcal{K})\,e^{7x/8}$ uniformly for $t \in \mathcal{K}$ and $x < 0$.
+\end{proof}
+
+\section{Certified Non-Cancellation at $r = 10^{-20}$ and $h^{-1/4}$ Divergence}\label{sec:blowup}
+
+\begin{proof}[Proof of Theorem~\ref{thm:noncancel-blowup}(a),~(b) and Theorem~\ref{thm:main-analytic}]
+Let $\xi \in K$. By~\eqref{eq:def-K}, $|\xi - c_j| \le \frac{97}{100}$ for some $j \in \{1, 2\}$. Because $|(\pm \frac{i}{2}) - c_j|^2 = \frac{3}{4} + \frac{1}{4} = 1$, the triangle inequality gives $|\xi \mp \frac{i}{2}| \ge 1 - \frac{97}{100} = \frac{3}{100}$ and $|\xi \mp \frac{i}{2}| \le 1 + \frac{97}{100} = \frac{197}{100} < 3$. Hence $|s'(\xi)| = |\xi - \frac{i}{2}|^{-1}|\xi + \frac{i}{2}|^{-1} \le (\frac{100}{3})^2 = \frac{10000}{9}$ and $|T(\xi)| \ge \frac{3/100}{3} = \frac{1}{100}$, so
+\[
+|L(\xi)| = |s'(\xi)|\,|T(\xi)|^{-3/4} \le \frac{10000}{9}\cdot 100^{3/4} < \frac{10000}{9}\cdot 32 = \frac{320000}{9} < 10^5
+\]
+(as $100^3 = 10^6 < 32^4 = 1{,}048{,}576$). Next, at $w = z_r = \frac{i(1-r)}{2(1+r)}$ ($0 < r \le 1$), Pythagoras gives
+\[
+|w - c_j|^2 = \frac{3}{4} + \frac{(1 - r)^2}{4(1 + r)^2} = 1 - \frac{r}{(1 + r)^2},
+\quad
+1 - |w - c_j| = \frac{r}{(1 + r)^2(1 + |w - c_j|)} \ge \frac{r}{4 \cdot 2} = \frac{r}{8} > \frac{r}{10}.
+\]
+Also $|\frac{i}{2} - w| = \frac{r}{1+r} < r$. For $r = 10^{-20}$ and $\zeta \in \overline{D}(w, \frac{r}{10})$, $|\zeta - c_j| \le |w - c_j| + \frac{r}{10} \le 1 - \frac{r}{8} + \frac{r}{10} < 1$ and $|\zeta - c_j| \ge 1 - r - \frac{r}{10} > \frac{97}{100}$, so $\overline{D}(w, \frac{r}{10}) \subset (U_1 \cap U_2) \setminus K$. Applying Theorem~\ref{thm:proj-pert}(b) to $g = K_\nu(\cdot, w)$ on $\overline{D}(w, \frac{r}{10})$ (where $d\nu = d\mu \ge dA$) gives $\|K_\nu(\cdot, w)\|_{L^2(\nu)}^2 = K_\nu(w, w) \le \frac{10}{\sqrt{\pi}\,r}\|K_\nu(\cdot, w)\|_{L^2(\nu)} \le \frac{10}{r}\|K_\nu(\cdot, w)\|_{L^2(\nu)}$, so $\|K_\nu(\cdot, w)\|_{L^2(\nu)} \le \frac{10}{r}$ and Theorem~\ref{thm:proj-pert}(b) yields $\sup_K |K_\nu(\cdot, w)| \le 200\cdot\frac{10}{r} = \frac{2000}{r}$.
+
+At $r = 10^{-20} = (10^{-5})^4$, $T(w) = r > 0$, so $|L(w)| = \frac{(1+r)^2}{r} r^{-3/4} = (1+r)^2 r^{-7/4} > \frac{10^{15}}{r}$. Using $\|\lambda\|_{\TV} < 1000$ from Proposition~\ref{prop:measure-bergman}(a),
+\[
+\left|\int_K L(\xi) K_\nu(\xi, w)\,d\lambda(\xi)\right| < 1000 \cdot 10^5 \cdot \frac{2000}{r} = \frac{2\cdot 10^{11}}{r},
+\]
+whence $|A(w)| \ge \frac{10^{15} - 2\cdot 10^{11}}{r} = \frac{9998\cdot 10^{11}}{r} \ge \frac{4\cdot 10^{14}}{r} > 0$, proving Theorem~\ref{thm:noncancel-blowup}(a).
+
+For $0 < h < 1$, set $x = \log h < 0$, so $s(z_h) = x$ and $D(h) := c\,s'(z_h) h^{3/4}$ has modulus $|D(h)| = c(1+h)^2 h^{-1/4} \ge c\,h^{-1/4}$. Applying Proposition~\ref{prop:strip-contour}(a),(c) on the compact set $\mathcal{K} = s(K \cup \{w\}) \subset \mathcal{S}$ gives
+\[
+\left|\frac{K_\mu(z_h, \xi)}{D(h)} - L(\xi)\right|
+\le \frac{|s'(\xi)|\,C_{\mathrm{rem}}(\mathcal{K})\,e^{\frac{7}{8}\log h}}{c\,h^{3/4}}
+\le \frac{S_{\max} C_{\mathrm{rem}}(\mathcal{K})}{c}\,h^{1/8} \longrightarrow 0
+\qquad (h \downarrow 0^+)
+\]
+uniformly for $\xi \in K \cup \{w\}$. Dividing~\eqref{eq:perturbation-id} at $z = z_h$ by $D(h)$ and passing to the limit $h \downarrow 0^+$ yields $K_\nu(z_h, w)/D(h) \to A(w)$. In particular, for all sufficiently small $h > 0$, $|K_\nu(z_h, w)/D(h)| \ge \frac{1}{2}|A(w)| \ge \frac{2\cdot 10^{14}}{r}$, so $|K_\nu(z_h, w)| \ge c\,(2\cdot 10^{14}/r)\,h^{-1/4}$. Finally, for $h_n = \delta_0 2^{-(n+1)}$, every torus fiber $Z(h_n, \theta_1, \theta_2) = (z_{h_n}, 3e^{i\theta_1}, \frac{17}{5}e^{i\theta_2})$ lies inside $D$ (since $f_1 = -h_n/(1+h_n)^2 < 0$), and combining~\eqref{eq:torus-trace-id} with Theorem~\ref{thm:proj-pert}(a) produces $(\theta_{1,n}, \theta_{2,n}) \in [0, 2\pi]^2$ such that
+\[
+\bigl|S_D\bigl(Z(h_n, \theta_{1,n}, \theta_{2,n}),\, W_0\bigr)\bigr|
+\ge \frac{1}{C}\,\bigl|K_\nu(z_{h_n}, w)\bigr|
+\ge \frac{c\,(2\cdot 10^{14}/r)}{C}\,h_n^{-1/4} \longrightarrow +\infty \qquad (n \to \infty). \qedhere
+\]
+\end{proof}
+
+\section{Positive Companion Bounds}\label{sec:companions}
+
+\subsection{Poisson Density Representation and Non-Reinhardt Infinite-Type Hartogs Domains in $\C^2$}
+
+\begin{proposition}[Harmonic Poisson Representation and Complete Hartogs Boundedness in $\C^2$]\label{prop:poisson-hartogs}
+Let $\Omega \subset \C^n$ be a smooth bounded connected domain and $w \in \Omega$.
+\begin{enumerate}[label=(\alph*)]
+\item Let $p_w \in C^\infty(\partial\Omega)$ be the harmonic-measure Poisson density of the real Euclidean Laplacian at $w$ relative to $\sigma$. Then the boundary trace $k_w \in H^2(\partial\Omega, \sigma)$ equals $S p_w$, where $S : L^2(\partial\Omega, \sigma) \to H^2(\partial\Omega, \sigma)$ is the orthogonal Szeg\H{o} projection. In particular, if $S : H^s(\partial\Omega) \to H^s(\partial\Omega)$ is bounded for a single $s > \frac{2n - 1}{2}$ (e.g.\ $s > \frac{3}{2}$ in $\C^2$), then $\sup_{z \in \Omega}|S_\Omega(z, w)| < \infty$.
+\item Define $\Phi(t) := \int_0^t e^{-1/s}\,ds$ for $t > 0$ and $\Phi(0) := 0$. Then $\Omega_0 := \{(z = x + iy, v) \in \C^2 : x^2 + 2y^2 + \Phi(|v|^2) < 1\}$ is a $C^\infty$-smooth bounded convex (hence pseudoconvex) complete Hartogs domain in $\C^2$ of infinite D'Angelo type at $(1, 0)$ without Reinhardt symmetry, and $\sup_{(z,v) \in \Omega_0}|S_{\Omega_0}((z,v), w)| < \infty$ for every $w \in \Omega_0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) By elliptic boundary regularity for the Dirichlet Green function $G_\Omega(\cdot, w)$ away from the interior pole $w$, $p_w = -\partial_\nu G_\Omega(\cdot, w) \in C^\infty(\partial\Omega)$. Every $f \in \mathcal{A}(\Omega)$ is harmonic on $\Omega$ and continuous on $\overline{\Omega}$, so $f(w) = \int_{\partial\Omega} f\,p_w\,d\sigma = \langle f, p_w\rangle_{L^2(\sigma)} = \langle f, S p_w\rangle_{L^2(\sigma)}$ by Theorem~\ref{thm:proj-pert}(a) (since $p_w$ is real-valued). Density of $\mathcal{A}(\Omega)|_{\partial\Omega}$ identifies $k_w = S p_w$. If $S : H^s(\partial\Omega) \to H^s(\partial\Omega)$ for $s > \frac{\dim_{\R}\partial\Omega}{2} = \frac{2n-1}{2}$, Sobolev embedding on the $(2n-1)$-manifold $\partial\Omega$ gives $S p_w \in C^0(\partial\Omega)$; its Poisson harmonic extension agrees with the holomorphic representative $S_\Omega(\cdot, w)$ and is bounded by $\|S p_w\|_{L^\infty(\partial\Omega)}$ by the maximum principle (cf.\ Boas~\cite[Theorem~1, p.~218]{Boas1985}).
+
+(b) Since $e^{-1/s}$ vanishes to all orders at $0^+$, $\Phi \in C^\infty([0, \infty))$ with $\Phi'(t) = e^{-1/t} > 0$ and $\Phi''(t) = t^{-2}e^{-1/t} > 0$ for $t > 0$, so $v \mapsto \Phi(|v|^2)$ is $C^\infty$, strictly increasing in $|v|$ for $v \ne 0$, and convex. Thus $\rho(z, v) := x^2 + 2y^2 + \Phi(|v|^2) - 1$ is $C^\infty$, proper, and convex; on $\{\rho = 0\}$, either $(x, y) \ne (0, 0)$ (so $\nabla_{x,y}\rho = (2x, 4y) \ne 0$) or $(x, y) = (0, 0)$ (so $\Phi(|v|^2) = 1$, $v \ne 0$, and $\nabla_v \rho \ne 0$). At $(1, 0) \in \partial\Omega_0$, the complex line $v \mapsto (1, v)$ satisfies $\rho(1, v) = \Phi(|v|^2) = O(|v|^N)$ for every $N \in \N$, giving infinite order of contact; $(0.9, 0) \in \Omega_0$ whereas $(0.9i, 0) \notin \Omega_0$ ($2(0.9)^2 = 1.62 > 1$), excluding $z$-rotational symmetry; and $|w| \le 1 \implies \Phi(|wv|^2) \le \Phi(|v|^2)$ makes $\Omega_0$ a smooth bounded complete Hartogs domain in $\C^2$. By Boas and Straube~\cite[Theorem, p.~442]{BoasStraube1989}, $S : C^\infty(\partial\Omega_0) \to C^\infty(\partial\Omega_0)$, and~(a) yields $\sup_{\Omega_0}|S_{\Omega_0}(\cdot, w)| < \infty$.
+\end{proof}
+
+\subsection{Removing Smooth Interior Cavities from the Unit Ball ($n \ge 2$)}
+
+\begin{proof}[Proof of Theorem~\ref{thm:companions}(a) and Analytic Justification of Hypotheses]
+Let $B \subset \C^n$ ($n \ge 2$) be the open unit ball, $K \Subset B$ the closure of a smoothly bounded open set with $\Omega := B \setminus K$ connected, $R := \max_{\eta \in \partial K}\|\eta\| < 1$, $A := \mathcal{H}^{2n-1}(\partial B)$, and $A_K := \mathcal{H}^{2n-1}(\partial K)$. By the Hartogs extension theorem ($n \ge 2$, since $K \Subset B$ is compact with connected complement in $B$), every $f \in \cO(\Omega)$ extends uniquely to $\tilde{f} \in \cO(B)$. If $f \in \mathcal{A}(\Omega)$, since $K \Subset B$ lies strictly inside $B$ and $\tilde{f} = f \in C(\overline{\Omega})$ on $\overline{B} \setminus K$, one immediately has $\tilde{f} \in \mathcal{A}(B)$, and Cauchy estimates on a compact neighborhood of $K$ inside $B$ bound $\|\tilde{f}\|_{L^2(\partial K)} \le C_K \|\tilde{f}\|_{H^2(\partial B)}$. Thus $H^2(\partial\Omega) = H^2(\partial B)$ as vector spaces of holomorphic functions on $B$ (restricted to $\Omega$), with exact squared norm
+\[
+\|f\|_{H^2(\partial\Omega)}^2 = \|f\|_{H^2(\partial B)}^2 + \int_{\partial K} |f(\eta)|^2\,d\sigma_K(\eta).
+\]
+For the Euclidean ball $B$, rotational invariance and reproduction of $1$ at $0$ give $S_B(z, \eta) = A^{-1}(1 - \langle z, \eta\rangle)^{-n}$ ($\langle z, \eta\rangle = \sum_{k=1}^n z_k\bar{\eta}_k$). For $\|z\| \le 1$ and $\|\eta\| \le R < 1$, $|1 - \langle z, \eta\rangle| \ge 1 - \|z\|\,\|\eta\| \ge 1 - R > 0$, giving $|S_B(z, \eta)| \le [A(1-R)^n]^{-1}$; testing along $z = t w/\|w\|$ as $t \uparrow 1^-$ shows $\sup_{\|z\|<1}|S_B(z, w)| = [A(1-\|w\|)^n]^{-1}$.
+
+Let $g \in H^2(\partial B)$ be the Hartogs extension of $S_\Omega(\cdot, w)$. For each $\|z\| < 1$, applying the $\Omega$-reproducing property of $g$ at $w$ to $S_B(\cdot, z) \in \mathcal{A}(B)$ gives $\langle S_B(\cdot, z), g\rangle_{H^2(\partial B)} + \int_{\partial K} S_B(\eta, z)\overline{g(\eta)}\,d\sigma_K(\eta) = S_B(w, z)$. Taking complex conjugates and using $\langle g, S_B(\cdot, z)\rangle_{H^2(\partial B)} = g(z)$ yields
+\[
+g(z) = S_B(z, w) - \int_{\partial K} S_B(z, \eta)g(\eta)\,d\sigma_K(\eta) \qquad (\|z\| < 1).
+\]
+Moreover, expanding $0 \le \|g - S_B(\cdot, w)\|_{H^2(\partial B)}^2 = \|g\|_{H^2(\partial B)}^2 - 2\operatorname{Re} g(w) + S_B(w, w)$ and substituting $g(w) = \|g\|_{H^2(\partial B)}^2 + \|g\|_{L^2(\partial K)}^2$ gives $\|g\|_{H^2(\partial B)}^2 + 2\|g\|_{L^2(\partial K)}^2 \le S_B(w, w) = [A(1-\|w\|^2)^n]^{-1}$. Applying Cauchy--Schwarz on $(\partial K, \sigma_K)$ immediately yields~\eqref{eq:cavity-bound}. (Note that when $K = \overline{B(p_0, \rho)}$ is a closed interior ball, $\partial K$ is strictly pseudoconcave from the $\Omega$ side.)
+\end{proof}
+
+\subsection{Circular Outer Domains and Piecewise-Smooth Bidisc Contrast}
+
+\begin{proposition}[Markov--Bernstein Boundary-to-Interior Polynomial Estimate and Circular Domains]\label{prop:circular-analytic}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item Let $D \subset \C^n$ ($n \ge 1$) be any smooth bounded domain. There exists a constant $C_D > 0$ such that every holomorphic polynomial $P$ on $\C^n$ of total degree at most $j \ge 0$ satisfies
+\begin{equation}\label{eq:poly-markov}
+\|P\|_{L^\infty(D)} \le C_D(1 + j)^n\,\|P\|_{L^2(\partial D, \sigma)}.
+\end{equation}
+\item If in addition $0 \in D$, $D$ is connected, and $e^{i\theta} D = D$ for all $\theta \in \R$ (requiring no pseudoconvexity), then for every $w \in D$ the column $S_D(\cdot, w)$ extends continuously to $\overline{D}$, uniformly for $w$ in compact subsets of $D$. Removing any smooth compact interior cavity $K \Subset D$ ($n \ge 2$, $D \setminus K$ connected) preserves $\sup_{z \in D\setminus K}|S_{D\setminus K}(z, w)| < \infty$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) By smoothness and compactness of $\partial D$, $D$ satisfies a uniform interior ball condition of radius $R > 0$: every $p \in \partial D$ admits a ball $B(q_p, R) \subset D$ tangent to $\partial D$ at $p$. Choose $p \in \partial D$ attaining $M := \|P\|_{L^\infty(D)} = |P(p)|$, and restrict $P$ to the complex normal disk $\Delta_R := \{\zeta \in \C : |\zeta| < R\} \ni \zeta \mapsto q_p + \zeta\frac{p - q_p}{R} =: p(\zeta)$, which is a univariate polynomial $Q(\zeta)$ of degree at most $j$ with $|Q(R)| = M$. Put $b := 1 - \frac{1}{2(j+1)} \in [\frac{1}{2}, 1)$ and $M_b := \max_{|\zeta|=bR}|Q(\zeta)|$. If $j = 0$, $Q$ is constant and $M_b = M$; for $j \ge 1$, $\zeta^{-j} Q(\zeta)$ is holomorphic on $\{|\zeta| > bR\} \cup \{\infty\}$, so the maximum principle gives $(R)^{-j} M \le \sup_{|\zeta|=bR}|\zeta^{-j} Q(\zeta)| = (bR)^{-j} M_b$, hence $M \le b^{-j} M_b$. Since $\log(1/b) = -\log(1 - \frac{1}{2(j+1)}) \le \frac{1}{j+1}$, $b^{-j} \le e^{j/(j+1)} < e$, so there exists $\zeta_*$ with $|\zeta_*| = bR$ and $|P(p(\zeta_*))| \ge M/e$. Because $B(q_p, R) \subset D$, $\operatorname{dist}(p(\zeta_*), \partial D) \ge R - bR = \frac{R}{2(j+1)}$. Applying the subharmonic $L^2$ mean-value inequality to $|P|^2$ on $B\bigl(p(\zeta_*), \frac{R}{4(j+1)}\bigr) \subset D$ gives
+\[
+\frac{M^2}{e^2} \le |P(p(\zeta_*))|^2
+\le \frac{1}{\omega_{2n}\bigl(R/[4(j+1)]\bigr)^{2n}} \int_D |P|^2\,dV
+= C_1 (1 + j)^{2n} \|P\|_{L^2(D)}^2.
+\]
+Finally, let $u \in C^\infty(\overline{D})$ solve the Poisson problem $-\Delta u = 1$ in $D$, $u|_{\partial D} = 0$. By the maximum principle $u \ge 0$ in $D$, so the outward normal derivative satisfies $-\partial_\nu u \ge 0$ and $\sup_{\partial D}(-\partial_\nu u) =: C_2 < \infty$. Since $\Delta(|P|^2) = 4\sum_{k=1}^n |\partial_{z_k} P|^2 \ge 0$, Green's second identity yields
+\[
+\int_D |P|^2\,dV = \int_D |P|^2(-\Delta u)\,dV
+= -\int_D u\,\Delta(|P|^2)\,dV + \int_{\partial D} |P|^2(-\partial_\nu u)\,d\sigma
+\le C_2 \|P\|_{L^2(\partial D, \sigma)}^2,
+\]
+proving~\eqref{eq:poly-markov} with $C_D = e\sqrt{C_1 C_2}$.
+
+(b) Because $z \mapsto e^{i\theta} z$ preserves $D$ and $\sigma$, $U_\theta f(z) := f(e^{i\theta} z)$ is a strongly continuous unitary circle action on $H^2(\partial D, \sigma)$ preserving $\mathcal{A}(D)$ (cf.\ S.-C.~Chen~\cite[Lemmas~2.2--2.3, pp.~227--228]{Chen1991}). The $j$th Fourier projection $Q_j f := (2\pi)^{-1}\int_0^{2\pi} e^{-ij\theta} U_\theta f\,d\theta$ ($j \in \Z$) satisfies $Q_j f(e^{i\theta} z) = e^{ij\theta} Q_j f(z)$ on $D$. Expanding $Q_j f$ in a Taylor series at $0 \in D$ on a small ball $B(0, \varepsilon) \subset D$ and applying the identity theorem on the connected domain $D$ shows $Q_j f \equiv 0$ for $j < 0$ and that $Q_j f$ is a homogeneous holomorphic polynomial of total degree $j$ for $j \ge 0$, with $H^2(\partial D) = \bigoplus_{j=0}^\infty \operatorname{Ran}(Q_j)$ orthogonally. Let $K_j(\cdot, w) := Q_j\bigl(S_D(\cdot, w)\bigr)$. For any compact $L \Subset D$, pick $t > 1$ small enough that $tL \Subset D$. Homogeneity of $\operatorname{Ran}(Q_j)$ gives $\langle P, K_j(\cdot, w)\rangle = P(w) = t^{-j} P(tw) = \langle P, t^{-j} K_j(\cdot, tw)\rangle$ for all $P \in \operatorname{Ran}(Q_j)$, so $K_j(z, w) = t^{-j} K_j(z, tw)$ and $\|K_j(\cdot, tw)\|_{H^2(\partial D)} \le \|S_D(\cdot, tw)\|_{H^2(\partial D)} = \sqrt{S_D(tw, tw)} \le M_L < \infty$ ($w \in L$). Combining~\eqref{eq:poly-markov} with Theorem~\ref{thm:companions}(b) proves uniform convergence on $\overline{D} \times L$. Removing a smooth compact cavity $K \Subset D$ ($n \ge 2$) repeats the identity of Theorem~\ref{thm:companions}(a) with $S_D$ in place of $S_B$, bounding $\|S_{D\setminus K}(\cdot, w)\|_{L^\infty(D\setminus K)} \le \|S_D(\cdot, w)\|_{L^\infty(D)} + |\partial K|^{1/2}\bigl(\sup_{\eta \in \partial K}\|S_D(\cdot, \eta)\|_{L^\infty(D)}\bigr)\sqrt{S_D(w, w)} < \infty$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:companions}(b) and~(c)]
+In Theorem~\ref{thm:companions}(b), setting $r = t^{-1} \in (0, 1)$, standard ratio/root convergence gives $\sum_{k=0}^\infty k^n r^k < \infty$; shifting $k = j + 1$ and multiplying by $t$ yields $\sum_{j=0}^\infty (1+j)^n t^{-j} = t\sum_{j=0}^\infty (j+1)^n r^{j+1} < \infty$, and the Weierstrass $M$-test gives uniform continuity and the stated $L^\infty$ bound on $\overline{D}$. In Theorem~\ref{thm:companions}(c), putting everything over the common denominator $(1 - xs)^2(1 - ys)^2$ reduces the numerator of the four-term topological-boundary integrand to
+\[
+xys^3 + xs^2(1 - ys) + ys^2(1 - xs) + s(1 - xs)(1 - ys) = s,
+\]
+and for $|z_i| \le 1$, $|w_i| < 1$, and $s \in (0, 1]$, $|1 - z_i\bar{w}_i s| \ge 1 - |w_i| > 0$, whence
+\[
+\bigl|S_{\D^2}\bigl((z_1, z_2), (w_1, w_2)\bigr)\bigr|
+\le \frac{1}{2\pi^2}\int_0^1 \frac{s\,ds}{(1 - |w_1|)^2(1 - |w_2|)^2}
+= \frac{1}{4\pi^2(1 - |w_1|)^2(1 - |w_2|)^2}. \qedhere
+\]
+\end{proof}
+
+\section{The Open Problem in $\C^2$}\label{sec:open-c2}
+
+While Theorem~\ref{thm:main-analytic} refutes the general smooth fixed-pole boundedness assertion in $\C^3$ (and hence in $\C^n$ for all $n \ge 3$ by taking smooth torus extensions), \emph{whether $\sup_{z \in \Omega}|S_\Omega(z, w)| < \infty$ holds for every smooth bounded domain $\Omega \subset \C^2$ and every fixed $w \in \Omega$ remains open}. Proposition~\ref{prop:poisson-hartogs}(b) and Proposition~\ref{prop:circular-analytic}(b) rule out counterexamples among smooth bounded complete Hartogs domains in $\C^2$, domains satisfying Catlin's property~(P) (which on smooth bounded pseudoconvex Hartogs domains in $\C^2$ characterizes compactness of the $\bar{\partial}$-Neumann operator), and smooth circular outer domains (with or without smooth interior cavities).
+
+A concrete smooth non-complete winding Hartogs candidate in $\C^2$ reduces to a scalar reproducing-kernel problem: choose $T = 4$ and let $h \in C^\infty(\R)$ be even and convex with $h \equiv 0$ on $[-T, T]$ and $h'(t) > 0$, $h(t) \to +\infty$ on $(T, \infty)$ (e.g.\ $h(t) = \int_0^{|t|-T}(|t|-T-u)e^{-1/u}\,du$ for $|t| > T$). Setting $t = \log|\zeta|$,
+\[
+D_h := \bigl\{(z, \zeta) \in \C^2 : \zeta \ne 0,\; |z e^{-it} - 1|^2 + h(t) < 1\bigr\}
+\]
+is a smooth bounded connected domain in $\C^2$ invariant under $\zeta \mapsto e^{i\beta}\zeta$. Lifting via the right-half-plane logarithm $s = \log(z e^{-it}) + it = x + i\phi$ identifies $\zeta$-rotation-invariant holomorphic functions on $D_h$ with scalar holomorphic functions $g(s)$ on the planar image $G_h$ (since $2e^x\cos(\phi - t) - h(t) > e^{2x}$ is concave on $|\phi - t| < \pi/2$, making every $s$-fiber connected), with induced boundary pushforward weight $2\pi R(t)e^t\sqrt{e^{2t} + (R'(t) + \sin\alpha)^2}\,d\alpha\,dt$ ($R(t) = \sqrt{1 - h(t)}$). Determining whether the scalar reproducing kernel $K_{\mu_h}(s, s_0)$ is unbounded as $s$ approaches the winding boundary end for some $s_0 \in G_h$ remains an open two-dimensional question.
+
+\appendix
+\section{Theorem-to-Lean Concordance}\label{app:concordance}
+
+\medskip
+\begin{center}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Paper} & \textbf{\lean{SzegoFixedPoleStatements} Declaration} & \textbf{Scope} \\
+\midrule
+Thm.~\ref{thm:smoothing-geom}(a) & \lean{smooth\_abs\_smoothing\_exists} & Unconditional \\
+Thm.~\ref{thm:smoothing-geom}(b) & \lean{smooth\_two\_torus\_domain\_geometry} & Unconditional \\
+Thm.~\ref{thm:smoothing-geom}(c) & \lean{planar\_projection\_and\_perturbation\_localization} & Unconditional \\
+Thm.~\ref{thm:proj-pert}(a) & \lean{invariant\_subspace\_projection\_and\_torus\_sup} & Unconditional \\
+Thm.~\ref{thm:proj-pert}(b) & \lean{holomorphic\_disk\_mean\_value\_and\_compact\_eval\_bound} & Unconditional \\
+Thm.~\ref{thm:proj-pert}(c) & \lean{reproducing\_kernel\_perturbation\_identity} & Unconditional \\
+Thm.~\ref{thm:mobius-strip}(a) & \lean{mobius\_cusp\_and\_lens\_strip\_ray} & Unconditional \\
+Thm.~\ref{thm:mobius-strip}(b) & \lean{strip\_laplace\_weight\_and\_simple\_pole} & Unconditional \\
+Thm.~\ref{thm:noncancel-blowup}(a) & \lean{fixed\_pole\_noncancellation\_at\_ten\_neg\_twenty} & Unconditional \\
+Thm.~\ref{thm:noncancel-blowup}(b) & \lean{fixed\_pole\_szego\_blowup\_in\_dim\_three} & Explicit hyp. \\
+Thm.~\ref{thm:companions}(a) & \lean{ball\_cavity\_szego\_uniform\_bound} & Ball uncond.; cav.\ hyp. \\
+Thm.~\ref{thm:companions}(b) & \lean{circular\_domain\_mode\_summability\_and\_bound} & Sum uncond.; mode hyp. \\
+Thm.~\ref{thm:companions}(c) & \lean{bidisc\_topological\_boundary\_fixed\_pole\_bound} & Unconditional \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{BarrettEhsaniPeloso2015}
+D.~E. Barrett, D.~Ehsani, and M.~M. Peloso,
+\emph{Regularity of projection operators attached to worm domains},
+Doc.\ Math.\ \textbf{20} (2015), 1207--1225,
+\texttt{doi:10.4171/DM/517}.
+
+\bibitem{Boas1985}
+H.~P. Boas,
+\emph{Regularity of the Szeg\H{o} projection in weakly pseudoconvex domains},
+Indiana Univ.\ Math.\ J.\ \textbf{34} (1985), no.~1, 217--223,
+\texttt{doi:10.1512/iumj.1985.34.34013}.
+
+\bibitem{Boas1987}
+H.~P. Boas,
+\emph{The Szeg\H{o} projection: Sobolev estimates in regular domains},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{300} (1987), no.~1, 109--132,
+\texttt{doi:10.1090/S0002-9947-1987-0871667-7}.
+
+\bibitem{BoasStraube1989}
+H.~P. Boas and E.~J. Straube,
+\emph{Complete Hartogs domains in $\C^2$ have regular Bergman and Szeg\H{o} projections},
+Math.\ Z.\ \textbf{201} (1989), no.~3, 441--454,
+\texttt{doi:10.1007/BF01214907}.
+
+\bibitem{BoasStraube1991}
+H.~P. Boas and E.~J. Straube,
+\emph{Sobolev estimates for the $\bar{\partial}$-Neumann operator on domains in $\C^n$ admitting a defining function that is plurisubharmonic on the boundary},
+Math.\ Z.\ \textbf{206} (1991), no.~1, 81--88,
+\texttt{doi:10.1007/BF02571327}.
+
+\bibitem{Chen1991}
+S.-C. Chen,
+\emph{Real analytic regularity of the Szeg\H{o} projection on circular domains},
+Pacific J.\ Math.\ \textbf{148} (1991), no.~2, 225--235,
+\texttt{doi:10.2140/pjm.1991.148.225}.
+
+\bibitem{Knopf1989}
+P.~M. Knopf,
+\emph{Mapping properties of the Szeg\H{o} operator for the bidisc},
+Indiana Univ.\ Math.\ J.\ \textbf{38} (1989), no.~1, 59--74,
+\texttt{doi:10.1512/iumj.1989.38.38002}.
+
+\bibitem{Knopf1991}
+P.~M. Knopf,
+\emph{$L^p$ and Sobolev space mapping properties of the Szeg\H{o} operator for the polydisc},
+Illinois J.\ Math.\ \textbf{35} (1991), no.~2, 331--338,
+\texttt{doi:10.1215/ijm/1255987901}.
+
+\bibitem{McNealStein1997}
+J.~D. McNeal and E.~M. Stein,
+\emph{The Szeg\H{o} projection on convex domains},
+Math.\ Z.\ \textbf{224} (1997), no.~4, 519--553,
+\texttt{doi:10.1007/PL00004593}.
+
+\bibitem{MO424812}
+MathOverflow Question~424812,
+\emph{Do Szeg\H{o} kernel in one variable by fixing another variable in a $C^\infty$ bounded domain be bounded?},
+posed June 16, 2022, \url{https://mathoverflow.net/questions/424812}.
+
+\bibitem{MonguzziPeloso2017}
+A.~Monguzzi and M.~M. Peloso,
+\emph{Regularity of the Szeg\H{o} projection on model worm domains},
+Complex Var.\ Elliptic Equ.\ \textbf{62} (2017), no.~9, 1287--1313,
+\texttt{doi:10.1080/17476933.2016.1250409}, \texttt{arXiv:1602.02615}.
+
+\bibitem{NRSW1989}
+A.~Nagel, J.-P. Rosay, E.~M. Stein, and S.~Wainger,
+\emph{Estimates for the Bergman and Szeg\H{o} kernels in $\C^2$},
+Ann.\ of Math.\ (2) \textbf{129} (1989), no.~1, 113--149,
+\texttt{doi:10.2307/1971487}.
+
+\bibitem{Stein1972}
+E.~M. Stein,
+\emph{Boundary Behavior of Holomorphic Functions of Several Complex Variables},
+Mathematical Notes, no.~11, Princeton University Press, Princeton, NJ, 1972.
+
+\bibitem{Straube2010}
+E.~J. Straube,
+\emph{Lectures on the $L^2$-Sobolev Theory of the $\bar{\partial}$-Neumann Problem},
+ESI Lectures in Mathematics and Physics, European Mathematical Society, Z\"urich, 2010,
+\texttt{doi:10.4171/076}.
+
+\end{thebibliography}
+
+\end{document}

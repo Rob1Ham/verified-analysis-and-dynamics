@@ -1,0 +1,27 @@
+# Lean 4 / Lake local build caches and compiled artifacts
+.lake/
+*.olean
+*.olean.*
+*.ilean
+*.ir
+*.ir.sig
+*.c
+*.o
+
+# Python bytecode caches
+__pycache__/
+*.py[cod]
+
+# LaTeX intermediate files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex*
+*.toc
+
+# OS metadata
+.DS_Store

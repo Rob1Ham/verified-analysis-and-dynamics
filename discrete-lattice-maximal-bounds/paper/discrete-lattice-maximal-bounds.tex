@@ -1,0 +1,727 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Discrete Lattice Maximal Bounds: Tensor-Product Cross-Polytope Resolvents, Discrete Bessel Heat, and Combinatorial Shell Jumps},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Hmax}{\mathcal{H}_*}
+\newcommand{\Mmax}{\mathcal{M}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+\newcommand{\us}{\textunderscore\allowbreak}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\vspace*{-18pt}
+\begin{center}
+{\LARGE\bfseries Discrete Lattice Maximal Bounds:\\[2pt]
+Tensor-Product Cross-Polytope Resolvents, Discrete\\[2pt]
+Bessel Heat, and Combinatorial Shell Jumps\par}
+\vspace{4pt}
+{\large Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{2pt}
+{\normalsize December 2026\par}
+\end{center}
+
+\vspace{-4pt}
+\begin{abstract}
+\noindent
+We study dimension-dependent and dimension-free bounds for centered discrete maximal operators on $\Z^d$ associated with discrete $\ell_1^d$ cross-polytopes $B_1^d(0, R) \cap \Z^d$ and discrete $\ell_2^d$ Euclidean balls $B_k^d = \{z \in \Z^d : \|z\|_2^2 \le k\}$, together with the continuous-time Bessel heat semigroup $p_t^{\Z^d}(z) = \prod_{j=1}^d e^{-2t} I_{|z_j|}(2t)$. First, for discrete cross-polytopes, Kosz, Niksi\'nski, and Wr\'obel (\texttt{arXiv:2604.15844v1}, 2026) left open whether restricted-radius cross-polytope maximal operators satisfy dimension-free or sub-polynomial $\ell^p(\Z^d)$ bounds in the sub-Gaussian regime $1 < p < 2$, $R < d^{3/2}$. Introducing the $d$-fold tensor-product discrete Laplace resolvent $G_r^{\otimes d}(x) = ((1-r)/(1+r))^d r^{\|x\|_1}$ ($\tau = r/(1-r)^2$), whose level sets match $\ell_1^d$ spheres on $\Z^d$ while representing a Laplace mixture of symmetric Markov semigroups, we prove Delannoy symmetry $D(d, R) = D(R, d)$, algebraic $(d \leftrightarrow R)$ saddle duality $\Lambda_{\mathrm{res}}(d, R) = \Lambda_{\mathrm{res}}(R, d)$, the volume sandwich $(2\lfloor R\rfloor)^d/d! \le D(d, \lfloor R\rfloor) \le (2R+d)^d/d!$, and the restricted-radius bound $\|\Mmax_{*, E, B_1^d}^{\Z^d} f\|_{\ell^p(\Z^d)} \le C_* \sqrt{\min(d, \max(1, R_{\max}))}\,\frac{p}{p - 1}\,\|f\|_{\ell^p(\Z^d)}$ ($1 < p < \infty$), yielding dimension-free $O_p(\sqrt{R_{\max}})$ bounds for bounded radii and uniform $O_p(\sqrt{d})$ bounds across all radii on $1 < p < \infty$, alongside $O(d\log(1+d))$ full-radius and $O(\log(1+d))$ dyadic ($d \ge 2$) weak-type $(1,1)$ bounds. Second, for discrete Euclidean balls, we formalize divisible-sandpile partial-balayage mass and zero-$2d$-loss boundary-flux bounds on $\Z^d$, unit-ball Bessel heat domination $< e$, telescopic Bessel-ratio bounds, and a Jacobi-theta-free cutoff synthesis at $k = d^3$ yielding $O(\sqrt{d}\log(1+d))$ dyadic and $O(d\log(1+d))$ full-radius weak-type $(1,1)$ bounds under discrete Bessel-heat hypotheses. Third, we prove two unconditional combinatorial shell theorems: on active Euclidean shells $1 \le k \le d$, $\lfloor k(1 + \frac{1}{3d})^2\rfloor = k$ freezes $B_2(0, (1 + \frac{1}{3d})\sqrt{k}) \cap \Z^d = B_2(0, \sqrt{k}) \cap \Z^d$ identically (contrasting with continuum radii $r = 1 - \varepsilon$, where microdoubling jumps by $2d + 1$), while double-counting $0 \mapsto \pm 1$ coordinate flips proves $2(d - m)|S_m^d| \le (m + 1)|S_{m+1}^d|$ for all $0 \le m \le d$. Every headline theorem in \lean{lean/Statement.lean} has a complete written proof and a Lean~4 (\lean{v4.36.0} / Mathlib4) formalization using standard foundations only.
+\end{abstract}
+
+\vspace{0pt}
+{\small\noindent\textbf{Methodology and Formal Verification Disclosure.}
+This exposition and its accompanying Lean~4 formalization were developed with AI assistance and verified mechanically against the Lean~4 kernel (\lean{leanprover/lean4:v4.36.0}, pinned Mathlib4 commit \lean{fc4f59e577\allowbreak feb1a49566\allowbreak 71bc04ac18\allowbreak aaaf8cd842}) with zero \lean{sorry} placeholders, zero custom axioms, and zero \lean{native\us decide} calls. Every headline theorem in \lean{lean/Statement.lean} uses exclusively definitions from Mathlib4 and the Lean~4 core libraries (verified mechanically in \lean{lean/Audit.lean}). For complete transparency regarding hypotheses: ten of the fifteen headline theorems in \lean{lean/Statement.lean}---Theorems~\ref{thm:resolvent-delannoy}(a)--(c), \ref{thm:cross-polytope}(a), \ref{thm:euclid-balls}(a)--(c), and \ref{thm:shell-jumps}(a)--(c)---are proved \emph{unconditionally} from first principles; the remaining five synthesis and transference theorems---Theorems~\ref{thm:cross-polytope}(b)--(e) and~\ref{thm:euclid-balls}(d)---accept external analytic inputs (symmetric Markov semigroup $p/(p-1)$ maximal inequalities~\cite{Stein1970,CHMNW2026}, uniform Delannoy saddle asymptotics $C_*$~\cite{KNW2026}, continuous centered and $d$-lacunary $\ell_1^d$ weak-type $(1,1)$ constants $C_{\mathrm{cont}}, C_{\mathrm{lac}}$~\cite{SteinStromberg1983,Aldaz2017}, an explicit discrete-lattice Bessel-heat logarithmic weak-type $(1,1)$ constant $C_{\mathrm{heat}}$ serving as the $\Z^n$ counterpart of~\cite[Theorem~1.2]{SpectorStockdale2026}, and the macroscopic $k > n^3$ Bessel heat lower bound $c_{\mathrm{bessel}}$ on $B_k^n$) as explicit, pure-Mathlib4 hypotheses in their theorem signatures rather than as axioms (with the unconditional $\ell^\infty$, shell-domination, and small-scale strong $\ell^1$ conjuncts of Theorem~\ref{thm:cross-polytope}(b) and~(d) scoped outside those hypotheses). Following scholarly practice when MathSciNet and zbMATH bibliographic checks have not yet been carried out, results established in this work are described as \emph{proved here} rather than claimed as priority results.\par}
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Background and Literature Context}
+
+In continuous Euclidean space $\R^d$, Stein and Str\"omberg~\cite{SteinStromberg1983} proved dimension-free $L^p(\R^d)$ bounds ($p > 1$, building on Stein's spherical maximal method) and linear $O(d)$ weak-type $(1,1)$ bounds for Euclidean balls via Hopf--Dunford--Schwartz ergodic theory and unaveraged Gaussian heat comparisons of order $\Gamma(\frac{d}{2}+1)(2e/d)^{d/2} \sim \sqrt{\pi d}$~\cite[Theorems~3--4, pp.~264--266]{SteinStromberg1983}, alongside an $O(d\log d)$ weak-type $(1,1)$ bound for centered balls of arbitrary norms~\cite[Theorem~1, p.~260]{SteinStromberg1983}, while Knopf~\cite{Knopf1986,Knopf1987} (with middle-cap refinement by H.-Q.~Li~\cite{Li2013}) established spherical Poisson and heat-subordination weak-type $(1,1)$ bounds on $S^{d-1}$ with tangent-hyperplane Euclidean transference; dimension-free $L^p(\R^d)$ bounds were subsequently established by Bourgain for symmetric convex bodies at $p = 2$ (and $p > 3/2$)~\cite{Bourgain1986} and for cubes across all $p > 1$~\cite{Bourgain2014}. More recently, Naor and Tao~\cite[Theorem~2.1, p.~743; Lemma~3.1, p.~746; Theorem~4.1, p.~753]{NaorTao2010} and Naor~\cite[Theorems~1.1--1.2 and Proposition~1.1, pp.~691--692]{Naor2017} developed random-cutout and microdoubling localization methods on metric measure spaces, while Spector and Stockdale~\cite[Theorems~1.1--1.2, pp.~1--2]{SpectorStockdale2026} combined Laplacian partial balayage with Mellin decompositions to obtain $O(\log d)$ weak-type $(1,1)$ bounds for the Euclidean heat maximal operator and $O(\sqrt{d}\log d)$ bounds for Euclidean balls.
+
+Passing from $\R^d$ to the integer lattice $\Z^d$ introduces arithmetic and geometric obstructions with no continuum counterpart. Because $\Z^d$ lacks dilation invariance, discrete balls below the macroscopic Gaussian threshold $R \sim d^{3/2}$ accumulate points in discrete bursts at integer shells rather than smoothly with radius, and unit-cube transference from $\R^d$ breaks down whenever $R \lesssim d$ because $[-1/2, 1/2]^d$ has $\ell_1^d$ radius $d/2$ and $\ell_2^d$ radius $\sqrt{d}/2$. Three recent developments frame the questions studied here:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Discrete $\ell_1^d$ cross-polytopes and the sub-Gaussian $1 < p < 2$ gap.}
+For the discrete cross-polytope $B_1^d(0, R) \cap \Z^d = \{y \in \Z^d : \|y\|_1 \le \lfloor R\rfloor\}$ of cardinality equal to the central Delannoy number $D(d, \lfloor R\rfloor)$, Kosz, Mirek, Plewa, and Wr\'obel~\cite{KMPW2023} and Kosz, Niksi\'nski, and Wr\'obel~\cite[Theorem~1.4, eq.~(1.5), p.~2; Theorems~1.14--1.17 and eq.~(1.20), pp.~4--6]{KNW2026} proved that the full-radius $\ell^2(\Z^d)$ norm grows at least as $c(\log d)^{1/3}$ and at most $O(\sqrt{d})$, established dimension-free $\ell^p(\Z^d)$ bounds for $p \ge 2$ on small scales and for $p > 1$ above the Gaussian scale $R \ge d^{3/2}$, and explicitly left open the sub-Gaussian regime $1 < p < 2$, $R < d^{3/2}$, where circle-method and isotropic Gaussian approximations lose polynomial dimensional factors.
+
+\item \emph{Discrete $1$-symmetric bodies, Euclidean balls, and discrete Bessel heat.}
+For discrete $1$-symmetric convex bodies on $\Z^d$, Niksi\'nski~\cite[Theorem~1.1, p.~2; Lemma~8.1, p.~37]{Niksinski2026} established dimension-free $\ell^p(\Z^d)$ bounds ($p > 1$) in the macroscopic regime together with a $2^m$ cardinality-doubling comparison for small scales, while Hormozi, Niksi\'nski, and Wr\'obel~\cite[Theorems~1--2, p.~2; Lemma~14, pp.~23--25]{HNW2026} established dimension-free $\ell^p(\Z^d)$ bounds ($p \ge 2$) for full discrete Euclidean balls and spheres via Jacobi theta functions and circle-method minor-arc estimates (building on Magyar, Stein, and Wainger~\cite{MagyarSteinWainger2002} and Ionescu~\cite{Ionescu2004}), and Levine and Peres~\cite{LevinePeres2009} developed divisible-sandpile obstacle models on $\Z^d$. Meanwhile, extending Stein's Littlewood--Paley semigroup theory~\cite[Ch.~III]{Stein1970}, Ciccone, Hormozi, Madrid, Niksi\'nski, and Wr\'obel~\cite[Theorem~2.1, p.~7]{CHMNW2026} proved that for any symmetric Markov semigroup on a $\sigma$-finite measure space, the associated maximal operator has exact $L^p$ norm bound $p/(p-1)$ for all $1 < p < \infty$. For the continuous-time Bessel heat kernel $p_t^{\Z^d}(z) = \prod_{j=1}^d e^{-2t} I_{|z_j|}(2t)$, Theorem~\ref{thm:euclid-balls}(d) isolates the exact $\Z^d$ logarithmic weak-type $(1,1)$ heat hypothesis $C_{\mathrm{heat}}$ (mirroring~\cite[Theorem~1.2]{SpectorStockdale2026}) and macroscopic Bessel lower bound $c_{\mathrm{bessel}}$ needed to deduce $O(\sqrt{d}\log(1+d))$ dyadic and $O(d\log(1+d))$ full-radius weak-type $(1,1)$ bounds without Jacobi theta minor-arc estimates.
+
+\item \emph{Microdoubling breakdown vs.\ active-shell stabilization.}
+In continuous normed spaces $(\R^d, \|\cdot\|)$, scaling gives $|B(0, (1 + 1/d)r)| / |B(0, r)| = (1 + 1/d)^d < e$ for every $r > 0$, underpinning Naor's~\cite{Naor2017} $O(1)$-padded cutout reductions. On $\Z^d$, continuum-radius microdoubling fails at $r = 1 - \varepsilon$, where $|B_2(0, r) \cap \Z^d| = 1$ while $|B_2(0, (1 + \frac{1}{3d})r) \cap \Z^d| = 2d + 1$. Isolating how discrete shells behave at \emph{active integer shells} $r = \sqrt{k}$ ($k \in \N$) separates genuine shell growth from quantization jumps.
+\end{enumerate}
+
+\subsection{Summary of Main Theorems}
+
+Throughout, $\N := \{0, 1, 2, \dots\}$. We organize our results into four theorem groups matching the fifteen pure-Mathlib4 declarations in \lean{lean/Statement.lean} (namespace \lean{DiscreteLattice\allowbreak Statements}).
+
+\paragraph{Part I: Tensor-product discrete resolvents and Delannoy saddle duality.}
+For $r \in (0, 1)$, let $G_r(n) := \frac{1-r}{1+r}\,r^{|n|}$ ($n \in \Z$) and $G_r^{\otimes d}(x) := \prod_{j=1}^d G_r(x_j)$ ($x \in \Z^d$). Write $B_1^d(m) := \{y \in \Z^d : \sum_{j=1}^d |y_j| \le m\}$ and $D(d, m) := |B_1^d(m)|$.
+
+\begin{theorem}[Discrete Resolvent PDE, Delannoy Saddle Duality, and Volume Sandwich]\label{thm:resolvent-delannoy}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Discrete resolvent PDE, $\ell_1^d$ sphere factorization, and Laplace mixture; \lean{resolvent\us pde\us factorization\us and\us normalization}, unconditional.)}
+For every $r \in (0, 1)$, $d \in \N$, $k \in \Z$, $x \in \Z^d$, $\tau > 0$, and $\lambda \ge 0$, setting $\tau(r) = r/(1-r)^2$:
+\begin{align}
+G_r(k) - \frac{r}{(1-r)^2}\bigl(G_r(k+1) + G_r(k-1) - 2 G_r(k)\bigr) &= \delta_{0, k}, \label{eq:res-1d-pde}\\
+G_r^{\otimes d}(x) = \left(\frac{1 - r}{1 + r}\right)^d r^{\sum_{j=1}^d |x_j|}, \qquad
+\sum_{y \in \Z^d} G_r^{\otimes d}(y) &= 1, \label{eq:res-tensor}\\
+(1 + \tau\lambda)^{-1} &= \int_0^\infty e^{-u} e^{-u\tau\lambda}\,du. \label{eq:laplace-mix}
+\end{align}
+
+\item \emph{(Delannoy symmetry, $(d \leftrightarrow R)$ saddle duality, and boundary $< e$ bounds; \lean{delannoy\us symmetry\us and\us saddle\us duality}, unconditional.)}
+For all integers $d, R \ge 1$, define the saddle parameter and resolvent domination ratio by
+\begin{equation}\label{eq:saddle-defs}
+r(d, R) := \frac{\sqrt{d^2 + R^2} - d}{R}, \qquad
+\Lambda_{\mathrm{res}}(d, R) := \frac{1}{D(d, R)} \left(\frac{1 + r(d, R)}{1 - r(d, R)}\right)^d r(d, R)^{-R}.
+\end{equation}
+Then $D(d, R) = D(R, d)$, $(1 + r(d, R))/(1 - r(d, R)) = 1/r(R, d)$, $\Lambda_{\mathrm{res}}(d, R) = \Lambda_{\mathrm{res}}(R, d)$, $\Lambda_{\mathrm{res}}(1, R) < e$, and $\Lambda_{\mathrm{res}}(d, 1) < e$.
+
+\item \emph{(Continuous $\ell_1^d$ volume and Delannoy volume sandwich; \lean{delannoy\us volume\us sandwich}, unconditional.)}
+For every integer $d \ge 1$ and real $R \ge 0$, $\mathrm{vol}(\{u \in \R^d : \|u\|_1 \le R\}) = (2R)^d / d!$ and
+\begin{equation}\label{eq:delannoy-sandwich}
+\frac{(2\lfloor R\rfloor)^d}{d!} \le D(d, \lfloor R\rfloor)
+\le \frac{(2\lfloor R\rfloor + d)^d}{d!} \le \frac{(2R + d)^d}{d!}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Part II: Cross-polytope $\ell^p(\Z^d)$ and weak-type $(1,1)$ bounds.}
+For $f : \Z^d \to \R$, define the signed and nonnegative-kernel resolvent maximal operators $G_*^{\otimes d} f(x) := \sup_{r \in (0,1)} |(G_r^{\otimes d} * f)(x)|$ and $G_{*, \mathrm{abs}}^{\otimes d} f(x) := \sup_{r \in (0,1)} \sum_{y \in \Z^d} G_r^{\otimes d}(y)|f(x - y)|$, and set $\Mmax_{*, E, B_1^d}^{\Z^d} f(x) := \sup_{R \in E, R \ge 0} \frac{1}{D(d, \lfloor R\rfloor)} \sum_{y \in B_1^d(\lfloor R\rfloor)} |f(x - y)|$.
+
+\begin{theorem}[Coordinatewise Fubini Lift and Discrete Cross-Polytope Maximal Bounds]\label{thm:cross-polytope}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Coordinatewise Fubini $\ell^p$ and $\ell^\infty$ lift; \lean{coordinate\us fubini\us lp\us lift}, unconditional.)}
+For every $d \in \N$, coordinate $j \in \{1, \dots, d\}$, $1 < p < \infty$, and $1$-dimensional operator $T_1$ with $\|T_1 g\|_{\ell^p(\Z)} \le \frac{p}{p-1}\|g\|_{\ell^p(\Z)}$ and $\|T_1 g\|_{\ell^\infty(\Z)} \le \|g\|_{\ell^\infty(\Z)}$, its fiberwise lift $T_{\mathrm{coord}} f(x) := T_1(k \mapsto f(x + (k - x_j)e_j))(x_j)$ satisfies $\|T_{\mathrm{coord}} f\|_{\ell^p(\Z^d)} \le \frac{p}{p-1}\|f\|_{\ell^p(\Z^d)}$ and $\|T_{\mathrm{coord}} f\|_{\ell^\infty(\Z^d)} \le \|f\|_{\ell^\infty(\Z^d)}$.
+
+\item \emph{(Dimension-free $\ell^p(\Z^d)$ norm $\le p/(p-1)$ and $\ell^\infty$ isometry of $G_*^{\otimes d}$; \lean{resolvent\us maximal\us lp\us norm\us le\us conjugate}.)}
+Unconditionally (without any probability-space or semigroup assumption), $\|G_{*, \mathrm{abs}}^{\otimes d} f\|_{\ell^\infty(\Z^d)} = \|f\|_{\ell^\infty(\Z^d)}$ and $G_*^{\otimes d} f(x) \le \Mmax_{*, [0,\infty), B_1^d}^{\Z^d} f(x)$ for every $x \in \Z^d$. Moreover, if $(G_r^{\otimes d} * f)(x) = \int_\Omega T_u(r/(1-r)^2) f(x)\,dP(u)$ on a probability space $(\Omega, P)$ whose fibers satisfy $\|\sup_{\tau > 0} |T_u(\tau) f|\|_{\ell^p(\Z^d)} \le \frac{p}{p-1}\|f\|_{\ell^p(\Z^d)}$ $P$-almost surely ($1 < p < \infty$), then
+\begin{equation}\label{eq:res-lp}
+\bigl\|G_*^{\otimes d} f\bigr\|_{\ell^p(\Z^d)} \le \frac{p}{p - 1}\,\|f\|_{\ell^p(\Z^d)}.
+\end{equation}
+
+\item \emph{(Restricted-radius cross-polytope $\ell^p(\Z^d)$ bound across all $1 < p < \infty$; \lean{cross\us polytope\us maximal\us lp\us bound}.)}
+Assuming $\Lambda_{\mathrm{res}}(n, m) \le C_* \sqrt{\min(n, m)}$ for all $n, m \ge 1$ ($C_* > 0$) and the probability-mixture hypothesis of~(b) applied to $|f|$, every integer $d \ge 1$, exponent $1 < p < \infty$, and radius set $E \subseteq (-\infty, R_{\max}]$ satisfy
+\begin{equation}\label{eq:cross-lp}
+\bigl\|\Mmax_{*, E, B_1^d}^{\Z^d} f\bigr\|_{\ell^p(\Z^d)}
+\le C_* \sqrt{\min\bigl(d, \max(1, R_{\max})\bigr)}\,\frac{p}{p - 1}\,\|f\|_{\ell^p(\Z^d)}.
+\end{equation}
+
+\item \emph{(Small-scale strong $(\ell^1, \ell^1)$ and full-radius $O(d\log(1+d))$ weak-type $(1,1)$ bound; \lean{cross\us polytope\us full\us radius\us weak\us one\us one}.)}
+For every $d \ge 1$ and $f : \Z^d \to \R$, small cross-polytope scales $R \le d^2$ satisfy the unconditional strong $(\ell^1, \ell^1)$ bound
+\[
+\sum_{x \in \Z^d} \sup_{0 \le m \le d^2} \frac{1}{D(d, m)} \sum_{y \in B_1^d(m)} |f(x - y)|
+\le 20\,d\log(1 + d)\,\|f\|_{\ell^1(\Z^d)},
+\]
+and given any continuous centered $\ell_1^d$-ball weak-type $(1,1)$ constant $C_{\mathrm{cont}} \ge 0$ on $\R^d$, the full-radius discrete cross-polytope maximal operator satisfies weak-type $(1,1)$ bound $20\,d\log(1 + d) + e\,C_{\mathrm{cont}}$.
+
+\item \emph{(Dyadic cross-polytope $O(\log(1+d))$ weak-type $(1,1)$ bound; \lean{cross\us polytope\us dyadic\us weak\us one\us one}.)}
+For every $d \ge 2$, given any continuous $d$-lacunary $\ell_1^d$-ball weak-type $(1,1)$ constant $C_{\mathrm{lac}} \ge 0$ on $\R^d$, the dyadic discrete cross-polytope maximal operator
+\[
+\Mmax_{\mathrm{dyad}, B_1^d}^{\Z^d} f(x) := \sup_{m \ge 0} \frac{1}{D(d, 2^m)} \sum_{y \in B_1^d(2^m)} |f(x - y)|
+\]
+satisfies weak-type $(1,1)$ bound $\bigl(\frac{2\log d}{\log 2} + 1\bigr) + \lceil\log_2(d + 1)\rceil\,e\,C_{\mathrm{lac}}$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Part III: Discrete Bessel heat, obstacle partial balayage, and discrete Euclidean balls.}
+Let $B_k^d := \{z \in \Z^d : \sum_{j=1}^d z_j^2 \le k\}$ ($k \in \N$), $\omega_d := \pi^{d/2}/\Gamma(\frac{d}{2} + 1)$, and $p_t^{\Z^d}(z) := \prod_{j=1}^d e^{-2t} I_{|z_j|}(2t)$, where $I_m(s) = \sum_{q=0}^\infty \frac{(s/2)^{m+2q}}{q!\,(m+q)!}$.
+
+\begin{theorem}[Discrete Obstacle Balayage, Bessel Heat Domination, and Euclidean Ball Bounds]\label{thm:euclid-balls}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Discrete obstacle partial balayage and zero-$2d$-loss boundary flux; \lean{discrete\us obstacle\us balayage\us and\us boundary\us flux}, unconditional.)}
+Let $\Omega \subseteq Q$ be finite subsets of $\Z^d$, $\kappa \ge 0$, and $u, \nu : \Z^d \to \R$ satisfy $u \ge 0$, $u > 0$ on $\Omega$, $u = 0$ outside $\Omega$ (and outside $Q$), $\nu + \Delta_{\Z^d} u \ge 0$ on $Q$, $\nu + \Delta_{\Z^d} u = \kappa$ on $\Omega$, and $\Delta_{\Z^d} u \le \kappa$ outside $\Omega$, where $\Delta_{\Z^d} u(x) = \sum_{i=1}^d (u(x + e_i) + u(x - e_i) - 2 u(x))$. Then $\kappa\,|\Omega| \le \sum_{w \in Q} \nu(w)$, the scalar Gamma-resolvent weight satisfies $r^j e^{-r}/j! \le (j + 1)^{-1/2}$ ($r \ge 0, j \in \N$), and for any profile $0 \le z_j \le (j + 1)^{-1/2} u$ on $\Omega$, the boundary-flux absorption layer
+\[
+\rho_j(x) := \begin{cases}
+(\kappa / u(x))\,z_j(x) & \text{if } x \in \Omega,\\
+\sum_{y \in N(x) \cap \Omega} z_j(y) & \text{if } x \notin \Omega
+\end{cases}
+\]
+satisfies $0 \le \rho_j(x) \le (j + 1)^{-1/2}\kappa$ at every $x \in \Z^d$, where $N(x) = \{x \pm e_i : 1 \le i \le d\}$.
+
+\item \emph{(Unit-ball Bessel heat domination $< e$, hypercube corner factorization, and telescopic Bessel-ratio bound; \lean{discrete\us bessel\us heat\us unit\us ball\us and\us corner}, unconditional.)}
+For every $d \ge 1$, $z \in B_1^d$, $t \in \R$, $\tau > 0$, and $m \in \N$, one has $|B_1^d| = 2d + 1$, $(1, \dots, 1) \in B_d^d$,
+\[
+\frac{1 / |B_1^d|}{p_{1/(2d)}^{\Z^d}(z)} \le \frac{2 e d}{2d + 1} < e, \qquad
+p_t^{\Z^d}(1, \dots, 1) = \bigl(e^{-2t} I_1(2t)\bigr)^d,
+\]
+and $\prod_{j=0}^{m-1} \bigl(1 + \frac{j+1/2}{\tau} + \frac{(j+1/2)^2}{2\tau^2} + \frac{j+1}{\tau^2}\bigr) \le \exp\!\bigl(\frac{m^2}{2\tau} + \frac{m^2}{\tau^2}\bigr)$.
+
+\item \emph{(Discrete Euclidean-ball volume sandwich and $2^m$-bucket strong $(\ell^1, \ell^1)$ bounds; \lean{discrete\us euclid\us ball\us volume\us and\us bucket\us l1}, unconditional.)}
+For every $d \ge 1$, $k \ge d^3$, and $f : \Z^d \to \R$, writing $\mathrm{Avg}_m f(x) := \frac{1}{|B_m^d|} \sum_{z \in B_m^d} |f(x - z)|$:
+\begin{gather*}
+e^{-1}\,\omega_d\,k^{d/2} \le |B_k^d| \le \omega_d \bigl(\sqrt{k} + \tfrac{1}{2}\sqrt{d}\bigr)^d,\\
+\sum_{x \in \Z^d} \sup_{0 \le m \le d^3} \mathrm{Avg}_m f(x) \le 22\,d\log(1 + d)\,\|f\|_{\ell^1(\Z^d)},\\
+\sum_{x \in \Z^d} \sup_{(2^m)^2 \le d^3} \mathrm{Avg}_{(2^m)^2} f(x) \le 5\log(1 + d)\,\|f\|_{\ell^1(\Z^d)}.
+\end{gather*}
+
+\item \emph{(Dyadic $O(\sqrt{d}\log(1+d))$ and full-radius $O(d\log(1+d))$ discrete Euclidean-ball weak-type $(1,1)$ bounds; \lean{discrete\us euclid\us ball\us weak\us one\us one\us bounds}.)}
+Suppose the continuous-time Bessel heat maximal operator $\Hmax^{\Z^n} g(x) = \sup_{t > 0} |(p_t^{\Z^n} * g)(x)|$ satisfies weak-type $(1,1)$ bound $C_{\mathrm{heat}} \log(1 + n)$ ($C_{\mathrm{heat}} > 0$) for all $n \ge 1$ and $g \in \ell^1(\Z^n)$, and $p_{k/(2n)}^{\Z^n}(z) \ge c_{\mathrm{bessel}}\bigl(\frac{n}{2\pi e k}\bigr)^{n/2}$ for all $n \ge 1$, $k > n^3$, and $z \in B_k^n$ ($c_{\mathrm{bessel}} > 0$). Setting $C_{\mathrm{dom}} := 3 e / c_{\mathrm{bessel}}$, every $d \ge 1$ and $f : \Z^d \to \R$ satisfy weak-type $(1,1)$ bounds
+\begin{align*}
+\lambda\,\#\bigl\{x \in \Z^d : \sup_{m \ge 0} \mathrm{Avg}_{(2^m)^2} f(x) > \lambda\bigr\}
+&\le (5 + C_{\mathrm{dom}} C_{\mathrm{heat}})\sqrt{d}\log(1 + d)\,\|f\|_{\ell^1(\Z^d)},\\
+\lambda\,\#\bigl\{x \in \Z^d : \sup_{k \ge 0} \mathrm{Avg}_k f(x) > \lambda\bigr\}
+&\le (22 + C_{\mathrm{dom}} C_{\mathrm{heat}})\,d\log(1 + d)\,\|f\|_{\ell^1(\Z^d)}
+\end{align*}
+for all $\lambda > 0$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Part IV: Combinatorial active-shell freeze and bipartite shell-jump lower bounds.}
+Write $S_m^d := \{z \in \Z^d : \sum_{j=1}^d z_j^2 = m\}$ for the discrete Euclidean sphere of squared radius $m \in \N$.
+
+\begin{theorem}[Active-Shell Freeze and Bipartite Shell-Jump Lower Bounds]\label{thm:shell-jumps}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Exact active-shell freeze on $(\Z^d, \|\cdot\|_2)$ vs.\ continuum radius jump; \lean{active\us shell\us freeze\us and\us continuum\us jump}, unconditional.)}
+For every $d \ge 1$ (in particular $d \ge 2$) and every integer $1 \le k \le d$, one has $\lfloor k(1 + \frac{1}{3d})^2\rfloor = k$, so
+\[
+B_2\!\left(0, \Bigl(1 + \frac{1}{3d}\Bigr)\sqrt{k}\right) \cap \Z^d
+= B_2(0, \sqrt{k}) \cap \Z^d, \qquad
+\frac{|B_{\lfloor k(1 + 1/(3d))^2\rfloor}^d|}{|B_k^d|} = 1.
+\]
+By contrast, for every $0 < \varepsilon \le \frac{1}{3d + 1}$ and $r := 1 - \varepsilon < 1$, one has $B_2(0, r) \cap \Z^d = \{0\}$ ($|B_{\lfloor r^2\rfloor}^d| = 1$) whereas $B_2(0, (1 + \frac{1}{3d})r) \cap \Z^d = B_1^d$ ($|B_{\lfloor((1 + 1/(3d))r)^2\rfloor}^d| = 2d + 1$).
+
+\item \emph{(Active-shell $(2d)$-microdoubling on Delannoy cross-polytopes; \lean{delannoy\us active\us shell\us microdoubling}, unconditional.)}
+For every $d \ge 1$, $\lfloor m(1 + \frac{1}{2d})\rfloor = m$ and $D(d, \lfloor m(1 + \frac{1}{2d})\rfloor) = D(d, m)$ for all $1 \le m < 2d$, while $D(d, \lfloor m(1 + \frac{1}{2d})\rfloor) < e^{3/4}\,D(d, m)$ for all $m \ge 2d^2$.
+
+\item \emph{(Sub-mesoscopic bipartite shell-jump lower bound, cumulative ball jump, and Minkowski inclusion; \lean{bipartite\us shell\us jump\us and\us minkowski\us sum}, unconditional.)}
+For all integers $d, m, k \ge 0$ with $m \le d$:
+\begin{enumerate}[label=(\roman*)]
+\item $2(d - m)|S_m^d| \le (m + 1)|S_{m+1}^d|$;
+\item if $3k + 1 < 2d$, then $2(d - k)|B_k^d| < (k + 1)|B_{k+1}^d|$, and if $3(k + 1) \le d$, then $4|B_k^d| < |B_{k+1}^d|$;
+\item $B_{k+1}^d \subseteq B_k^d + B_1^d$.
+\end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+The remainder of the paper gives complete, self-contained mathematical proofs of Theorems~\ref{thm:resolvent-delannoy}--\ref{thm:shell-jumps}: Section~\ref{sec:cross-polytopes} proves Theorems~\ref{thm:resolvent-delannoy} and~\ref{thm:cross-polytope}, Section~\ref{sec:euclid-balls} proves Theorem~\ref{thm:euclid-balls}, Section~\ref{sec:shell-jumps} proves Theorem~\ref{thm:shell-jumps}, and Appendix~\ref{app:concordance} records the complete theorem-to-Lean concordance.
+
+\section{Tensor-Product Resolvents and Discrete Cross-Polytopes}\label{sec:cross-polytopes}
+
+\subsection{Geometric Intuition: Why Tensor-Product Resolvents Match Cross-Polytopes}
+
+To see why isotropic heat or circle-method kernels struggle with discrete cross-polytopes $B_1^d(m) = \{y \in \Z^d : \|y\|_1 \le m\}$ in the sub-Gaussian regime $1 < p < 2$, $R < d^{3/2}$~\cite{KNW2026}, compare the level sets of the continuous-time simple random walk heat kernel $p_t^{\Z^d}(y) = \prod_{j=1}^d e^{-2t} I_{|y_j|}(2t)$ against the facets of $B_1^d(m)$. For small and moderate times, $I_k(2t) \approx t^k / k!$ decays factorially rather than exponentially in $k$, curving the superlevel sets away from $\sum_{j=1}^d |y_j| = m$; for large times $t \gg d$, $p_t^{\Z^d}$ becomes isotropic Gaussian, whose $\ell_2^d$ spheres mismatch $\ell_1^d$ cross-polytopes by exponential volumetric factors in~$d$.
+
+Instead of a single heat time $t$, consider the \emph{one-dimensional discrete Laplace resolvent} $(I - \tau \Delta_{\Z})^{-1} \delta_0$, which is an exponential Laplace mixture of $1$-dimensional heat kernels and has exact two-sided geometric profile $G_r(n) = \frac{1-r}{1+r}\,r^{|n|}$ ($\tau = r/(1-r)^2$). Because $r^{|y_1|} \cdots r^{|y_d|} = r^{|y_1| + \dots + |y_d|}$, taking the \emph{$d$-fold tensor product} $G_r^{\otimes d}(y) = \prod_{j=1}^d G_r(y_j)$ converts coordinatewise independence directly into exact radial dependence on $\|y\|_1$. Simultaneously, since each $1$-dimensional factor is a Laplace integral of the symmetric continuous-time random walk on $\Z$, $G_r^{\otimes d}$ is an explicit probability mixture (over independent exponential waiting times $u_1, \dots, u_d \sim \mathrm{Exp}(1)$) of anisotropic symmetric Markov semigroups $\exp(\sum_{j=1}^d u_j \tau \Delta_j)$ on $\Z^d$. By Minkowski's integral inequality and the universal $p/(p-1)$ maximal theorem for symmetric Markov semigroups~\cite[Theorem~2.1]{CHMNW2026}, the maximal operator $G_*^{\otimes d}$ has $\ell^p(\Z^d)$ norm at most $p/(p-1)$ across \emph{all} $1 < p < \infty$ and \emph{all} dimensions $d$. Optimizing $r \in (0, 1)$ at the exact saddle point $r(d, R) = (\sqrt{d^2 + R^2} - d)/R$ then uncovers a duality $\Lambda_{\mathrm{res}}(d, R) = \Lambda_{\mathrm{res}}(R, d)$ that exchanges high dimension / small radius ($R \ll d$) with low dimension / large radius ($d \ll R$).
+
+\subsection{Proof of Theorem~\ref{thm:resolvent-delannoy}: Resolvent PDE, Saddle Duality, and Volume Sandwich}
+
+\begin{proof}[Proof of Theorem~\ref{thm:resolvent-delannoy}(a)]
+Fix $r \in (0, 1)$ and write $c_r := \frac{1-r}{1+r}$. We check~\eqref{eq:res-1d-pde} by cases on $k \in \Z$:
+\begin{itemize}
+\item For $k = 0$: $|1| = |-1| = 1$ and $|0| = 0$, so $G_r(1) + G_r(-1) - 2 G_r(0) = 2 c_r(r - 1)$. Multiplying by $\frac{r}{(1-r)^2}$ gives $-\frac{2r}{1-r} c_r = -\frac{2r}{1+r}$, whence
+\[
+G_r(0) - \frac{r}{(1-r)^2}\bigl(G_r(1) + G_r(-1) - 2 G_r(0)\bigr)
+= \frac{1 - r}{1 + r} + \frac{2r}{1 + r} = 1.
+\]
+\item For $k \ge 1$: $|k+1| = k+1$, $|k-1| = k-1$, and $|k| = k$, so
+\[
+G_r(k+1) + G_r(k-1) - 2 G_r(k) = c_r r^{k-1}(r^2 - 2r + 1) = c_r r^{k-1}(1 - r)^2.
+\]
+Multiplying by $\frac{r}{(1-r)^2}$ yields $c_r r^k = G_r(k)$, so the left-hand side of~\eqref{eq:res-1d-pde} vanishes.
+\item For $k \le -1$: evenness $G_r(-n) = G_r(n)$ reduces $k$ to $-k \ge 1$.
+\end{itemize}
+Expanding the $d$-fold product gives $G_r^{\otimes d}(x) = \prod_{j=1}^d c_r r^{|x_j|} = c_r^d r^{\sum_{j=1}^d |x_j|}$. Since $\sum_{n \in \Z} r^{|n|} = 1 + 2\sum_{n=1}^\infty r^n = \frac{1+r}{1-r} = c_r^{-1}$, Tonelli's theorem on $\Z^d$ gives $\sum_{y \in \Z^d} G_r^{\otimes d}(y) = (\sum_{n \in \Z} G_r(n))^d = 1$. Finally, for $\tau > 0$ and $\lambda \ge 0$, integrating $\frac{d}{du}\bigl(-(1+\tau\lambda)^{-1} e^{-(1+\tau\lambda)u}\bigr) = e^{-u} e^{-u\tau\lambda}$ over $(0, \infty)$ yields~\eqref{eq:laplace-mix}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:resolvent-delannoy}(b)]
+First, observe $D(0, R) = D(d, 0) = 1$. For $d, R \ge 1$, slice $B_1^d(R)$ by $x_1 \in \Z$ and write $x' = (x_2, \dots, x_d) \in \Z^{d-1}$:
+\begin{itemize}
+\item $\{x \in B_1^d(R) : x_1 = 0\}$ bijects with $B_1^{d-1}(R)$, contributing $D(d-1, R)$.
+\item Shifting $y_1 = x_1 - 1$ maps $\{x \in B_1^d(R) : x_1 \ge 1\}$ bijectively onto $\{y \in B_1^d(R - 1) : y_1 \ge 0\}$, while shifting $z_1 = x_1 + 1$ maps $\{x \in B_1^d(R) : x_1 \le -1\}$ bijectively onto $\{z \in B_1^d(R - 1) : z_1 \le 0\}$.
+\end{itemize}
+Inside $B_1^d(R - 1)$, the subsets $\{y_1 \ge 0\}$ and $\{z_1 \le 0\}$ cover $B_1^d(R - 1)$ and intersect along $\{w_1 = 0\} \cong B_1^{d-1}(R - 1)$, so their cardinalities sum to $D(d, R - 1) + D(d - 1, R - 1)$. Thus $D(d, R) = D(d - 1, R) + D(d, R - 1) + D(d - 1, R - 1)$; since both boundary values and recurrence are symmetric in $(d, R)$, induction on $d + R$ proves $D(d, R) = D(R, d)$.
+
+Next, for $d, R \ge 1$, set $S := \sqrt{d^2 + R^2}$. Rationalizing gives $r(d, R) = \frac{S - d}{R} = \frac{R}{S + d} \in (0, 1)$. Using $S^2 - R^2 = d^2$, we have the algebraic identity
+\[
+(R + S - d)(S - R) = S^2 - R^2 - d(S - R) = d^2 - d S + d R = d(R - S + d).
+\]
+Because $S < d + R$, both $R - S + d$ and $S - R$ are strictly positive; dividing by $(R - S + d)(S - R)$ yields
+\begin{equation}\label{eq:mobius-duality}
+\frac{1 + r(d, R)}{1 - r(d, R)} = \frac{R + S - d}{R - S + d} = \frac{d}{S - R} = \frac{1}{r(R, d)}.
+\end{equation}
+Raising~\eqref{eq:mobius-duality} to the power $d$ gives $\bigl(\frac{1 + r(d,R)}{1 - r(d,R)}\bigr)^d = r(R, d)^{-d}$, and swapping $(d \leftrightarrow R)$ gives $r(d, R)^{-R} = \bigl(\frac{1 + r(R,d)}{1 - r(R,d)}\bigr)^R$. Together with $D(d, R) = D(R, d)$, this proves $\Lambda_{\mathrm{res}}(d, R) = \Lambda_{\mathrm{res}}(R, d)$.
+
+For the boundary bound $d = 1$, $R \ge 1$, we have $D(1, R) = 2R + 1$. With $S = \sqrt{1 + R^2} < R + 1$, \eqref{eq:mobius-duality} gives $\frac{1 + r(1,R)}{1 - r(1,R)} = S + R < 2R + 1$ and $r(1, R)^{-1} = \frac{S + 1}{R}$. Setting $x := 1/R > 0$, we have $\frac{S + 1}{R} = \sqrt{1 + x^2} + x$. Since $1 + x^2 < 1 + x^2 + \frac{x^4}{4} = (1 + \frac{x^2}{2})^2$, taking square roots gives $\sqrt{1 + x^2} < 1 + \frac{x^2}{2}$, and hence
+\[
+\frac{S + 1}{R} < 1 + x + \frac{x^2}{2} \le e^x = e^{1/R}.
+\]
+Raising to the $R$-th power gives $r(1, R)^{-R} < e$, so $\Lambda_{\mathrm{res}}(1, R) = \frac{S + R}{2R + 1}\,r(1, R)^{-R} < 1 \cdot e = e$. Duality then gives $\Lambda_{\mathrm{res}}(d, 1) = \Lambda_{\mathrm{res}}(1, d) < e$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:resolvent-delannoy}(c)]
+First, we compute $V_d(R) := \mathrm{vol}(\{u \in \R^d : \|u\|_1 \le R\}) = \frac{(2R)^d}{d!}$ for $R \ge 0$ by induction on $d \ge 1$. For $d = 1$, $[-R, R]$ has length $2R = (2R)^1 / 1!$. Assuming the formula for $d - 1 \ge 1$, Tonelli's theorem slices $\{u \in \R^d : \|u\|_1 \le R\}$ along $u_1 \in [-R, R]$ with fiber $\{u' \in \R^{d-1} : \|u'\|_1 \le R - |u_1|\}$, giving
+\[
+V_d(R) = \int_{-R}^R \frac{\bigl(2(R - |u_1|)\bigr)^{d-1}}{(d - 1)!}\,du_1
+= 2 \int_0^R \frac{(2s)^{d-1}}{(d - 1)!}\,ds
+= \frac{(2R)^d}{d!}.
+\]
+
+Next, set $m := \lfloor R\rfloor \in \N$. For the upper bound in~\eqref{eq:delannoy-sandwich}, associate to each lattice point $x \in B_1^d(m)$ its unit cube $Q_x := x + [-1/2, 1/2)^d$ of Lebesgue volume~$1$. Distinct lattice points have disjoint cubes, and for any $u \in Q_x$, the triangle inequality gives $\|u\|_1 \le \|x\|_1 + \|u - x\|_1 \le m + d/2$. Hence $\bigsqcup_{x \in B_1^d(m)} Q_x \subseteq \{u \in \R^d : \|u\|_1 \le m + d/2\}$, so
+\[
+D(d, m) \le V_d(m + d/2) = \frac{(2m + d)^d}{d!} \le \frac{(2R + d)^d}{d!}.
+\]
+For the lower bound $\frac{(2m)^d}{d!} \le D(d, m)$, we induct on $d \ge 1$ for all $m \in \N$. At $d = 1$, $D(1, m) = 2m + 1 \ge 2m$. For the step from $d$ to $d + 1$, slicing $B_1^{d+1}(m)$ along $x_1 \in \{-m, \dots, m\}$ gives
+\[
+D(d + 1, m) = D(d, m) + 2 \sum_{k=0}^{m-1} D(d, k)
+\ge \frac{(2m)^d}{d!} + 2 \sum_{k=0}^{m-1} \frac{(2k)^d}{d!}
+= \frac{2^d}{d!}\left(m^d + 2 \sum_{k=0}^{m-1} k^d\right).
+\]
+On each unit interval $[k, k+1]$, writing $s = (1 - \theta)k + \theta(k+1)$ ($\theta \in [0, 1]$) and applying convexity of $s \mapsto s^d$ on $[0, \infty)$ gives $s^d \le (1 - \theta)k^d + \theta(k+1)^d$; integrating over $\theta \in [0, 1]$ yields the trapezoidal bound $\int_k^{k+1} s^d\,ds \le \frac{1}{2}(k^d + (k+1)^d)$. Summing from $k = 0$ to $m - 1$ telescopes to
+\[
+\frac{m^{d+1}}{d + 1} = \int_0^m s^d\,ds
+\le \sum_{k=0}^{m-1} \frac{k^d + (k + 1)^d}{2}
+= \frac{1}{2}\left(m^d + 2 \sum_{k=0}^{m-1} k^d\right).
+\]
+Multiplying by $\frac{2^{d+1}}{d!}$ gives $\frac{(2m)^{d+1}}{(d+1)!} \le D(d + 1, m)$, completing the induction.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:cross-polytope}: Fubini Lift and Cross-Polytope Maximal Bounds}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cross-polytope}(a)]
+Decompose $\Z^d \cong \Z^{d-1} \times \Z$ by separating coordinate $j$ from the remaining $d - 1$ coordinates $x_{\neq j}$. For each fixed $x_{\neq j} \in \Z^{d-1}$, let $g_{x_{\neq j}}(k) := f(x_{\neq j}, k)$. By definition of $T_{\mathrm{coord}}$ and Tonelli's theorem for counting measure on $\Z^{d-1} \times \Z$,
+\begin{align*}
+\sum_{x \in \Z^d} |T_{\mathrm{coord}} f(x)|^p
+&= \sum_{x_{\neq j} \in \Z^{d-1}} \sum_{k \in \Z} |T_1 g_{x_{\neq j}}(k)|^p\\
+&\le \left(\frac{p}{p - 1}\right)^p \sum_{x_{\neq j} \in \Z^{d-1}} \sum_{k \in \Z} |g_{x_{\neq j}}(k)|^p
+= \left(\frac{p}{p - 1}\right)^p \|f\|_{\ell^p(\Z^d)}^p.
+\end{align*}
+Taking $p$-th roots proves the $\ell^p(\Z^d)$ bound; taking suprema over $x_{\neq j}$ and $k$ proves $\|T_{\mathrm{coord}} f\|_{\ell^\infty} \le \|f\|_{\ell^\infty}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cross-polytope}(b)]
+For the $\ell^\infty$ isometry, since $G_r^{\otimes d}(y) \ge 0$ and $\sum_{y \in \Z^d} G_r^{\otimes d}(y) = 1$, every $r \in (0, 1)$ satisfies $\sum_{y \in \Z^d} G_r^{\otimes d}(y) |f(x - y)| \le \|f\|_{\ell^\infty}$. Conversely, retaining only the $y = 0$ term gives $\sum_{y \in \Z^d} G_r^{\otimes d}(y)|f(x - y)| \ge G_r^{\otimes d}(0)|f(x)| = \bigl(\frac{1-r}{1+r}\bigr)^d |f(x)|$; letting $r \downarrow 0$ sends $\bigl(\frac{1-r}{1+r}\bigr)^d \to 1$, so $G_{*, \mathrm{abs}}^{\otimes d} f(x) \ge |f(x)|$ and hence $\|G_{*, \mathrm{abs}}^{\otimes d} f\|_{\ell^\infty} = \|f\|_{\ell^\infty}$.
+
+For the pointwise domination $G_*^{\otimes d} f(x) \le \Mmax_{*, [0,\infty), B_1^d}^{\Z^d} f(x)$, fix $x \in \Z^d$ and $r \in (0, 1)$, and group $\Z^d$ into concentric $\ell_1^d$ spheres $\{y \in \Z^d : \|y\|_1 = m\}$ ($m \ge 0$). Writing $S_m := \sum_{y \in B_1^d(m)} |f(x - y)| \le D(d, m)\,\Mmax_{*, [0,\infty), B_1^d}^{\Z^d} f(x)$ (with $S_{-1} := 0$) and $r^m = (1 - r)\sum_{k=m}^\infty r^k$, Tonelli's theorem on nonnegative series yields Abel summation by parts:
+\begin{align*}
+|(G_r^{\otimes d} * f)(x)|
+&\le \left(\frac{1 - r}{1 + r}\right)^d \sum_{m=0}^\infty r^m (S_m - S_{m-1})
+= \left(\frac{1 - r}{1 + r}\right)^d (1 - r) \sum_{k=0}^\infty r^k S_k\\
+&\le \Mmax_{*, [0,\infty), B_1^d}^{\Z^d} f(x) \cdot \left(\frac{1 - r}{1 + r}\right)^d (1 - r) \sum_{k=0}^\infty r^k D(d, k)
+= \Mmax_{*, [0,\infty), B_1^d}^{\Z^d} f(x),
+\end{align*}
+where the last equality applies the identical identity to the constant function $1$, for which $\sum_{y \in \Z^d} G_r^{\otimes d}(y) = 1$.
+
+Finally, under the probability-mixture representation $(G_r^{\otimes d} * f)(x) = \int_\Omega T_u(r/(1-r)^2) f(x)\,dP(u)$, taking absolute values and suprema over $r \in (0, 1)$ (where $\tau = r/(1-r)^2 > 0$) gives $G_*^{\otimes d} f(x) \le \int_\Omega M_u f(x)\,dP(u)$ pointwise, with $M_u f(x) := \sup_{\tau > 0} |T_u(\tau) f(x)|$. Applying Jensen's inequality $t \mapsto t^p$ with respect to the probability measure $P$ and Tonelli's theorem on $\Omega \times \Z^d$ yields
+\[
+\sum_{x \in \Z^d} |G_*^{\otimes d} f(x)|^p
+\le \int_\Omega \left(\sum_{x \in \Z^d} |M_u f(x)|^p\right) dP(u)
+\le \left(\frac{p}{p - 1}\right)^p \|f\|_{\ell^p(\Z^d)}^p,
+\]
+proving~\eqref{eq:res-lp}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cross-polytope}(c)]
+Fix $d \ge 1$, $R \in E$ with $R \ge 0$, and $m := \lfloor R\rfloor \in \N$.
+\begin{itemize}
+\item If $m = 0$, then $B_1^d(0) = \{0\}$ has $D(d, 0) = 1$, and $|f(x)| \le G_*^{\otimes d} |f|(x)$ by part~(b). Evaluating the saddle hypothesis at $(n, m) = (1, 1)$ gives $C_* \ge \Lambda_{\mathrm{res}}(1, 1) = \frac{1}{3}(\sqrt{2} + 1)^2 > 1$, while $\min(d, \max(1, R_{\max})) \ge 1$, so $1 \le C_* \sqrt{\min(d, \max(1, R_{\max}))}$.
+\item If $m \ge 1$, evaluate $G_r^{\otimes d}$ at the saddle parameter $r := r(d, m) \in (0, 1)$. For every $y \in B_1^d(m)$, $\|y\|_1 \le m$ and $0 < r < 1$ imply $r^{\|y\|_1} \ge r^m$, so
+\[
+G_r^{\otimes d}(y) = \left(\frac{1 - r}{1 + r}\right)^d r^{\|y\|_1}
+\ge \left(\frac{1 - r}{1 + r}\right)^d r^m
+= \frac{1}{\Lambda_{\mathrm{res}}(d, m)} \cdot \frac{1}{D(d, m)}.
+\]
+Summing against $|f(x - y)|$ over $y \in B_1^d(m)$ gives
+\[
+\frac{1}{D(d, m)} \sum_{y \in B_1^d(m)} |f(x - y)|
+\le \Lambda_{\mathrm{res}}(d, m)\,(G_r^{\otimes d} * |f|)(x)
+\le C_* \sqrt{\min(d, m)}\,G_*^{\otimes d}|f|(x).
+\]
+Since $m = \lfloor R\rfloor \le R \le R_{\max} \le \max(1, R_{\max})$, we have $\min(d, m) \le \min(d, \max(1, R_{\max}))$.
+\end{itemize}
+Taking the supremum over $R \in E$ ($R \ge 0$) gives the pointwise domination
+\[
+\Mmax_{*, E, B_1^d}^{\Z^d} f(x) \le C_* \sqrt{\min\bigl(d, \max(1, R_{\max})\bigr)}\,G_*^{\otimes d}|f|(x),
+\]
+and applying~\eqref{eq:res-lp} to $|f|$ yields~\eqref{eq:cross-lp}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cross-polytope}(d) and~(e)]
+\emph{Small scales via $2^q$-cardinality buckets.}
+For any finite radius cutoff $M \in \N$, group integer radii $m \in \{0, \dots, M\}$ into dyadic cardinality buckets $\mathcal{I}_q := \{m \le M : 2^q \le D(d, m) < 2^{q+1}\}$ for $0 \le q \le Q$, where $Q := \lfloor\log_2 D(d, M)\rfloor$. If $\mathcal{I}_q$ is nonempty with largest element $m_q = \max \mathcal{I}_q$, monotonicity $B_1^d(m) \subseteq B_1^d(m_q)$ and $D(d, m_q) < 2^{q+1} \le 2 D(d, m)$ imply
+\[
+\sup_{m \in \mathcal{I}_q} \frac{1}{D(d, m)} \sum_{y \in B_1^d(m)} |f(x - y)|
+\le \frac{2}{D(d, m_q)} \sum_{y \in B_1^d(m_q)} |f(x - y)|.
+\]
+Each single normalized average has $\ell^1(\Z^d)$ norm equal to $\|f\|_{\ell^1(\Z^d)}$ by Fubini's theorem, so summing over the $Q + 1$ buckets gives $\sum_{x \in \Z^d} \sup_{0 \le m \le M} \mathrm{Avg}_m^{B_1} f(x) \le 2(Q + 1)\|f\|_{\ell^1(\Z^d)}$. For $M = d^2$ ($d \ge 1$), Theorem~\ref{thm:resolvent-delannoy}(c) gives $D(d, d^2) \le \frac{(2d^2 + d)^d}{d!} \le (3d^2)^d \le (1 + d)^{3d}$, whence $Q + 1 = \lfloor\log_2 D(d, d^2)\rfloor + 1 \le 10\,d\log(1 + d)$ and $2(Q + 1) \le 20\,d\log(1 + d)$.
+
+\emph{Macroscopic scales $m > d^2$ via unit-cube step extension.}
+Define the step extension $F : \R^d \to \R_{\ge 0}$ by $F(w) := |f(\mathrm{round}(w))|$ on unit cubes $x + [-1/2, 1/2)^d$ ($x \in \Z^d$), so $\|F\|_{L^1(\R^d)} = \|f\|_{\ell^1(\Z^d)}$. Fix $x \in \Z^d$, $u \in x + [-1/2, 1/2)^d$, and $m \ge 1$. For every $z \in B_1^d(m)$ and $w \in (x - z) + [-1/2, 1/2)^d$, the triangle inequality gives
+\[
+\|w - u\|_1 \le \|w - (x - z)\|_1 + \|z\|_1 + \|x - u\|_1 \le \frac{d}{2} + m + \frac{d}{2} = m + d.
+\]
+Integrating $F$ over the disjoint union $\bigsqcup_{z \in B_1^d(m)} ((x - z) + [-1/2, 1/2)^d) \subseteq B_1^{\R^d}(u, m + d)$ and applying $D(d, m) \ge \frac{(2m)^d}{d!}$ from Theorem~\ref{thm:resolvent-delannoy}(c) yields
+\begin{align*}
+\frac{1}{D(d, m)} \sum_{z \in B_1^d(m)} |f(x - z)|
+&\le \frac{V_d(m + d)}{D(d, m)} \cdot \frac{1}{V_d(m + d)} \int_{B_1^{\R^d}(u, m + d)} F(w)\,dw\\
+&\le \left(1 + \frac{d}{m}\right)^d \Mmax_{B_1^{\R^d}} F(u).
+\end{align*}
+When $m > d^2$, $\bigl(1 + \frac{d}{m}\bigr)^d < \bigl(1 + \frac{1}{d}\bigr)^d < e$. Thus at every $x \in \Z^d$ and every $u \in x + [-1/2, 1/2)^d$, $\sup_{m > d^2} \mathrm{Avg}_m^{B_1} f(x) \le e\,\Mmax_{B_1^{\R^d}} F(u)$, so the discrete superlevel set embeds as unit cubes inside $\{u \in \R^d : \Mmax_{B_1^{\R^d}} F(u) > \lambda / e\}$, contributing at most $e\,C_{\mathrm{cont}}\|f\|_{\ell^1(\Z^d)}$. Combining $m \le d^2$ (via Markov's inequality on $\ell^1$) and $m > d^2$ proves part~(d).
+
+For part~(e) ($d \ge 2$, dyadic radii $2^m$):
+\begin{itemize}
+\item There are $\lfloor 2\log_2 d\rfloor + 1 \le \frac{2\log d}{\log 2} + 1$ dyadic indices $m \ge 0$ with $2^m \le d^2$; summing their normalized $\ell^1$ averages bounds their contribution by $\bigl(\frac{2\log d}{\log 2} + 1\bigr)\|f\|_{\ell^1(\Z^d)}$.
+\item For $2^m > d^2$, set $L := \lceil\log_2(d + 1)\rceil$, so $2^L \ge d + 1$, and split $\{m : 2^m > d^2\}$ into $L$ residue classes modulo $L$. Within each residue class, consecutive continuum radii $r_m := 2^m + d$ satisfy
+\[
+r_{m + L} = 2^{m+L} + d \ge (d + 1)2^m + d = d \cdot 2^m + 2^m + d > d \cdot 2^m + d^2 = d\,r_m
+\]
+since $2^m > d^2$. Thus each of the $L$ residue classes forms a $d$-lacunary radius set in $\R^d$, contributing weak-type $(1,1)$ bound $e\,C_{\mathrm{lac}}\|f\|_{\ell^1(\Z^d)}$; summing over the $L = \lceil\log_2(d + 1)\rceil$ classes proves part~(e). \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Discrete Lattice Bessel Heat and Discrete Euclidean Balls}\label{sec:euclid-balls}
+
+\subsection{Geometric Intuition: Boundary-Flux Absorption and the $O(\sqrt{d}\log d)$ vs.\ $O(d\log d)$ Split}
+
+Two distinct mechanisms govern discrete Euclidean balls $B_k^d = \{z \in \Z^d : \|z\|_2^2 \le k\}$:
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Zero-$2d$-loss exterior boundary flux in discrete partial balayage.}
+In continuous partial balayage~\cite{SpectorStockdale2026}, passing from an active set $\Omega = \{u > 0\}$ to its exterior involves boundary surface measures. On the graph $\Z^d$, each vertex has $2d$ neighbors, so bounding a sum over $y \in N(x) \cap \Omega$ term-by-term would incur a factor of $2d$. Theorem~\ref{thm:euclid-balls}(a) shows why no $2d$ factor appears: at any exterior site $x \notin \Omega$, $u(x) = 0$, so the discrete Laplacian \emph{is} the boundary sum $\Delta_{\Z^d} u(x) = \sum_{y \in N(x) \cap \Omega} u(y)$, which the obstacle variational inequality $\Delta_{\Z^d} u \le \kappa$ bounds as a single block by $\kappa$.
+
+\item \emph{Why dyadic balls cost $O(\sqrt{d}\log d)$ while full-radius balls cost $O(d\log d)$.}
+Above the macroscopic threshold $k > d^3$, coordinatewise Bessel ratios telescope without Jacobi theta inversion, giving $p_{k/(2d)}^{\Z^d}(z) \gtrsim \bigl(\frac{d}{2\pi e k}\bigr)^{d/2}$ on $B_k^d$, while $|B_k^d| \ge e^{-1}\omega_d k^{d/2} \gtrsim d^{-1/2}\bigl(\frac{2\pi e k}{d}\bigr)^{d/2}$. Thus every macroscopic average ($k > d^3$) is dominated pointwise by $O(\sqrt{d})\,\Hmax^{\Z^d}|f|(x)$, contributing $O(\sqrt{d}\log(1+d))$ to \emph{both} the dyadic and full-radius weak-type $(1,1)$ constants. Below $k \le d^3$, however, the two operators diverge: there are only $\lfloor\frac{3}{2}\log_2 d\rfloor + 1 = O(\log d)$ dyadic radii with $(2^m)^2 \le d^3$ (costing $O(\log d)$ in strong $\ell^1$), whereas the full family $\{B_k^d : 0 \le k \le d^3\}$ spans cardinalities from $1$ up to $\omega_d (d^{3/2} + \frac{1}{2}\sqrt{d})^d = \exp(O(d\log d))$, requiring $O(d\log d)$ dyadic cardinality buckets.
+\end{enumerate}
+
+\subsection{Proof of Theorem~\ref{thm:euclid-balls}: Obstacle Balayage, Bessel Heat, and Euclidean Balls}
+
+\begin{proof}[Proof of Theorem~\ref{thm:euclid-balls}(a)]
+First, since $u \ge 0$ everywhere and $u = 0$ outside $Q$, at any $w \notin Q$ we have $\Delta_{\Z^d} u(w) = \sum_{i=1}^d (u(w + e_i) + u(w - e_i)) \ge 0$. Because $u$ has finite support (inside $Q$), summing $\Delta_{\Z^d} u$ over all $w \in \Z^d$ telescopes along each coordinate axis to $0$, so $\sum_{w \in Q} \Delta_{\Z^d} u(w) = -\sum_{w \notin Q} \Delta_{\Z^d} u(w) \le 0$. Using $\nu + \Delta_{\Z^d} u \ge 0$ on $Q \setminus \Omega$ and $\nu + \Delta_{\Z^d} u = \kappa$ on $\Omega \subseteq Q$, we obtain
+\[
+\kappa\,|\Omega| = \sum_{w \in \Omega} (\nu(w) + \Delta_{\Z^d} u(w))
+\le \sum_{w \in Q} (\nu(w) + \Delta_{\Z^d} u(w))
+\le \sum_{w \in Q} \nu(w).
+\]
+
+Second, to prove $r^j e^{-r} / j! \le (j + 1)^{-1/2}$ for all $j \in \N$ and $r \ge 0$, note that at $j = 0$, $e^{-r} \le 1 = 1^{-1/2}$. For $j \ge 1$, the convexity inequality $e^{(r-j)/j} \ge 1 + \frac{r - j}{j} = \frac{r}{j}$ raised to the $j$-th power gives $e^{r - j} \ge (r/j)^j$, i.e.\ $r^j e^{-r} \le j^j e^{-j}$. We now show $(j + 1)(j^j e^{-j})^2 \le (j!)^2$ by induction on $j \ge 1$. At $j = 1$, $2 e^{-2} < 2/4 < 1$. From $j$ to $j + 1$, multiplying the inductive hypothesis by $(j + 1)^2$ leaves us to verify $\bigl(1 + \frac{1}{j}\bigr)^{2j} \frac{j + 2}{j + 1} \le e^2$. Using the Taylor lower bound $e^{1/j} \ge 1 + \frac{1}{j} + \frac{1}{2j^2}$ and Bernoulli's inequality $(1 + a)^{2j} \ge 1 + 2j a$ ($a \ge 0$),
+\[
+e^2 = \bigl(e^{1/j}\bigr)^{2j}
+\ge \left(1 + \frac{1}{j} + \frac{1}{2j^2}\right)^{2j}
+= \left(1 + \frac{1}{j}\right)^{2j} \left(1 + \frac{1}{2j(j + 1)}\right)^{2j}
+\ge \left(1 + \frac{1}{j}\right)^{2j} \left(1 + \frac{1}{j + 1}\right),
+\]
+closing the induction.
+
+Third, for $\rho_j(x)$: if $x \in \Omega$, then $u(x) > 0$, $\kappa \ge 0$, and $0 \le z_j(x) \le (j + 1)^{-1/2} u(x)$ give $0 \le \rho_j(x) = (\kappa/u(x)) z_j(x) \le (j + 1)^{-1/2}\kappa$. If $x \notin \Omega$, then $u(x) = 0$ and the $2d$ neighbors $x \pm e_i$ ($1 \le i \le d$) are pairwise distinct, so
+\[
+0 \le \rho_j(x) = \sum_{y \in N(x) \cap \Omega} z_j(y)
+\le (j + 1)^{-1/2} \sum_{y \in N(x) \cap \Omega} u(y)
+\le (j + 1)^{-1/2} \Delta_{\Z^d} u(x)
+\le (j + 1)^{-1/2}\kappa. \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:euclid-balls}(b)]
+A lattice vector $z \in \Z^d$ satisfies $\sum_{j=1}^d z_j^2 \le 1$ if and only if $z = 0$ ($1$ point) or $z = \pm e_i$ ($2d$ points), so $|B_1^d| = 2d + 1$. Set $t := \frac{1}{2d}$, so $2t = \frac{1}{d}$. Retaining the $q = 0$ term in $I_k(s) = \sum_{q=0}^\infty \frac{(s/2)^{k+2q}}{q!\,(k+q)!}$ gives $I_0(1/d) \ge 1$ and $I_1(1/d) \ge \frac{1}{2d}$. Thus $p_{1/(2d)}^{\Z^d}(0) = e^{-1} I_0(1/d)^d \ge e^{-1} \ge \frac{e^{-1}}{2d}$ and $p_{1/(2d)}^{\Z^d}(\pm e_i) = e^{-1} I_0(1/d)^{d-1} I_1(1/d) \ge \frac{e^{-1}}{2d}$, so every $z \in B_1^d$ satisfies $\frac{1/(2d+1)}{p_{1/(2d)}^{\Z^d}(z)} \le \frac{2 e d}{2d + 1} < e$. At $w = (1, \dots, 1)$, $\sum_{j=1}^d 1^2 = d \le d$, so $w \in B_d^d$ and $p_t^{\Z^d}(w) = (e^{-2t} I_1(2t))^d$.
+
+Finally, for $\tau > 0$ and $m \in \N$, set $x_j := \frac{j + 1/2}{\tau} \ge 0$ and $y_j := \frac{j + 1}{\tau^2} \ge 0$. Since $1 + x_j + \frac{1}{2}x_j^2 \le e^{x_j}$ and $1 + y_j \le e^{y_j}$, multiplying gives
+\[
+1 + x_j + \frac{x_j^2}{2} + y_j
+\le \left(1 + x_j + \frac{x_j^2}{2}\right)(1 + y_j)
+\le e^{x_j + y_j}.
+\]
+Taking the product over $0 \le j \le m - 1$ bounds the left-hand side by $\exp(\sum_{j=0}^{m-1} x_j + \sum_{j=0}^{m-1} y_j)$. Direct summation gives $\sum_{j=0}^{m-1} (j + \frac{1}{2}) = \frac{m^2}{2}$ and $\sum_{j=0}^{m-1} (j + 1) = \frac{m(m + 1)}{2} \le m^2$ (for both $m = 0$ and $m \ge 1$), proving $\le \exp(\frac{m^2}{2\tau} + \frac{m^2}{\tau^2})$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:euclid-balls}(c)]
+Every unit cube $z + (-1/2, 1/2)^d$ ($z \in \Z^d$) has Euclidean diameter $\sqrt{d}$ (maximum distance $\frac{1}{2}\sqrt{d}$ from its center $z$) and Lebesgue volume~$1$.
+\begin{itemize}
+\item \emph{Upper volume bound:} For $z \in B_k^d$ and $u \in z + (-1/2, 1/2)^d$, the triangle inequality gives $\|u\|_2 \le \|z\|_2 + \|u - z\|_2 < \sqrt{k} + \frac{1}{2}\sqrt{d}$, so the disjoint open unit cubes around $B_k^d$ lie inside the Euclidean ball of radius $\sqrt{k} + \frac{1}{2}\sqrt{d}$, whose volume is $\omega_d(\sqrt{k} + \frac{1}{2}\sqrt{d})^d$.
+\item \emph{Lower volume bound ($k \ge d^3$, $d \ge 1$):} Conversely, for every $u \in \R^d$ with $\|u\|_2 < \sqrt{k} - \frac{1}{2}\sqrt{d}$, rounding each coordinate $z_j := \lfloor u_j + 1/2\rfloor$ gives $\|u - z\|_2 \le \frac{1}{2}\sqrt{d}$, so $\|z\|_2 < \sqrt{k}$, i.e.\ $z \in B_k^d$. When $k \ge d^3 \ge d$ ($d \ge 1$), $\sqrt{k} \ge d^{3/2} > \frac{1}{2}\sqrt{d}$, so $|B_k^d| \ge \omega_d(\sqrt{k} - \frac{1}{2}\sqrt{d})^d = \omega_d k^{d/2}\bigl(1 - \frac{\sqrt{d}}{2\sqrt{k}}\bigr)^d \ge \omega_d k^{d/2}\bigl(1 - \frac{1}{2d}\bigr)^d$. Since $1 - \frac{1}{2d} \ge e^{-1/d}$ (as $e^{-1/d} \le \frac{1}{1 + 1/d} = \frac{d}{d + 1} \le \frac{2d - 1}{2d}$ for all $d \ge 1$), raising to the $d$-th power yields $|B_k^d| \ge e^{-1}\omega_d k^{d/2}$.
+\end{itemize}
+
+For the $2^q$-bucket strong $(\ell^1, \ell^1)$ bound on $0 \le m \le d^3$: exactly as in the proof of Theorem~\ref{thm:cross-polytope}(d) (cf.~\cite[Lemma~8.1, p.~37]{Niksinski2026}), grouping $\{0, \dots, d^3\}$ into dyadic cardinality buckets $2^q \le |B_m^d| < 2^{q+1}$ ($0 \le q \le \lfloor\log_2 |B_{d^3}^d|\rfloor$) gives $\sum_{x \in \Z^d} \sup_{0 \le m \le d^3} \mathrm{Avg}_m f(x) \le 2(\lfloor\log_2 |B_{d^3}^d|\rfloor + 1)\|f\|_{\ell^1}$. Since $\Gamma(\frac{d}{2} + 1) \ge (d/(2e))^{d/2}$ for every integer $d \ge 1$ (checked directly at $d = 1$ via $\Gamma(3/2) = \frac{1}{2}\sqrt{\pi} > (2e)^{-1/2}$ and at $d = 2$ via $\Gamma(2) = 1 > e^{-1}$, and propagated from $d$ to $d + 2$ by $\Gamma(\frac{d}{2} + 2) = (\frac{d}{2} + 1)\Gamma(\frac{d}{2} + 1)$ using $(1 + \frac{2}{d})^{d/2} \le e$), we have $\omega_d = \pi^{d/2}/\Gamma(\frac{d}{2} + 1) \le (2\pi e/d)^{d/2}$. Evaluating the upper volume bound at $k = d^3$ ($\sqrt{d^3} + \frac{1}{2}\sqrt{d} \le \frac{3}{2}d^{3/2}$) gives
+\[
+|B_{d^3}^d|
+\le \left(\frac{2\pi e}{d}\right)^{d/2}\left(\frac{3}{2}\,d^{3/2}\right)^d
+= \left(\frac{9\pi e}{2}\,d^2\right)^{d/2}
+\le \bigl(72(1 + d)^2\bigr)^{d/2}
+\le (1 + d)^{9d/2},
+\]
+since $\frac{9\pi e}{2} < 39 < 72 < 128 = 2^7 \le (1 + d)^7$ for all $d \ge 1$. Because $\log 2 > 1/2$ and $\log(1 + d) \ge \log 2 > 1/2$, we obtain $\lfloor\log_2 |B_{d^3}^d|\rfloor \le \frac{9d\log(1 + d)}{2\log 2} \le 9\,d\log(1 + d)$ and $1 \le 2\,d\log(1 + d)$, whence $2(\lfloor\log_2 |B_{d^3}^d|\rfloor + 1) \le 22\,d\log(1 + d)$ for every $d \ge 1$.
+
+Finally, for small dyadic scales $(2^m)^2 \le d^3$ ($d \ge 1$), any such $m \in \N$ satisfies $2^{2m} \le d^3$, so $m \le \lfloor\frac{3\log d}{2\log 2}\rfloor$. Summing the $\ell^1(\Z^d)$ norms of those $\le \frac{3\log d}{2\log 2} + 1 \le 5\log(1 + d)$ normalized averages directly yields $\sum_{x \in \Z^d} \sup_{(2^m)^2 \le d^3} \mathrm{Avg}_{(2^m)^2} f(x) \le 5\log(1 + d)\,\|f\|_{\ell^1(\Z^d)}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:euclid-balls}(d)]
+First, we show that for every $n \ge 1$ and $k > n^3$, every $z \in B_k^n$ satisfies
+\begin{equation}\label{eq:macro-dom}
+\frac{1}{|B_k^n|} \le C_{\mathrm{dom}}\sqrt{n}\,p_{k/(2n)}^{\Z^n}(z), \qquad
+C_{\mathrm{dom}} := \frac{3 e}{c_{\mathrm{bessel}}}.
+\end{equation}
+By Stirling's upper bound on the Gamma function, $\Gamma(\frac{n}{2} + 1) \le 3\sqrt{n}\,\bigl(\frac{n}{2e}\bigr)^{n/2}$ for every integer $n \ge 1$, so $\omega_n = \frac{\pi^{n/2}}{\Gamma(n/2 + 1)} \ge \frac{1}{3\sqrt{n}}\bigl(\frac{2\pi e}{n}\bigr)^{n/2}$. Combining this with $|B_k^n| \ge e^{-1}\omega_n k^{n/2}$ (Theorem~\ref{thm:euclid-balls}(c)) and the hypothesis $p_{k/(2n)}^{\Z^n}(z) \ge c_{\mathrm{bessel}}\bigl(\frac{n}{2\pi e k}\bigr)^{n/2}$ cancels $\bigl(\frac{2\pi e k}{n}\bigr)^{n/2}$ identically:
+\[
+|B_k^n|\,p_{k/(2n)}^{\Z^n}(z)
+\ge \frac{e^{-1}}{3\sqrt{n}}\left(\frac{2\pi e k}{n}\right)^{n/2} \cdot c_{\mathrm{bessel}}\left(\frac{n}{2\pi e k}\right)^{n/2}
+= \frac{c_{\mathrm{bessel}}}{3 e \sqrt{n}} = \frac{1}{C_{\mathrm{dom}}\sqrt{n}},
+\]
+proving~\eqref{eq:macro-dom}. Summing~\eqref{eq:macro-dom} against $|f(x - z)|$ over $z \in B_k^d$ and extending the nonnegative sum to $\Z^d$ gives $\sup_{k > d^3} \mathrm{Avg}_k f(x) \le C_{\mathrm{dom}}\sqrt{d}\,\Hmax^{\Z^d}|f|(x)$ for every $f \in \ell^1(\Z^d)$ (if $f \notin \ell^1(\Z^d)$, the right-hand sides are $+\infty$ and the inequalities hold trivially).
+
+Now split the dyadic supremum into $F_1(x) := \sup_{(2^m)^2 \le d^3} \mathrm{Avg}_{(2^m)^2} f(x)$ and $F_2(x) := \sup_{(2^m)^2 > d^3} \mathrm{Avg}_{(2^m)^2} f(x)$. By union bound on $\{\max(F_1, F_2) > \lambda\} = \{F_1 > \lambda\} \cup \{F_2 > \lambda\}$:
+\begin{itemize}
+\item Markov's inequality and Theorem~\ref{thm:euclid-balls}(c) give $\lambda\,\#\{F_1 > \lambda\} \le \|F_1\|_{\ell^1} \le 5\log(1 + d)\|f\|_{\ell^1} \le 5\sqrt{d}\log(1 + d)\|f\|_{\ell^1}$.
+\item Since $F_2(x) \le K\,\Hmax^{\Z^d}|f|(x)$ with $K := C_{\mathrm{dom}}\sqrt{d}$, the discrete Bessel heat hypothesis at threshold $\lambda / K$ gives $\lambda\,\#\{F_2 > \lambda\} \le K\,(C_{\mathrm{heat}}\log(1 + d))\|f\|_{\ell^1} = C_{\mathrm{dom}} C_{\mathrm{heat}}\sqrt{d}\log(1 + d)\|f\|_{\ell^1}$.
+\end{itemize}
+Adding both pieces gives $(5 + C_{\mathrm{dom}} C_{\mathrm{heat}})\sqrt{d}\log(1 + d)\|f\|_{\ell^1}$. Repeating the exact split on all integer squared radii into $0 \le k \le d^3$ (bounded by $22\,d\log(1 + d)\|f\|_{\ell^1}$ via Theorem~\ref{thm:euclid-balls}(c)) and $k > d^3$ (bounded by $C_{\mathrm{dom}} C_{\mathrm{heat}}\sqrt{d}\log(1 + d)\|f\|_{\ell^1} \le C_{\mathrm{dom}} C_{\mathrm{heat}}\,d\log(1 + d)\|f\|_{\ell^1}$ since $\sqrt{d} \le d$) yields $(22 + C_{\mathrm{dom}} C_{\mathrm{heat}}) d\log(1 + d)\|f\|_{\ell^1}$.
+\end{proof}
+
+\begin{remark}[Analytical derivation of the macroscopic Bessel heat lower bound $c_{\mathrm{bessel}}$]\label{rem:cbessel}
+For $n \ge 1$, $k > n^3$, $\tau := k/n > n^2 \ge 1$, and $z \in B_k^n$ ($\sum_{i=1}^n z_i^2 \le k$), Amos's Bessel-ratio bound~\cite[eqs.~(11) and~(16), pp.~241--243]{Amos1974} gives $\frac{I_j(\tau)}{I_{j+1}(\tau)} \le \frac{j + 1/2}{\tau} + \sqrt{1 + \frac{(j + 3/2)^2}{\tau^2}} \le 1 + \frac{j + 1/2}{\tau} + \frac{(j + 1/2)^2}{2\tau^2} + \frac{j + 1}{\tau^2}$ for every $j \ge 0$. Applying Theorem~\ref{thm:euclid-balls}(b)'s telescopic product inequality at $m = |z_i|$ yields $I_0(\tau)/I_{|z_i|}(\tau) \le \exp\bigl(\frac{z_i^2}{2\tau} + \frac{z_i^2}{\tau^2}\bigr)$; multiplying over $1 \le i \le n$ and using $\sum_{i=1}^n z_i^2 \le k$, $\frac{k}{2\tau} = \frac{n}{2}$, and $\frac{k}{\tau^2} = \frac{n^2}{k} < \frac{1}{n} \le 1$ gives
+\[
+p_{k/(2n)}^{\Z^n}(z)
+= \bigl(e^{-\tau} I_0(\tau)\bigr)^n \prod_{i=1}^n \frac{I_{|z_i|}(\tau)}{I_0(\tau)}
+\ge \bigl(e^{-\tau} I_0(\tau)\bigr)^n e^{-n/2 - 1}.
+\]
+Meanwhile, $1 - \cos\theta \le \theta^2/2$ gives $e^{-\tau} I_0(\tau) = \frac{1}{\pi}\int_0^\pi e^{-\tau(1 - \cos\theta)}\,d\theta \ge \frac{1}{\pi}\int_0^\pi e^{-\tau\theta^2/2}\,d\theta \ge (2\pi\tau)^{-1/2}(1 - e^{-\pi^2\tau/2})$ (via $\int_\pi^\infty e^{-\tau\theta^2/2}\,d\theta \le e^{-\pi^2\tau/2}\int_0^\infty e^{-\tau u^2/2}\,du$). Since $\tau > n^2$, $(1 - e^{-\pi^2\tau/2})^n \ge (1 - e^{-\pi^2 n^2/2})^n \ge 1 - e^{-\pi^2/2} > 0$, whence $p_{k/(2n)}^{\Z^n}(z) \ge (1 - e^{-\pi^2/2}) e^{-1}\bigl(\frac{n}{2\pi e k}\bigr)^{n/2}$, supplying an explicit universal constant $c_{\mathrm{bessel}} > 0$.
+\end{remark}
+
+\section{Combinatorial Active-Shell Freeze and Bipartite Shell Jumps}\label{sec:shell-jumps}
+
+\subsection{Geometric Intuition: Active-Shell Quantization vs.\ Sub-Mesoscopic Shell Growth}
+
+In continuous metric measure geometry~\cite{NaorTao2010,Naor2017}, a ball $B(0, r) \subset \R^d$ satisfies the uniform $(1 + \frac{1}{3d})$-microdoubling bound $|B(0, (1 + \frac{1}{3d})r)| / |B(0, r)| = (1 + \frac{1}{3d})^d < e^{1/3}$ at every scale $r > 0$. On $\Z^d$, if $r$ is allowed to vary continuously just below $1$---say $r = 1 - \varepsilon$ with $0 < \varepsilon \le \frac{1}{3d + 1}$---then $B_2(0, r) \cap \Z^d = \{0\}$ has cardinality~$1$, whereas $(1 + \frac{1}{3d})r \ge 1$ captures all $2d$ unit coordinate vectors $\pm e_i$, causing the ratio to jump to $2d + 1$.
+
+Theorem~\ref{thm:shell-jumps} resolves this paradox from both sides:
+\begin{enumerate}[label=(\alph*)]
+\item \emph{Active-shell freeze (Theorem~\ref{thm:shell-jumps}(a)--(b)):} Because $\|z\|_2^2 \in \N$ for every $z \in \Z^d$, the family of distinct discrete Euclidean balls is indexed solely by \emph{active integer shells} $r = \sqrt{k}$ ($k \in \N$). Whenever $1 \le k \le d$, expanding $k(1 + \frac{1}{3d})^2 = k + \frac{2k}{3d} + \frac{k}{9d^2} \le k + \frac{7}{9} < k + 1$ shows that $(1 + \frac{1}{3d})$-thickening never reaches the next integer shell $k + 1$! Thus the thickened discrete ball is \emph{identically equal} to $B_k^d$, with microdoubling constant~$1$. An analogous $(1 + \frac{1}{2d})$-freeze holds on $(\Z^d, \|\cdot\|_1)$ for $1 \le m < 2d$, complemented by $< e^{3/4}$ microdoubling on $m \ge 2d^2$ via the Delannoy volume sandwich (and $O(1)$ on the intermediate window $2d \le m < 2d^2$ via the uniform Delannoy saddle asymptotics of~\cite{KNW2026}).
+
+\item \emph{Sub-mesoscopic bipartite shell-jump lower bound (Theorem~\ref{thm:shell-jumps}(c)):} Why, then, can adjacent integer shells $S_m^d$ and $S_{m+1}^d$ still jump by $\Omega(d/m)$ when $m \ll d$? Consider the bipartite incidence graph between $S_m^d$ and $S_{m+1}^d$ formed by changing a single zero coordinate $0 \mapsto \pm 1$. Every $z \in S_m^d$ has at most $m$ nonzero coordinates (since $z_j \neq 0 \implies z_j^2 \ge 1$), hence at least $d - m$ zero coordinates and at least $2(d - m)$ neighbors in $S_{m+1}^d$. Conversely, every $w \in S_{m+1}^d$ has at most $m + 1$ coordinates of absolute value~$1$, hence at most $m + 1$ predecessors in $S_m^d$. Double-counting edges gives $(m + 1)|S_{m+1}^d| \ge 2(d - m)|S_m^d|$ immediately! Summing over $0 \le m \le k$ shows that $|B_{k+1}^d| > 4|B_k^d|$ throughout $3(k + 1) \le d$: sub-mesoscopic discrete balls grow exponentially fast with $k$, so their maximal averages form a super-dyadic hierarchy controlled unconditionally in strong $\ell^1$.
+\end{enumerate}
+
+\subsection{Proof of Theorem~\ref{thm:shell-jumps}: Active-Shell Freeze and Bipartite Shell Jumps}
+
+\begin{proof}[Proof of Theorem~\ref{thm:shell-jumps}(a)]
+Fix integers $d \ge 1$ and $1 \le k \le d$. Clearly $k \le k\bigl(1 + \frac{1}{3d}\bigr)^2$. In the upper direction, since $k \le d$ and $\frac{k}{d^2} \le \frac{1}{d} \le 1$,
+\[
+k\left(1 + \frac{1}{3d}\right)^2
+= k + \frac{2k}{3d} + \frac{k}{9d^2}
+\le k + \frac{2}{3} + \frac{1}{9}
+= k + \frac{7}{9} < k + 1.
+\]
+Hence $\lfloor k(1 + \frac{1}{3d})^2\rfloor = k$. For any $z \in \Z^d$, the sum $\sum_{j=1}^d z_j^2$ is a nonnegative integer, so $\sum_{j=1}^d z_j^2 \le \bigl((1 + \frac{1}{3d})\sqrt{k}\bigr)^2 = k(1 + \frac{1}{3d})^2$ holds if and only if $\sum_{j=1}^d z_j^2 \le \lfloor k(1 + \frac{1}{3d})^2\rfloor = k = (\sqrt{k})^2$. Thus $B_{\lfloor k(1+1/(3d))^2\rfloor}^d = B_k^d$, the corresponding lattice sets coincide, and since $0 \in B_k^d$ implies $|B_k^d| \ge 1$, their cardinality ratio equals~$1$.
+
+Now let $0 < \varepsilon \le \frac{1}{3d + 1}$ and $r := 1 - \varepsilon$. Since $d \ge 1$, $\varepsilon \le \frac{1}{4} < 1$, so $0 < r < 1$ and $0 \le r^2 < 1$, giving $\lfloor r^2\rfloor = 0$ and $B_2(0, r) \cap \Z^d = B_0^d = \{0\}$ of cardinality~$1$. Meanwhile, $\varepsilon \le \frac{1}{3d + 1}$ is equivalent to $(3d + 1)(1 - \varepsilon) \ge 3d$, i.e.\ $\bigl(1 + \frac{1}{3d}\bigr)r \ge 1$, while $r < 1$ and $\frac{1}{3d} \le \frac{1}{3}$ give $\bigl(1 + \frac{1}{3d}\bigr)r < \frac{4}{3}$, so $1 \le \bigl((1 + \frac{1}{3d})r\bigr)^2 < \frac{16}{9} < 2$. Therefore $\lfloor((1 + \frac{1}{3d})r)^2\rfloor = 1$, and $B_2(0, (1 + \frac{1}{3d})r) \cap \Z^d = B_1^d$ has cardinality $2d + 1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:shell-jumps}(b)]
+Fix $d \ge 1$. If $1 \le m < 2d$, then $0 < \frac{m}{2d} < 1$, so $m < m\bigl(1 + \frac{1}{2d}\bigr) = m + \frac{m}{2d} < m + 1$, giving $\lfloor m(1 + \frac{1}{2d})\rfloor = m$ and $D(d, \lfloor m(1 + \frac{1}{2d})\rfloor) = D(d, m)$.
+
+If $m \ge 2d^2$ ($\ge 2$), set $m' := \lfloor m(1 + \frac{1}{2d})\rfloor \le m(1 + \frac{1}{2d})$. Applying both halves of the Delannoy volume sandwich (Theorem~\ref{thm:resolvent-delannoy}(c)) gives $\frac{(2m)^d}{d!} \le D(d, m)$ and
+\begin{align*}
+D(d, m') \le \frac{(2m' + d)^d}{d!}
+&\le \frac{\bigl(2m(1 + \frac{1}{2d}) + d\bigr)^d}{d!}\\
+&= \frac{(2m)^d}{d!}\left(1 + \frac{1}{2d} + \frac{d}{2m}\right)^d
+\le D(d, m)\left(1 + \frac{1}{2d} + \frac{d}{2m}\right)^d.
+\end{align*}
+Because $m \ge 2d^2$, we have $\frac{d}{2m} \le \frac{d}{4d^2} = \frac{1}{4d}$, so $1 + \frac{1}{2d} + \frac{d}{2m} \le 1 + \frac{3}{4d} < e^{3/(4d)}$ (as $\frac{3}{4d} > 0$). Raising to the $d$-th power yields $D(d, m') < e^{3/4}\,D(d, m)$ (since $D(d, m) \ge 1$).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:shell-jumps}(c)]
+\emph{(i) Bipartite shell-jump inequality.}
+For $d, m \in \N$, if $m \ge d$ then $d - m = 0$ in $\N$ (and $d - m \le 0$ in $\R$ when $m = d$), making $2(d - m)|S_m^d| \le (m + 1)|S_{m+1}^d|$ immediate. Suppose $0 \le m < d$, and define the directed edge sets
+\begin{align*}
+\mathcal{E}_- &:= \bigl\{(z, j, \sigma) \in S_m^d \times \{1, \dots, d\} \times \{\pm 1\} : z_j = 0\bigr\},\\
+\mathcal{E}_+ &:= \bigl\{(w, j) \in S_{m+1}^d \times \{1, \dots, d\} : |w_j| = 1\bigr\}.
+\end{align*}
+For each fixed $z \in S_m^d$, let $N_z := \{j : z_j \neq 0\}$ and $Z_z := \{j : z_j = 0\}$. Since $z_j \neq 0 \implies z_j^2 \ge 1$, we have $|N_z| \le \sum_{j \in N_z} z_j^2 = \sum_{j=1}^d z_j^2 = m$, and hence $|Z_z| = d - |N_z| \ge d - m$. Pairing each $j \in Z_z$ with $\sigma \in \{+1, -1\}$ gives $2|Z_z| \ge 2(d - m)$ triples in $\mathcal{E}_-$ per $z \in S_m^d$, so $|\mathcal{E}_-| \ge 2(d - m)|S_m^d|$.
+
+Conversely, for each $w \in S_{m+1}^d$, every $j$ with $|w_j| = 1$ contributes $w_j^2 = 1$ to $\sum_{i=1}^d w_i^2 = m + 1$, so there are at most $m + 1$ such indices $j$, giving $|\mathcal{E}_+| \le (m + 1)|S_{m+1}^d|$. Now define $\Phi : \mathcal{E}_- \to \mathcal{E}_+$ by $\Phi(z, j, \sigma) := (z + \sigma e_j, j)$. Since $z_j = 0$, replacing coordinate $j$ by $\sigma \in \{\pm 1\}$ increases $\sum_{i=1}^d z_i^2$ from $m$ to $m + 1$ and sets $|(z + \sigma e_j)_j| = 1$, so $\Phi(\mathcal{E}_-) \subseteq \mathcal{E}_+$. Moreover, $\Phi$ is injective (in fact bijective): given $(w, j) = \Phi(z, j, \sigma)$, we recover $\sigma = w_j \in \{\pm 1\}$ and $z = w - w_j e_j$ (since $z_j = 0$ and $z_i = w_i$ for $i \neq j$). Therefore
+\[
+2(d - m)|S_m^d| \le |\mathcal{E}_-| = |\Phi(\mathcal{E}_-)| \le |\mathcal{E}_+| \le (m + 1)|S_{m+1}^d|.
+\]
+
+\emph{(ii) Cumulative ball jump.}
+Assume $3k + 1 < 2d$ (so in particular $k < d$). Decomposing into disjoint shells gives $|B_k^d| = \sum_{m=0}^k |S_m^d|$ and $|B_{k+1}^d| = |S_0^d| + \sum_{m=0}^k |S_{m+1}^d|$. For every $0 \le m \le k$, part~(i) together with $m \le k$ and $d - k \le d - m$ yields
+\[
+2(d - k)|S_m^d| \le 2(d - m)|S_m^d| \le (m + 1)|S_{m+1}^d| \le (k + 1)|S_{m+1}^d|.
+\]
+Summing from $m = 0$ to $k$ gives $2(d - k)|B_k^d| \le (k + 1)\sum_{m=0}^k |S_{m+1}^d|$. Since $|S_0^d| = |\{0\}| = 1$ and $k + 1 > 0$, adding $(k + 1)|S_0^d| = k + 1 > 0$ yields the strict inequality
+\[
+2(d - k)|B_k^d| < (k + 1)|S_0^d| + (k + 1)\sum_{m=0}^k |S_{m+1}^d| = (k + 1)|B_{k+1}^d|.
+\]
+Note that $3k + 1 < 2d \iff k + 1 < 2(d - k)$; if furthermore $3(k + 1) \le d$, then $2(d - k) \ge 4(k + 1)$ (as $6k + 6 \le 2d \implies 4k + 4 \le 2d - 2k$), so $4(k + 1)|B_k^d| \le 2(d - k)|B_k^d| < (k + 1)|B_{k+1}^d|$, and cancelling $k + 1 > 0$ gives $4|B_k^d| < |B_{k+1}^d|$.
+
+\emph{(iii) Minkowski sum inclusion $B_{k+1}^d \subseteq B_k^d + B_1^d$.}
+Let $w \in B_{k+1}^d$. If $w = 0$, take $z = 0 \in B_k^d$ and $e = 0 \in B_1^d$. Otherwise, choose a coordinate $j_0 \in \{1, \dots, d\}$ with $w_{j_0} \neq 0$, set $\sigma := \mathrm{sgn}(w_{j_0}) \in \{\pm 1\}$, $e := \sigma e_{j_0} \in B_1^d$, and $z := w - e$, so $w = z + e$. Because $|w_{j_0}| \ge 1$ has the same sign as $\sigma$, $|z_{j_0}| = |w_{j_0}| - 1$, whence $z_{j_0}^2 = (|w_{j_0}| - 1)^2 = w_{j_0}^2 - 2|w_{j_0}| + 1 \le w_{j_0}^2 - 1$. Since $z_i = w_i$ for all $i \neq j_0$, summing squares gives $\sum_{i=1}^d z_i^2 \le \bigl(\sum_{i=1}^d w_i^2\bigr) - 1 \le (k + 1) - 1 = k$, so $z \in B_k^d$.
+\end{proof}
+
+\appendix
+\section{Theorem-to-Lean Concordance}\label{app:concordance}
+
+Every headline theorem stated in Section~\ref{sec:intro} corresponds to a pure-Mathlib4 theorem in \lean{lean/Statement.lean} (namespace \lean{DiscreteLatticeStatements}), verified mechanically by \lean{\#statement\us constants} and \lean{\#print axioms} in \lean{lean/Audit.lean}. Table~\ref{tab:concordance} lists all fifteen declarations, their library modules under \lean{lean/\allowbreak DiscreteLatticeBounds/}, and their hypothesis status.
+
+\begin{center}
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.37\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}@{}}
+\caption{Exact correspondence between white-paper theorems and Lean~4 declarations in \lean{Statement.lean}.}\label{tab:concordance}\\
+\toprule
+\textbf{Paper Statement} & \textbf{Lean~4 Declaration (\lean{Statement.lean})} & \textbf{Library Module} & \textbf{Status} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Paper Statement} & \textbf{Lean~4 Declaration (\lean{Statement.lean})} & \textbf{Library Module} & \textbf{Status} \\
+\midrule
+\endhead
+Theorem~\ref{thm:resolvent-delannoy}(a) (resolvent PDE \& mixture) &
+\lean{DiscreteLatticeStatements.\allowbreak resolvent\us pde\us factorization\us and\us normalization} &
+\lean{DiscreteCross\allowbreak Polytope\allowbreak Resolvent.lean} &
+Uncond. \\[4pt]
+Theorem~\ref{thm:resolvent-delannoy}(b) (Delannoy saddle duality) &
+\lean{DiscreteLatticeStatements.\allowbreak delannoy\us symmetry\us and\us saddle\us duality} &
+\lean{DiscreteCross\allowbreak Polytope\allowbreak Resolvent.lean} &
+Uncond. \\[4pt]
+Theorem~\ref{thm:resolvent-delannoy}(c) (Delannoy volume sandwich) &
+\lean{DiscreteLatticeStatements.\allowbreak delannoy\us volume\us sandwich} &
+\lean{DiscreteCross\allowbreak Polytope\allowbreak Resolvent.lean} &
+Uncond. \\[4pt]
+Theorem~\ref{thm:cross-polytope}(a) (Fubini $\ell^p/\ell^\infty$ lift) &
+\lean{DiscreteLatticeStatements.\allowbreak coordinate\us fubini\us lp\us lift} &
+\lean{DiscreteCross\allowbreak Polytope\allowbreak Resolvent.lean} &
+Uncond. \\[4pt]
+Theorem~\ref{thm:cross-polytope}(b) ($\|G_*^{\otimes d}\|_{\ell^p} \le p'$) &
+\lean{DiscreteLatticeStatements.\allowbreak resolvent\us maximal\us lp\us norm\us le\us conjugate} &
+\lean{DiscreteCross\allowbreak Polytope\allowbreak Resolvent.lean} &
+Hyp.\ (semigp.) \\[4pt]
+Theorem~\ref{thm:cross-polytope}(c) (cross-polytope $\ell^p$ bound) &
+\lean{DiscreteLatticeStatements.\allowbreak cross\us polytope\us maximal\us lp\us bound} &
+\lean{DiscreteCross\allowbreak Polytope\allowbreak Resolvent.lean} &
+Hyp.\ ($C_*$, $p'$) \\[4pt]
+Theorem~\ref{thm:cross-polytope}(d) (full weak-$(1,1)$ $O(d\log d)$) &
+\lean{DiscreteLatticeStatements.\allowbreak cross\us polytope\us full\us radius\us weak\us one\us one} &
+\lean{DiscreteCross\allowbreak Polytope\allowbreak Resolvent.lean} &
+Hyp.\ ($C_{\mathrm{cont}}$) \\[4pt]
+Theorem~\ref{thm:cross-polytope}(e) (dyadic weak-$(1,1)$ $O(\log d)$) &
+\lean{DiscreteLatticeStatements.\allowbreak cross\us polytope\us dyadic\us weak\us one\us one} &
+\lean{DiscreteCross\allowbreak Polytope\allowbreak Resolvent.lean} &
+Hyp.\ ($C_{\mathrm{lac}}$) \\[4pt]
+Theorem~\ref{thm:euclid-balls}(a) (obstacle balayage \& flux) &
+\lean{DiscreteLatticeStatements.\allowbreak discrete\us obstacle\us balayage\us and\us boundary\us flux} &
+\lean{DiscreteLattice\allowbreak Balls.lean} &
+Uncond. \\[4pt]
+Theorem~\ref{thm:euclid-balls}(b) (Bessel $k=1$ \& corner) &
+\lean{DiscreteLatticeStatements.\allowbreak discrete\us bessel\us heat\us unit\us ball\us and\us corner} &
+\lean{DiscreteLattice\allowbreak Balls.lean} &
+Uncond. \\[4pt]
+Theorem~\ref{thm:euclid-balls}(c) ($B_k^d$ sandwich \& buckets) &
+\lean{DiscreteLatticeStatements.\allowbreak discrete\us euclid\us ball\us volume\us and\us bucket\us l1} &
+\lean{DiscreteLattice\allowbreak Balls.lean} &
+Uncond. \\[4pt]
+Theorem~\ref{thm:euclid-balls}(d) ($B_k^d$ weak-$(1,1)$ bounds) &
+\lean{DiscreteLatticeStatements.\allowbreak discrete\us euclid\us ball\us weak\us one\us one\us bounds} &
+\lean{DiscreteLattice\allowbreak Balls.lean} &
+Hyp.\ ($C_{\mathrm{heat}}, c_{\mathrm{bessel}}$) \\[4pt]
+Theorem~\ref{thm:shell-jumps}(a) (active-shell $\ell_2^d$ freeze) &
+\lean{DiscreteLatticeStatements.\allowbreak active\us shell\us freeze\us and\us continuum\us jump} &
+\lean{ShellJumpAnd\allowbreak Micro\allowbreak doubling.lean} &
+Uncond. \\[4pt]
+Theorem~\ref{thm:shell-jumps}(b) (Delannoy $(2d)$-freeze) &
+\lean{DiscreteLatticeStatements.\allowbreak delannoy\us active\us shell\us microdoubling} &
+\lean{ShellJumpAnd\allowbreak Micro\allowbreak doubling.lean} &
+Uncond. \\[4pt]
+Theorem~\ref{thm:shell-jumps}(c) (bipartite shell jump) &
+\lean{DiscreteLatticeStatements.\allowbreak bipartite\us shell\us jump\us and\us minkowski\us sum} &
+\lean{ShellJumpAnd\allowbreak Micro\allowbreak doubling.lean} &
+Uncond. \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\clearpage
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{Aldaz2017}
+J.~M. Aldaz, \emph{The Stein--Str\"omberg covering theorem in metric spaces}, J.\ Math.\ Anal.\ Appl.\ \textbf{449} (2017), no.~2, 1741--1753, \texttt{doi:10.1016/j.jmaa.2016.11.070}.
+
+\bibitem{Amos1974}
+D.~E. Amos, \emph{Computation of modified Bessel functions and their ratios}, Math.\ Comp.\ \textbf{28} (1974), no.~125, 239--251, \texttt{doi:10.1090/S0025-5718-1974-0333287-7}.
+
+\bibitem{Bourgain1986}
+J.~Bourgain, \emph{On high dimensional maximal functions associated to convex bodies}, Amer.\ J.\ Math.\ \textbf{108} (1986), no.~6, 1467--1476, \texttt{doi:10.2307/2374532}.
+
+\bibitem{Bourgain2014}
+J.~Bourgain, \emph{On the Hardy--Littlewood maximal function for the cube}, Israel J.\ Math.\ \textbf{203} (2014), 275--293, \texttt{doi:10.1007/s11856-014-1081-y}.
+
+\bibitem{CHMNW2026}
+V.~Ciccone, M.~Hormozi, J.~Madrid, J.~Niksi\'nski, and B.~Wr\'obel, \emph{On $L^p$ norms of maximal operators}, preprint (2026), \texttt{arXiv:2610.10247v1}.
+
+\bibitem{HNW2026}
+M.~Hormozi, J.~Niksi\'nski, and B.~Wr\'obel, \emph{Dimension-free estimates for full discrete maximal functions associated with Euclidean balls and spheres}, preprint (2026), \texttt{arXiv:2609.10763v1}.
+
+\bibitem{Ionescu2004}
+A.~D. Ionescu, \emph{An endpoint estimate for the discrete spherical maximal function}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{132} (2004), no.~5, 1411--1417, \texttt{doi:10.1090/S0002-9939-03-07207-1}.
+
+\bibitem{Knopf1986}
+P.~M. Knopf, \emph{A variant of Hall's lemma and maximal functions on the unit $n$-sphere}, Ark.\ Mat.\ \textbf{24} (1986), no.~1, 103--118, \texttt{doi:10.1007/BF02384392}.
+
+\bibitem{Knopf1987}
+P.~M. Knopf, \emph{Maximal functions on the unit $n$-sphere}, Pacific J.\ Math.\ \textbf{129} (1987), no.~1, 77--84, \texttt{doi:10.2140/pjm.1987.129.77}.
+
+\bibitem{KMPW2023}
+D.~Kosz, M.~Mirek, P.~Plewa, and B.~Wr\'obel, \emph{Some remarks on dimension-free estimates for the discrete Hardy--Littlewood maximal functions}, Israel J.\ Math.\ \textbf{254} (2023), no.~1, 1--38, \texttt{doi:10.1007/s11856-022-2382-7}.
+
+\bibitem{KNW2026}
+D.~Kosz, J.~Niksi\'nski, and B.~Wr\'obel, \emph{Uniform estimates for Delannoy numbers and dimension-free estimates for discrete maximal functions over cross-polytopes}, preprint (2026), \texttt{arXiv:2604.15844v1}.
+
+\bibitem{LevinePeres2009}
+L.~Levine and Y.~Peres, \emph{Strong spherical asymptotics for rotor-router aggregation and the divisible sandpile}, Potential Anal.\ \textbf{30} (2009), no.~1, 1--27, \texttt{doi:10.1007/s11118-008-9104-6}.
+
+\bibitem{Li2013}
+H.-Q. Li, \emph{Remark on ``Maximal functions on the unit $n$-sphere'' by Peter M. Knopf (1987)}, Pacific J.\ Math.\ \textbf{263} (2013), no.~1, 253--256, \texttt{doi:10.2140/pjm.2013.263.253}.
+
+\bibitem{MagyarSteinWainger2002}
+\'A.~Magyar, E.~M. Stein, and S.~Wainger, \emph{Discrete analogues in harmonic analysis: spherical averages}, Ann.\ of Math.\ (2) \textbf{155} (2002), no.~1, 189--208, \texttt{doi:10.2307/3062154}.
+
+\bibitem{Naor2017}
+A.~Naor, \emph{Probabilistic clustering of high dimensional norms}, Proc.\ 28th Annual ACM-SIAM Symposium on Discrete Algorithms (SODA 2017), SIAM, 2017, pp.~690--709, \texttt{doi:10.1137/1.9781611974782.44}.
+
+\bibitem{NaorTao2010}
+A.~Naor and T.~Tao, \emph{Random martingales and localization of maximal inequalities}, J.\ Funct.\ Anal.\ \textbf{259} (2010), no.~3, 731--779, \texttt{doi:10.1016/j.jfa.2009.12.009}.
+
+\bibitem{Niksinski2026}
+J.~Niksi\'nski, \emph{High-dimensional discrete $1$-symmetric convex bodies and dimension-free estimates for maximal functions}, preprint (2026), \texttt{arXiv:2608.17302v1}.
+
+\bibitem{SpectorStockdale2026}
+D.~Spector and C.~B. Stockdale, \emph{The weak-type $(1,1)$ bound for the Hardy--Littlewood maximal function is $O(\sqrt{n}\log n)$}, preprint (2026), \texttt{arXiv:2609.05377v2}.
+
+\bibitem{Stein1970}
+E.~M. Stein, \emph{Topics in Harmonic Analysis Related to the Littlewood--Paley Theory}, Annals of Mathematics Studies, no.~63, Princeton Univ.\ Press, Princeton, NJ, 1970.
+
+\bibitem{SteinStromberg1983}
+E.~M. Stein and J.-O. Str\"omberg, \emph{Behavior of maximal functions in $\R^n$ for large $n$}, Ark.\ Mat.\ \textbf{21} (1983), no.~2, 259--269, \texttt{doi:10.1007/BF02384314}.
+
+\end{thebibliography}
+
+\end{document}

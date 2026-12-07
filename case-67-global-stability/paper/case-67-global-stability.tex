@@ -1,0 +1,820 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Global Asymptotic Stability, Exact Jury Domain, and Cone and SAGE Certificates for Rational Difference Equations 67 and 66},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Global Asymptotic Stability, Exact Jury Domain,\\[4pt]
+and Cone and SAGE Certificates for\\[4pt]
+Rational Difference Equations~\#67 and~\#66\par}
+\vspace{10pt}
+{\large Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{6pt}
+{\normalsize December 2026\par}
+\end{center}
+
+\vspace{4pt}
+\begin{abstract}
+\noindent
+We study the third-order rational difference equation
+\[
+x_{n+3} = \frac{p + x_{n+2}}{A + x_n}, \qquad p > 0,\ A > 0,\qquad x_0, x_1, x_2 \ge 0,
+\]
+classified as Equation~\#67 by Camouzis and Ladas (2008, \S5.67, pp.~225--226), together with its second-order companion $x_{n+2} = (a + b x_{n+1})/(A + x_n)$ (Equation~\#66, whose global attractivity for all $a, b, A > 0$ was proved by Merino, 2011). First, we establish division-by-zero-free orbit existence, four-parameter scaling equivalence, a universal compact absorbing box $[L_{\min}, M_{\max}] \subset (0, \infty)$, and self-contained global asymptotic stability of $\bar{x} = \bigl(1 - A + \sqrt{(1 - A)^2 + 4p}\bigr)/2$ across the classical $A \ge 1, p > 0$ regime. Second, we determine the exact complex-root Jury local stability trichotomy of $P(\lambda) = \lambda^3 - \frac{1}{A+\bar{x}}\lambda^2 + \frac{\bar{x}}{A+\bar{x}}$, refining the threshold $1/3$ in display~(5.67.3) of Camouzis and Ladas to $A_{\mathrm{gold}} = (3 - \sqrt{5})/2$, and provide an explicit unstable counterexample $(A, p) = (1/5, 1/2)$ and empty auxiliary-slope set refuting Theorem~6 of Jin, Li, and Sun (2025).
+
+Inside $0 < A < 1$, using monotone and mixed contracting-invariant-interval envelopes, we prove two analytic global stability criteria: a single-map negative-Schwarzian criterion via an exact sum-of-squares Schwarzian identity paired with two-cycle exclusion, and a three-piece quadratic criterion for $p \le A$. At the benchmark $(A, p) = (3/5, 3/5)$ ($\bar{x} = 1$), where both analytic criteria fail strictly, we prove an \emph{Eventual Convex Log-Box Contraction Principle} and certify $\sup_{u \in [\ln(239/250), \ln(261/250)]^3} \|\mathrm{D}(T^8)_{\log}(u)\|_{\infty, (10, 8, 9)} \le \frac{47}{50} < 1$, yielding unconditional global asymptotic stability at rate $(47/50)^{1/8}$. Finally, on Companion~\#66, we give an exact-integer relative-entropy (SAGE) Lyapunov proof at $(a, b, A) = (29/5, 1/10, 1)$, prove the Newton-polytope necessary condition $(r - q)^2 \ge q$, and compute the log-canonical Jacobian determinants $|\det \mathrm{D}T_{\log}(u)| = e^{u_0}/(A + e^{u_0}) \in (0, 1)$. Every result is accompanied by a complete written proof and a kernel-verified formalization in Lean~4 (\lean{v4.36.0} / Mathlib4).
+\end{abstract}
+
+\smallskip
+\noindent\textbf{Methodology and Formal Verification Disclosure.}
+This exposition and its accompanying Lean~4 formalization were developed with AI assistance and verified mechanically against the Lean~4 kernel~\cite{Lean4} (\lean{leanprover/lean4:v4.36.0}, pinned Mathlib4~\cite{Mathlib} commit \lean{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}) with zero \lean{sorry} placeholders, zero custom axioms, and zero \lean{native\_decide} calls. Every headline theorem in \lean{lean/Statement.lean} uses exclusively definitions from Mathlib4 and the Lean core libraries (verified mechanically in \lean{lean/Audit.lean}). Following scholarly practice when MathSciNet and zbMATH bibliographic checks have not yet been carried out, results established in this work are described as \emph{proved here} rather than claimed as priority results.
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Background: Equations~\#67 and~\#66}
+
+In their monograph on third-order rational difference equations, Camouzis and Ladas~\cite[\S5.67, pp.~225--226]{CamouzisLadas2008} study the four-parameter delay recurrence
+\begin{equation}\label{eq:67-unnorm}
+x_{n+1} = \frac{\alpha + \beta x_n}{A + D x_{n-2}}, \qquad n = 0, 1, \dots,
+\end{equation}
+with strictly positive parameters $\alpha, \beta, A, D > 0$ and nonnegative initial conditions $x_{-2}, x_{-1}, x_0 \ge 0$, cataloged as Equation~\#67 among the $225$ third-order rational special cases. Rescaling $y_n = (D/\beta)x_n$ reduces~\eqref{eq:67-unnorm} to the two-parameter normalized form ($p := \alpha D/\beta^2 > 0$, $A' := A/\beta > 0$)
+\begin{equation}\label{eq:67-cl}
+x_{n+1} = \frac{p + x_n}{A + x_{n-2}}, \qquad n = 0, 1, \dots, \qquad p > 0,\ A > 0.
+\end{equation}
+Throughout our mathematical proofs and Lean~4 formalization, we index orbits $x : \N \to \R$ starting at $0$ via $(x_0, x_1, x_2) := (x_{-2}, x_{-1}, x_0)$, writing~\eqref{eq:67-cl} in the shift-by-three form
+\begin{equation}\label{eq:67}
+x_{n+3} = \frac{p + x_{n+2}}{A + x_n}, \qquad n \ge 0, \qquad x_0, x_1, x_2 \ge 0.
+\end{equation}
+Because $A > 0$ and $x_n \ge 0$, the denominator $A + x_n$ is strictly positive at every step, and $x_n > 0$ for all $n \ge 3$ because $p > 0$. Equation~\eqref{eq:67} admits a unique nonnegative equilibrium
+\begin{equation}\label{eq:xbar67}
+\bar{x} = \frac{1 - A + \sqrt{(1 - A)^2 + 4p}}{2} > 0, \qquad \bar{x}^2 + (A - 1)\bar{x} - p = 0.
+\end{equation}
+
+Camouzis and Ladas proved that every nonnegative solution of~\eqref{eq:67} is bounded~\cite[Theorem~2.3.4, p.~45]{CamouzisLadas2008}, observed that global asymptotic stability holds for all $A \ge 1$ by~\cite[Theorems~5.23.2 and~5.23.3, pp.~150--152; p.~226]{CamouzisLadas2008}, and posed two conjectures in~\cite[p.~226]{CamouzisLadas2008}:
+\begin{itemize}
+\item \textbf{Conjecture~5.67.1~\cite[p.~226]{CamouzisLadas2008}:} Assume that either $\frac{1}{2} \le A < 1$ or display~(5.67.3) holds; show that the equilibrium $\bar{x}$ of~\eqref{eq:67} is globally asymptotically stable.
+\item \textbf{Conjecture~5.67.2~\cite[p.~226]{CamouzisLadas2008}:} Show that~\eqref{eq:67} admits solutions converging neither to the equilibrium $\bar{x}$ nor to any periodic solution.
+\end{itemize}
+Recall~\cite[Definition~1.1, pp.~3--4]{CamouzisLadas2008} that $\bar{x}$ is \emph{Lyapunov stable} if for every $\varepsilon > 0$ there exists $\delta > 0$ such that $\max_{0 \le i \le 2}|x_i - \bar{x}| < \delta$ implies $|x_n - \bar{x}| < \varepsilon$ for all $n \ge 0$, is a \emph{global attractor} if $\lim_{n \to \infty} x_n = \bar{x}$ for all nonnegative initial triples, and is \emph{globally asymptotically stable} (GAS) when both hold.
+
+Immediately preceding~\S5.67 in~\cite[\S5.66, pp.~223--225]{CamouzisLadas2008} is the second-order companion recurrence (Equation~\#66, studied in~\cite[\S6.3, pp.~79--83; Conjecture~6.10.1, p.~124]{KulenovicLadas2002}):
+\begin{equation}\label{eq:66}
+x_{n+2} = \frac{a + b x_{n+1}}{A + x_n}, \qquad n \ge 0, \qquad a, b, A > 0,\qquad x_0, x_1 \ge 0,
+\end{equation}
+with unique nonnegative equilibrium $\bar{x}_{66} = \frac{b - A + \sqrt{(b - A)^2 + 4a}}{2} > 0$. Global attractivity of $\bar{x}_{66}$ for Companion~\#66 across \emph{all} positive parameters $a, b, A > 0$ was settled unconditionally by Merino~\cite{Merino2011} via an invariant-curve transformation assisted by computer algebra; in the same volume, Huang and Knopf~\cite[Theorem~2, pp.~87--88]{HuangKnopf2011} established global asymptotic stability of~\eqref{eq:66} via contracting invariant intervals across all $(a, b, A)$ satisfying either $A \ge b$ or $\bigl(A < b \text{ and } a \le \frac{2A(A^2 + b^2)}{(b - A)^2}\bigr)$ (substantially extending the classical $a \le 2A(b + A)$ regime of~\cite[Theorem~6.3.3, p.~81]{KulenovicLadas2002}). Equation~\#66 is therefore completely settled in the literature as a global attractivity problem; we analyze~\eqref{eq:66} in Section~\ref{sec:companion66} to exhibit an elementary exact-integer relative-entropy (SAGE) Lyapunov certificate inside $a > 2A(b + A)$ (where the cleared Kullback--Leibler dissipation polynomial is not a sum of squares), determine the exact Newton-polytope boundary where separable Kullback--Leibler Lyapunov functions exist, and compare the log-canonical volume contraction of~\eqref{eq:66} and~\eqref{eq:67}.
+
+\subsection{Summary of Main Theorems}
+
+Our formalization in \lean{lean/Statement.lean} consists of twelve pure-Mathlib4 theorems organized into five parts.
+
+\paragraph{Part~I: Foundations, Scaling, and Unconditional GAS for $A \ge 1$.}
+Because Lean's real division satisfies the total convention $r / 0 = 0$, a faithful formalization of a rational difference equation must first prove orbit existence using the multiplication-only relation $(A + x_n)x_{n+3} = p + x_{n+2}$ together with $A + x_n > 0$ at every step.
+
+\begin{theorem}[Orbit Existence and Absorbing Box]\label{thm:box}
+Let $p > 0$ and $A > 0$, and define $\bar{x}$ by~\eqref{eq:xbar67} together with (\lean{case67\_orbit\_existence\_\allowbreak and\_absorbing\_box})
+\begin{equation}\label{eq:box-consts}
+M_{\max} := \frac{p}{A} + \frac{p}{A^2} + \frac{\max(1, p/A)}{A^2}, \qquad L_{\min} := \frac{p}{A + M_{\max}}.
+\end{equation}
+\begin{enumerate}[label=(\alph*)]
+\item For every $(x_0, x_1, x_2) \in [0, \infty)^3$, there exists a unique sequence $x : \N \to \R$ with $(x_0, x_1, x_2)$ as initial triple satisfying $0 < A + x_n$ and $(A + x_n)x_{n+3} = p + x_{n+2}$ for all $n \ge 0$.
+\item A real number $c \ge 0$ satisfies $c = (p + c)/(A + c)$ if and only if $c = \bar{x}$, and $0 < L_{\min} < \bar{x} < M_{\max}$.
+\item Every sequence $x : \N \to \R$ with $x_0, x_1, x_2 \ge 0$ and $(A + x_n)x_{n+3} = p + x_{n+2}$ satisfies $x_n \ge 0$ for all $n$, $x_n > 0$ for all $n \ge 3$, $x_{n+3} = (p + x_{n+2})/(A + x_n)$, the two-step substitution identity
+\begin{equation}\label{eq:two-step}
+x_{n+5} = \frac{p}{A + x_{n+2}} + \frac{p}{(A + x_{n+2})(A + x_{n+1})} + \frac{p + x_{n+2}}{(A + x_{n+2})(A + x_{n+1})(A + x_n)},
+\end{equation}
+and the uniform eventual bounds $x_n \le M_{\max}$ for all $n \ge 5$ and $x_n \ge L_{\min}$ for all $n \ge 8$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Four-Parameter Scaling Equivalence]\label{thm:scaling}
+Let $\alpha, \beta, A, D, \bar{y} > 0$, and set $p' := \alpha D/\beta^2$, $A' := A/\beta$, and $\bar{x} := (\beta/D)\bar{y}$. Then (\lean{case67\_\allowbreak unnormalized\_gas\_iff}) $\bar{y}$ is the unique nonnegative equilibrium, Lyapunov stable, and globally attracting for all nonnegative solutions of $y_{n+3} = (p' + y_{n+2})/(A' + y_n)$ if and only if $\bar{x}$ has the same three properties for $x_{n+3} = (\alpha + \beta x_{n+2})/(A + D x_n)$.
+\end{theorem}
+
+\begin{theorem}[Global Asymptotic Stability for $A \ge 1$]\label{thm:A-ge-1}
+For every $p > 0$ and $A \ge 1$ (\lean{case67\_gas\_A\_ge\_one}), the equilibrium $\bar{x} = \frac{1 - A + \sqrt{(1 - A)^2 + 4p}}{2}$ is the unique nonnegative equilibrium of~\eqref{eq:67}, is Lyapunov stable, and attracts every nonnegative solution.
+\end{theorem}
+
+\paragraph{Part~II: Exact Complex-Root Jury Domain and Refutation of Jin--Li--Sun (2025).}
+Linearizing~\eqref{eq:67} around $(\bar{x}, \bar{x}, \bar{x})$ yields the characteristic polynomial
+\begin{equation}\label{eq:charpoly}
+P(\lambda) = \lambda^3 - \frac{1}{A + \bar{x}}\lambda^2 + \frac{\bar{x}}{A + \bar{x}}, \qquad \lambda \in \C.
+\end{equation}
+In~\cite[eq.~(5.67.3), p.~225]{CamouzisLadas2008}, the parameter description of local stability lists $A = 1/3$ as the lower endpoint of the Neimark--Sacker window $A < 1/2$. Solving $-A^2 + 3A - 1 = 0$ shows that the numerator of the critical curve $p_{\mathrm{NS}}(A)$ changes sign at $A_{\mathrm{gold}} := (3 - \sqrt{5})/2 \approx 0.381966 \in (1/3, 1/2)$, refining the printed $1/3$ endpoint.
+
+\begin{theorem}[Exact Jury Stability Domain and Neimark--Sacker Trichotomy]\label{thm:jury}
+Let $p > 0$ and $A > 0$, let $\bar{x}$ and $P(\lambda)$ be given by~\eqref{eq:xbar67} and~\eqref{eq:charpoly} (\lean{case67\_exact\_jury\_\allowbreak stability\_domain}), and define
+\begin{equation}\label{eq:pNS}
+A_{\mathrm{gold}} := \frac{3 - \sqrt{5}}{2} \in \left(\frac{1}{3}, \frac{1}{2}\right), \qquad
+p_{\mathrm{NS}}(A) := \frac{A^2(-A^2 + 3A - 1)}{(1 - 2A)^2}.
+\end{equation}
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Subcritical / LAS.)} Every root $z \in \C$ of $P(z) = 0$ satisfies $|z| < 1$ if and only if $(1 - 2A)\bar{x} < A^2$, if and only if either $A \ge \frac{1}{2}$ or $\bigl(A_{\mathrm{gold}} < A < \frac{1}{2} \text{ and } p < p_{\mathrm{NS}}(A)\bigr)$.
+\item \emph{(Supercritical / Unstable.)} There exists $z \in \C$ with $P(z) = 0$ and $|z| > 1$ if and only if $A^2 < (1 - 2A)\bar{x}$, if and only if either $A \le A_{\mathrm{gold}}$ or $\bigl(A_{\mathrm{gold}} < A < \frac{1}{2} \text{ and } p > p_{\mathrm{NS}}(A)\bigr)$.
+\item \emph{(Critical / Neimark--Sacker boundary.)} Equality $A^2 = (1 - 2A)\bar{x}$ holds if and only if $A_{\mathrm{gold}} < A < \frac{1}{2}$ and $p = p_{\mathrm{NS}}(A)$, in which case every root satisfies $|z| \le 1$ and $P$ possesses a nonreal root on the unit circle $|z| = 1$.
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:jury}(b) has an immediate consequence for a recent claim in the literature. Jin, Li, and Sun~\cite[Theorem~6, p.~12]{JinLiSun2025} asserted that $\bar{x}$ is globally asymptotically stable for all $0 < A < p$, relying on~\cite[Lemma~4, p.~5; applied pp.~9--10]{JinLiSun2025} for the auxiliary rational function $F_{A, p}(x) := (A + \bar{x})^2(p + x)/(A + x)^3$. Both claims fail:
+
+\begin{proposition}[Counterexample and Empty Slope Set for Jin--Li--Sun (2025)]\label{prop:refutation}
+The following properties hold (\lean{case67\_jin\_li\_sun\_refutation}):
+\begin{enumerate}[label=(\alph*)]
+\item At $(A, p) = (\frac{1}{5}, \frac{1}{2})$, one has $0 < A < p$, $\bar{x} = \frac{4 + \sqrt{66}}{10}$, and $P(z) = 0$ has a nonreal root $z \in \C$ ($\operatorname{Im} z \ne 0$) with $|z| > 1$ (numerically $|z| \approx 1.06018$).
+\item For every $(A, p)$ with $0 < A \le 1$ and $A < p$, the map $F_{A, p}(x) = \frac{(A + \bar{x})^2(p + x)}{(A + x)^3}$ satisfies $F_{A, p}(\bar{x}) = \bar{x}$ and $F'_{A, p}(\bar{x}) = \frac{1 - 3\bar{x}}{A + \bar{x}} < -1$. In particular,
+\[
+\bigl\{(A, p) \in \R^2 : 0 < A \le 1,\ A < p,\ F'_{A, p}(\bar{x}) \ge -1\bigr\} = \emptyset.
+\]
+\end{enumerate}
+\end{proposition}
+
+\paragraph{Part~III: Analytic Negative-Schwarzian and Three-Piece Quadratic GAS Criteria in $0 < A < 1$.}
+Contracting-invariant-interval theorems (e.g.\ El-Morshedy and Jim\'enez L\'opez~\cite{ElMorshedyJimenezLopez2008} and Huang and Knopf~\cite[Theorems~1 and~3, pp.~86--90]{HuangKnopf2011}) reduce global convergence of higher-order difference equations to scalar or bivariate envelope maps without nontrivial two-cycles. Analyzing the shifted two-step envelope of~\eqref{eq:two-step} yields two analytic GAS regions inside $0 < A < 1$:
+
+\begin{theorem}[Analytic Envelope GAS Criteria in $0 < A < 1$]\label{thm:analytic-criteria}
+Let $p > 0$ and $A > 0$, set $\bar{x}$ by~\eqref{eq:xbar67}, and write $u_* := A + \bar{x}$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Sum-of-squares Schwarzian identity and negative-Schwarzian GAS; \lean{case67\_schwarzian\_\allowbreak sum\_of\_squares\_and\_gas}.)} Assume $p \ge \frac{A}{A^2 + A + 1}$, and define on $[A, \infty)$
+\begin{equation}\label{eq:phi-Q}
+\varphi(u) := A + \frac{p u^2 + (p + 1)u + (p - A)}{u^3}, \qquad Q(u) := p u^2 + 2(p + 1)u + 3(p - A).
+\end{equation}
+Then for every $u \ge A$, $Q(u) > 0$, $\varphi'(u) = -Q(u)/u^4 < 0$, and the Schwarzian derivative $S\varphi(u) := \frac{\varphi'''(u)}{\varphi'(u)} - \frac{3}{2}\Bigl(\frac{\varphi''(u)}{\varphi'(u)}\Bigr)^2$ satisfies the exact identity
+\begin{equation}\label{eq:schwarzian-sos}
+2 u^2 Q(u)^2 S\varphi(u) = -12\Bigl[\bigl((p + 1)u + 2(p - A)\bigr)^2 + p(A - p)u^2 + 2(p - A)^2\Bigr] < 0.
+\end{equation}
+Consequently, whenever $p u_*^2 + 2(p + 1)u_* + 3(p - A) \le u_*^4$ (equivalently $\varphi'(u_*) \ge -1$), $\bar{x}$ is globally asymptotically stable for~\eqref{eq:67}.
+\item \emph{(Three-piece quadratic GAS criterion; \lean{case67\_three\_piece\_quadratic\_gas}.)} Assume $0 < p \le A$, and set
+\begin{equation}\label{eq:c210}
+c_2 := A^2(p + 1), \quad c_1 := A p(p + 1) + A^2(p - A) - (p + 1)^2, \quad c_0 := A(p + 1)^2.
+\end{equation}
+Whenever $c_1^2 - 4c_2 c_0 \le 0$, or $-c_1 \le 2 c_2 A$, or $c_2 A^2 + c_1 A + c_0 \le 0$, the equilibrium $\bar{x}$ is globally asymptotically stable for~\eqref{eq:67}.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Part~IV: Eventual Log-Box Contraction and Certified GAS at $(A, p) = (3/5, 3/5)$.}
+Scalar envelope bounds discard delay phase correlations by replacing $(x_n, x_{n+1}, x_{n+2})$ in~\eqref{eq:two-step} with independent extremes. At $(A, p) = (3/5, 3/5)$ ($\bar{x} = 1$), both Theorem~\ref{thm:analytic-criteria}(a) and Theorem~\ref{thm:analytic-criteria}(b) fail strictly: $\varphi'(u_*)$ is steeper than $-1$, and the quadratic $c_2 u^2 + c_1 u + c_0$ has two roots above $A$, corresponding to a genuine spurious two-cycle of the decoupled three-piece envelope. Yet the companion map $T(z_0, z_1, z_2) = (z_1, z_2, (p + z_2)/(A + z_0))$ on $(0, \infty)^3$ has spectral radius $\rho(\mathrm{D}T(1, 1, 1)) \approx 0.9521 < 1$. To turn spectral stability of $T^m$ into a global nonlinear proof without requiring forward box invariance at off-orbit corners, we prove:
+
+\begin{theorem}[Eventual Convex Log-Box Contraction Principle]\label{thm:log-box}
+Let $T : (0, \infty)^3 \to (0, \infty)^3$ be $C^1$ with fixed point $(\bar{x}, \bar{x}, \bar{x})$, let $0 < L < \bar{x} < U$, $m \ge 1$, $0 \le \kappa < 1$, and $w_0, w_1, w_2 > 0$, and assume that for every $z_0 \in (0, \infty)^3$ there exists $N_0 \in \N$ such that $T^n(z_0) \in [L, U]^3$ for all $n \ge N_0$. If the $m$-step logarithmic conjugate $T^m_{\log}(u) := \ln T^m(e^{u_0}, e^{u_1}, e^{u_2})$ satisfies (\lean{case67\_eventual\_log\_box\_contraction\_gas})
+\begin{equation}\label{eq:log-jac-bound}
+\sup_{u \in [\ln L, \ln U]^3} \max_{0 \le i \le 2} \frac{1}{w_i}\sum_{j=0}^2 \bigl|\partial_{u_j}(T^m_{\log})_i(u)\bigr|\,w_j \le \kappa < 1,
+\end{equation}
+then $(\bar{x}, \bar{x}, \bar{x})$ is Lyapunov stable and globally attracting on $(0, \infty)^3$, and every positive orbit satisfies $\max_{0 \le i \le 2}|(T^n(z_0))_i - \bar{x}| \le C_0 (\kappa^{1/m})^n$ eventually.
+\end{theorem}
+
+\begin{theorem}[Certified $m = 8$ Thompson Contraction at $(A, p) = (3/5, 3/5)$]\label{thm:benchmark-3div5}
+At $(A, p) = (\frac{3}{5}, \frac{3}{5})$ in Equation~\#67 ($x_{n+3} = \frac{3/5 + x_{n+2}}{3/5 + x_n}$, $\bar{x} = 1$; \lean{case67\_benchmark\_3div5\_\allowbreak thompson\_gas}):
+\begin{enumerate}[label=(\alph*)]
+\item Both hypotheses of Theorem~\ref{thm:analytic-criteria}(a)--(b) fail strictly: $(8/5)^4 = \frac{4096}{625} < \frac{832}{125} = Q(8/5)$, while $c_1^2 - 4c_2 c_0 = \frac{6208}{15625} > 0$, $2c_2 A = \frac{432}{625} < \frac{248}{125} = -c_1$, and $c_2 A^2 + c_1 A + c_0 = \frac{1728}{3125} > 0$.
+\item Every nonnegative solution eventually enters and remains in $[\frac{239}{250}, \frac{261}{250}]$, and on the log-cube $[\ln(239/250), \ln(261/250)]^3$ the map $T^8_{\log}$ satisfies~\eqref{eq:log-jac-bound} with weights $w = (10, 8, 9)$ and contraction factor $\kappa = \frac{47}{50} < 1$.
+\item Consequently, $1$ is the unique nonnegative equilibrium, is Lyapunov stable, and attracts every nonnegative solution at asymptotic geometric rate $(47/50)^{1/8} \approx 0.99230$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Part~V: Companion~\#66---SAGE Certificate, Newton Polytope, and Log-Volume.}
+For Companion~\#66 ($x_{n+2} = (a + b x_{n+1})/(A + x_n)$, whose global attractivity for all $a, b, A > 0$ was proved by Merino~\cite{Merino2011}), normalizing by $\bar{x}_{66}$ sets $(u_n, v_n) := (x_n/\bar{x}_{66}, x_{n+1}/\bar{x}_{66})$ with $w_n = (p + q v_n)/(r + u_n)$, where $p = a/\bar{x}_{66}^2$, $q = b/\bar{x}_{66}$, and $r = A/\bar{x}_{66}$ satisfy $p + q = r + 1$. Consider the separable Kullback--Leibler (Burg-entropy) candidate $V(u, v) := \phi(u) + c_2 \phi(v)$ built from $\phi(t) := t + t^{-1} - 2 = (t - 1)^2/t \ge 0$.
+
+\begin{theorem}[Exact-Integer SAGE Lyapunov Certificate on Companion~\#66]\label{thm:sage66}
+At $(a, b, A) = (\frac{29}{5}, \frac{1}{10}, 1)$ in~\eqref{eq:66} (\lean{case66\_sage\_lyapunov\_benchmark\_gas}), one has $a = \frac{29}{5} > \frac{11}{5} = 2A(b + A)$, $\bar{x}_{66} = 2$, $(p, q, r) = (\frac{29}{20}, \frac{1}{20}, \frac{1}{2})$, and for $c_2 = \frac{5}{4}$, clearing the positive denominator on $x, y > 0$ ($u = x/2$, $v = y/2$, $z = \frac{29/5 + y/10}{1 + x}$) yields the exact integer decomposition
+\begin{equation}\label{eq:sage-decomp}
+1600\,u v\Bigl(\frac{1}{2} + u\Bigr)\Bigl(\frac{29}{20} + \frac{1}{20}v\Bigr)\Bigl[\bigl(\phi(u) + \tfrac{5}{4}\phi(v)\bigr) - \bigl(\phi(v) + \tfrac{5}{4}\phi(z/2)\bigr)\Bigr]
+= P_{\mathrm{AGE}}^{(1)}(u, v) + P_{\mathrm{AGE}}^{(2)}(u, v),
+\end{equation}
+where
+\begin{align}
+P_{\mathrm{AGE}}^{(1)}(u, v) &:= 1060 v + 40 v^2 + 290 u + 80 u v^2 + 5 u v^3 + 320 u^2 + 360 u^2 v^2 \nonumber\\
+&\qquad + 20 u^2 v^3 + 120 u^3 v + 80 u^3 v^2 - 2375 u v \ge 0, \label{eq:page1}\\
+P_{\mathrm{AGE}}^{(2)}(u, v) &:= 100 v + 260 u^2 + 260 u^2 v^2 + 200 u^3 v - 820 u^2 v \ge 0 \label{eq:page2}
+\end{align}
+for all $u, v > 0$. Consequently, $2$ is the unique nonnegative equilibrium, is Lyapunov stable, and attracts every nonnegative solution of $x_{n+2} = \frac{29/5 + (1/10)x_{n+1}}{1 + x_n}$.
+\end{theorem}
+
+\begin{proposition}[Newton-Polytope Necessary Condition on Companion~\#66]\label{prop:newton66}
+Let $a, b, A > 0$ with normalized parameters $p = a/\bar{x}_{66}^2$, $q = b/\bar{x}_{66}$, and $r = A/\bar{x}_{66}$. If $c_2 > 0$ satisfies $\phi(u) + c_2\phi(v) \ge \phi(v) + c_2\phi\bigl(\frac{p + q v}{r + u}\bigr)$ for all $u, v > 0$, then (\lean{case66\_newton\_polytope\_obstruction})
+\begin{equation}\label{eq:newton-cone}
+q < r, \qquad \frac{r}{r - q} \le c_2 \le p, \qquad\text{and}\qquad (r - q)^2 \ge q.
+\end{equation}
+\end{proposition}
+
+\begin{proposition}[Log-Canonical Volume Contraction Determinants]\label{prop:log-det}
+For all $a, b, p, A > 0$ (\lean{case66\_and\_case67\_log\_volume\_determinants}), the logarithmic state maps $T_{66,\log}(u_0, u_1) = \bigl(u_1, \ln\frac{a + b e^{u_1}}{A + e^{u_0}}\bigr)$ on $\R^2$ and $T_{67,\log}(u_0, u_1, u_2) = \bigl(u_1, u_2, \ln\frac{p + e^{u_2}}{A + e^{u_0}}\bigr)$ on $\R^3$ are differentiable everywhere and satisfy
+\begin{equation}\label{eq:log-dets}
+\det \mathrm{D} T_{66,\log}(u) = +\frac{e^{u_0}}{A + e^{u_0}}, \qquad
+\det \mathrm{D} T_{67,\log}(u) = -\frac{e^{u_0}}{A + e^{u_0}}, \qquad
+\bigl|\det \mathrm{D} T_{\log}(u)\bigr| \in (0, 1).
+\end{equation}
+\end{proposition}
+
+\section{Foundations, Absorbing Box, and the Regime $A \ge 1$}\label{sec:foundations}
+
+\subsection{Mathematical Intuition}
+
+In~\eqref{eq:67}, the numerator $p + x_{n+2}$ grows linearly with the most recent state $x_{n+2}$, whereas the denominator $A + x_n$ depends on the delayed state $x_n$ from three steps earlier. A single iteration cannot bound $x_{n+3}$ independently of $x_{n+2}$, because $(p + x_{n+2})/A$ still contains $x_{n+2}/A$. However, substituting the recurrence twice into its own numerator replaces $x_{n+4}$ by $\frac{p + x_{n+3}}{A + x_{n+1}}$ and then $x_{n+3}$ by $\frac{p + x_{n+2}}{A + x_n}$, producing~\eqref{eq:two-step}. In the third term of~\eqref{eq:two-step}, the factor $p + x_{n+2}$ in the numerator is directly matched by $A + x_{n+2}$ in the denominator! Since $\frac{p + x}{A + x} \le \max(1, p/A)$ for all $x \ge 0$, every state from $n = 5$ onward is bounded above by $M_{\max}$, which in turn bounds $x_n$ below by $L_{\min} = p/(A + M_{\max})$ from $n = 8$ onward.
+
+When $A \ge 1$, an even simpler contraction takes over: on $[0, \infty)$, the one-step bounding curves $U(x) := (p + x)/A$ (upper envelope when $x_n \ge 0$) and $x \mapsto p/(A + x)$ compress any interval $[a, b]$ enclosing $\bar{x}$ directly toward $\bar{x}$. More precisely, any compact invariant interval $[a, b] \subseteq [L_{\min}, M_{\max}]$ satisfies $\frac{p + b}{A + a} \le b$ and $\frac{p + a}{A + b} \ge a$; at any limit $[L, U]$ of nested invariant subintervals, clearing denominators yields $(A - 1)(U - L) \le 0$ and $(U - L)(L + U + A - 1)$ identities that force $L = U = \bar{x}$ whenever $A \ge 1$.
+
+\subsection{Proofs of Theorems~\ref{thm:box}, \ref{thm:scaling}, and~\ref{thm:A-ge-1}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:box}]
+Let $p, A > 0$.
+\begin{enumerate}[label=(\alph*)]
+\item Define $x : \N \to \R$ recursively on blocks of length three from $(x_0, x_1, x_2) \in [0, \infty)^3$ by $x_{n+3} := (p + x_{n+2})/(A + x_n)$, proving simultaneously by strong induction on $n$ that $x_n \ge 0$. For $n \in \{0, 1, 2\}$ this holds by assumption; for $n = m + 3$, $x_m \ge 0$ and $x_{m+2} \ge 0$ give $A + x_m \ge A > 0$ and $p + x_{m+2} \ge p > 0$, whence $x_{m+3} > 0$. Multiplying by $A + x_n > 0$ gives $(A + x_n)x_{n+3} = p + x_{n+2}$. For uniqueness (\lean{existsUnique\_case67\_orbit}), if $\tilde{x}$ has the same initial triple and satisfies $(A + \tilde{x}_n)\tilde{x}_{n+3} = p + \tilde{x}_{n+2}$ with $A + \tilde{x}_n > 0$, strong induction gives $\tilde{x}_n = x_n$ for $n \le 2$ and $(A + x_m)(\tilde{x}_{m+3} - x_{m+3}) = 0$, hence $\tilde{x}_{m+3} = x_{m+3}$.
+\item For $c \ge 0$, $A + c > 0$, so $c = (p + c)/(A + c)$ holds iff $c(A + c) = p + c$, i.e., $c^2 + (A - 1)c - p = (c - \bar{x})(c - x_-) = 0$, where $x_- = \frac{1 - A - \sqrt{(1 - A)^2 + 4p}}{2} < 0$ because $\sqrt{(1 - A)^2 + 4p} > |1 - A|$. Since $c \ge 0 > x_-$, $c = \bar{x}$ (\lean{case67Eq\_iff}). Moreover, evaluating~\eqref{eq:two-step} at the constant sequence $x_n \equiv \bar{x}$ gives
+\[
+\bar{x} = \frac{p}{A + \bar{x}} + \frac{p}{(A + \bar{x})^2} + \frac{p + \bar{x}}{(A + \bar{x})^3}
+< \frac{p}{A} + \frac{p}{A^2} + \frac{\max(1, p/A)}{A^2} = M_{\max},
+\]
+because $A + \bar{x} > A > 0$ and $\frac{p + \bar{x}}{A + \bar{x}} = \bar{x}$ while $\frac{p + \bar{x}}{A + \bar{x}} \le \max(1, p/A)$ with strict denominator inequalities $(A + \bar{x})^k > A^k$. Then $L_{\min} = \frac{p}{A + M_{\max}} < \frac{p}{A + \bar{x}} < \frac{p + \bar{x}}{A + \bar{x}} = \bar{x}$ (\lean{case67Eq\_mem\_open\_absorbing\_box}).
+\item By strong induction as in~(a), $(A + x_n)x_{n+3} = p + x_{n+2}$ implies $x_n \ge 0$ for all $n$, $A + x_n \ge A > 0$, $x_{n+3} = (p + x_{n+2})/(A + x_n) \ge p/(A + x_n) > 0$ (hence $x_n > 0$ for $n \ge 3$). Expanding $x_{n+5}$ twice gives
+\begin{align*}
+x_{n+5} &= \frac{p + x_{n+4}}{A + x_{n+2}}
+= \frac{p}{A + x_{n+2}} + \frac{p + x_{n+3}}{(A + x_{n+2})(A + x_{n+1})} \\
+&= \frac{p}{A + x_{n+2}} + \frac{p}{(A + x_{n+2})(A + x_{n+1})} + \frac{p + x_{n+2}}{(A + x_{n+2})(A + x_{n+1})(A + x_n)},
+\end{align*}
+proving~\eqref{eq:two-step} (\lean{case67\_two\_step\_subst}). For any $x \ge 0$, $p + x \le \max(1, p/A)(A + x)$ because if $p \le A$ then $p + x \le A + x$, whereas if $p > A$ then $p + x = \frac{p}{A}A + x \le \frac{p}{A}(A + x)$. Using $A + x_{n+2} \ge A$, $A + x_{n+1} \ge A$, and $A + x_n \ge A$ in~\eqref{eq:two-step} gives $x_{n+5} \le \frac{p}{A} + \frac{p}{A^2} + \frac{\max(1, p/A)}{A^2} = M_{\max}$ for all $n \ge 0$, i.e., $x_k \le M_{\max}$ for all $k \ge 5$. Finally, for $k = m + 3 \ge 8$ we have $m \ge 5$, so $x_m \le M_{\max}$ and $x_{m+2} \ge 0$, yielding $x_{m+3} = \frac{p + x_{m+2}}{A + x_m} \ge \frac{p}{A + M_{\max}} = L_{\min}$ (\lean{case67\_absorbing\_box}).
+\end{enumerate}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:scaling}]
+Since $\beta, D > 0$, multiplication by $D/\beta > 0$ defines a homeomorphism $c \mapsto (D/\beta)c$ of $[0, \infty)$ onto itself with inverse $(\beta/D)d$, mapping $\bar{x} = (\beta/D)\bar{y}$ to $\bar{y}$. For every nonnegative sequence $x : \N \to \R$, setting $y_n := (D/\beta)x_n \ge 0$ gives $A + D x_n = \beta(A' + y_n) > 0$ and
+\[
+y_{n+3} = \frac{D}{\beta}\cdot\frac{\alpha + \beta x_{n+2}}{A + D x_n}
+= \frac{\alpha D/\beta^2 + (D/\beta)x_{n+2}}{A/\beta + (D/\beta)x_n}
+= \frac{p' + y_{n+2}}{A' + y_n},
+\]
+and conversely $x_n = (\beta/D)y_n$ transforms the normalized recurrence back to~\eqref{eq:67-unnorm}. Because $|y_n - \bar{y}| = (D/\beta)|x_n - \bar{x}|$, uniqueness of the nonnegative equilibrium, $\varepsilon$--$\delta$ Lyapunov stability, and $\lim_{n\to\infty} x_n = \bar{x}$ correspond bijectively (\lean{case67\_unnormalized\_gas\_iff}).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A-ge-1}]
+Let $p > 0$ and $A \ge 1$ (\lean{case67\_gas\_of\_one\_le\_A}). Consider the two subregimes $A > 1$ and $A = 1$:
+\begin{itemize}
+\item When $A > 1$, define the one-step monotone interval update on $0 < a \le \bar{x} \le b$ by
+\[
+g_{\mathrm{lo}}(a, b) := \frac{p + a}{A + b}, \qquad g_{\mathrm{hi}}(a, b) := \frac{p + b}{A + a}.
+\]
+Then $g_{\mathrm{lo}}(\bar{x}, \bar{x}) = g_{\mathrm{hi}}(\bar{x}, \bar{x}) = \bar{x}$, and whenever $a \le g_{\mathrm{lo}}(a, b)$ and $g_{\mathrm{hi}}(a, b) \le b$, any triple $(x_n, x_{n+1}, x_{n+2}) \in [a, b]^3$ satisfies $x_{n+3} \in [g_{\mathrm{lo}}(a, b), g_{\mathrm{hi}}(a, b)] \subseteq [a, b]$. Choose $b_0 \ge \max(M_{\max}, \bar{x})$ large enough that $(A - 1)b_0 \ge p$, and choose $a_0 \in (0, \min(L_{\min}, \bar{x})]$ small enough that $a_0(A - 1 + b_0) \le p$. Then $g_{\mathrm{hi}}(a_0, b_0) = \frac{p + b_0}{A + a_0} < \frac{p + b_0}{A} \le b_0$ and $g_{\mathrm{lo}}(a_0, b_0) = \frac{p + a_0}{A + b_0} \ge a_0$. Iterating $(a_{k+1}, b_{k+1}) := \bigl(g_{\mathrm{lo}}(a_k, b_k), g_{\mathrm{hi}}(a_k, b_k)\bigr)$ produces nested intervals $a_k \uparrow L \le \bar{x} \le U \downarrow b_k$ trapping $x_n \in [a_k, b_k]$ for all $n \ge 8 + 3k$. Passing to the limit gives $L(A + U) = p + L$ and $U(A + L) = p + U$; subtracting yields $(A - 1)(U - L) = 0$, hence $U = L = \bar{x}$. Arbitrarily small invariant intervals $[\bar{x} - \eta_1, \bar{x} + \eta_2]$ around $\bar{x}$ likewise follow from $(A - 1) > 0$, giving Lyapunov stability.
+\item When $A = 1$ ($\bar{x} = \sqrt{p}$), if $0 < p \le 1 = A$, the coefficients~\eqref{eq:c210} evaluate to $c_2 = p + 1$, $c_1 = -2$, and $c_0 = p + 1$, so $-c_1 = 2 < 2(p + 1) = 2 c_2 A$, and Theorem~\ref{thm:analytic-criteria}(b) applies. If instead $p > 1$, then $p > \frac{1}{3} = \frac{A}{A^2 + A + 1}$, and setting $s := \sqrt{p} > 1$ ($p = s^2$, $u_* = 1 + s$) gives
+\begin{align*}
+u_*^4 - \bigl(p u_*^2 + 2(p + 1)u_* + 3(p - 1)\bigr)
+&= (1 + s)^4 - s^2(1 + s)^2 - 2(s^2 + 1)(1 + s) - 3(s^2 - 1) \\
+&= 2s(s - 1) > 0,
+\end{align*}
+so Theorem~\ref{thm:analytic-criteria}(a) applies. (The proofs of Theorem~\ref{thm:analytic-criteria}(a)--(b) in Section~\ref{sec:analytic} do not invoke Theorem~\ref{thm:A-ge-1}.)
+\end{itemize}
+Thus $\bar{x}$ is globally asymptotically stable for all $A \ge 1, p > 0$.
+\end{proof}
+
+\section{Exact Jury Stability Domain and Refutation of Jin--Li--Sun (2025)}\label{sec:jury}
+
+\subsection{Mathematical Intuition}
+
+For the depressed-linear real cubic $P(\lambda) = \lambda^3 - a\lambda^2 + b$ with $a = \frac{1}{A + \bar{x}} > 0$ and $b = \frac{\bar{x}}{A + \bar{x}} \in (0, 1)$, why does $(1 - 2A)\bar{x} < A^2$ govern all three complex roots simultaneously? Notice that $P(-1) = -1 - a + b < 0$ while $P(0) = b > 0$, and $P'(t) = t(3t - 2a) > 0$ on $(-\infty, 0)$. Hence $P$ always has a \emph{unique} negative real root $r \in (-1, 0)$, which automatically lies strictly inside the open unit disk! Factoring out $(\lambda - r)$ gives
+\[
+P(\lambda) = (\lambda - r)(\lambda^2 + s\lambda + q), \qquad s := r - a < 0, \qquad q := r(r - a) = -\frac{b}{r} > 0.
+\]
+Remarkably, for this quotient quadratic $\lambda^2 + s\lambda + q$, the two Jury boundary lines $1 + s + q > 0$ and $1 - s + q > 0$ hold \emph{unconditionally} (since $1 - s + q = 1 - r + a + q > 0$, while $(1 - r)(1 + s + q) = 1 - a + b = \frac{A + 2\bar{x} - 1}{A + \bar{x}} > 0$). Thus the \emph{only} stability boundary is the product condition $q = 1$, i.e., $r = -b$, where a complex-conjugate pair crosses the unit circle $|\lambda| = \sqrt{q} = 1$ (a Neimark--Sacker bifurcation):
+\[
+P(-b) = -b^3 - a b^2 + b = b(1 - a b - b^2).
+\]
+Since $P$ is strictly increasing on $(-1, 0)$, we have $q < 1 \iff r < -b \iff P(-b) > 0 \iff a b + b^2 < 1$. Substituting $a = \frac{1}{A + \bar{x}}$, $b = \frac{\bar{x}}{A + \bar{x}}$, and $\bar{x}(A + \bar{x}) = p + \bar{x}$ collapses $1 - a b - b^2 > 0$ directly to $(1 - 2A)\bar{x} < A^2$!
+
+\subsection{Proofs of Theorem~\ref{thm:jury} and Proposition~\ref{prop:refutation}}
+
+\begin{lemma}[Exact Root-Modulus Trichotomy for $z^3 - a z^2 + b$; \lean{exists\_neg\_root\_and\_factor}, \lean{quad\_factor\_roots}]\label{lem:cubic}
+Let $a > 0$ and $0 < b < 1$ satisfy $1 - a + b > 0$. For $P(z) = z^3 - a z^2 + b$ over $\C$:
+\begin{enumerate}[label=(\alph*)]
+\item $(\forall z \in \C,\ P(z) = 0 \implies |z| < 1) \iff a b + b^2 < 1$;
+\item $(\exists z \in \C,\ P(z) = 0 \text{ and } |z| > 1) \iff a b + b^2 > 1$;
+\item If $a b + b^2 = 1$, then every root satisfies $|z| \le 1$ and $P$ has a nonreal root with $|z| = 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Consider the real restriction $f(t) = t^3 - a t^2 + b$. We have $f(-1) = -1 - a + b < -1 + 1 = 0$ and $f(0) = b > 0$. By the Intermediate Value Theorem, there exists $r \in (-1, 0)$ with $f(r) = 0$; since $t_1 < t_2 \le 0$ implies $t_1^3 < t_2^3$ and $-a t_1^2 < -a t_2^2$, $f$ is strictly increasing on $(-\infty, 0]$, so $r$ is unique on $(-\infty, 0]$ and satisfies $|r| = -r < 1$. Since $r^3 - a r^2 + b = 0$, we have $b = -r^2(r - a)$, so setting $s := r - a < 0$ and $q := r(r - a) = -b/r > 0$ yields the exact polynomial factorization $P(z) = (z - r)(z^2 + s z + q)$ over $\C$ (\lean{exists\_neg\_root\_and\_factor}). Moreover, $1 - s + q = 1 - r + a + q > 1$ and $(1 - r)(1 + s + q) = (1 - r)(1 + r - a + r^2 - a r) = 1 - a + (r^3 - a r^2) = 1 - a + b > 0$; since $1 - r > 1 > 0$, we obtain $1 + s + q > 0$.
+
+Now examine the roots $z_\pm$ of $Q_2(z) := z^2 + s z + q$ (\lean{quad\_factor\_roots}):
+\begin{itemize}
+\item If $s^2 - 4q < 0$, the roots are $z_\pm = \frac{-s \pm i\sqrt{4q - s^2}}{2}$ with $\operatorname{Im} z_+ > 0$ and $|z_\pm|^2 = \frac{s^2 + (4q - s^2)}{4} = q$. Thus $|z_\pm| < 1 \iff q < 1$, $|z_\pm| = 1 \iff q = 1$, and $|z_\pm| > 1 \iff q > 1$.
+\item If $s^2 - 4q \ge 0$, the roots $t_\pm = \frac{-s \pm \sqrt{s^2 - 4q}}{2}$ are real and positive ($t_- t_+ = q > 0$, $t_- + t_+ = -s > 0$). Notice that $Q_2(1) = 1 + s + q > 0$ and $Q_2(-1) = 1 - s + q > 0$, so neither $1$ nor $-1$ is a root. Since $Q_2(1) = (1 - t_-)(1 - t_+) > 0$, $t_-$ and $t_+$ lie on the same side of~$1$: if $q < 1$, then $t_- t_+ < 1$ forces $0 < t_- \le t_+ < 1$; if $q > 1$, then $t_- t_+ > 1$ forces $1 < t_- \le t_+$; and $q = 1$ cannot occur when $s^2 - 4q \ge 0$ because $1 + s + 1 > 0$ and $s < 0$ imply $-2 < s < 0$, whence $s^2 - 4 < 0$.
+\end{itemize}
+Combining both cases shows that $\max\{|z| : Q_2(z) = 0\}$ is $< 1$, $= 1$ (with nonreal roots), or $> 1$ according as $q < 1$, $q = 1$, or $q > 1$. Finally, since $-b \in (-1, 0)$, strict monotonicity of $f$ on $(-1, 0)$ gives
+\begin{align*}
+q < 1 &\iff -\frac{b}{r} < 1 \iff r < -b \iff f(-b) > f(r) = 0 \\
+&\iff b(1 - a b - b^2) > 0 \iff a b + b^2 < 1,
+\end{align*}
+and analogously $q > 1 \iff a b + b^2 > 1$ and $q = 1 \iff a b + b^2 = 1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:jury}]
+Set $a = \frac{1}{A + \bar{x}} > 0$ and $b = \frac{\bar{x}}{A + \bar{x}} \in (0, 1)$. First, $1 - a + b > 0 \iff A + 2\bar{x} - 1 > 0$; by~\eqref{eq:xbar67}, $A + 2\bar{x} - 1 = \sqrt{(1 - A)^2 + 4p} > 0$. Next, expanding directly in $(A, \bar{x})$ gives
+\[
+1 - a b - b^2 = \frac{(A + \bar{x})^2 - \bar{x} - \bar{x}^2}{(A + \bar{x})^2}
+= \frac{A^2 - (1 - 2A)\bar{x}}{(A + \bar{x})^2}.
+\]
+Applying Lemma~\ref{lem:cubic} establishes the equivalence between $|z| < 1$ (resp.\ $\exists |z| > 1$, $|z| = 1$) and $(1 - 2A)\bar{x} < A^2$ (resp.\ $> A^2$, $= A^2$) (\lean{case67\_charPoly\_trichotomy}).
+
+It remains to express $(1 - 2A)\bar{x} \lessgtr A^2$ in terms of $(A, p)$ (\lean{case67\_jury\_param\_trichotomy}). First, since $2 < \sqrt{5} < \frac{7}{3}$ ($4 < 5 < \frac{49}{9}$), we have $\frac{1}{3} < \frac{3 - \sqrt{5}}{2} = A_{\mathrm{gold}} < \frac{1}{2}$.
+\begin{itemize}
+\item If $A \ge \frac{1}{2}$, then $1 - 2A \le 0 < \bar{x}$, so $(1 - 2A)\bar{x} \le 0 < A^2$ holds for all $p > 0$.
+\item Suppose $0 < A < \frac{1}{2}$, so $1 - 2A > 0$, and define $x_{\mathrm{crit}} := \frac{A^2}{1 - 2A} > 0$. Then $(1 - 2A)\bar{x} < A^2 \iff \bar{x} < x_{\mathrm{crit}}$. Evaluate the equilibrium polynomial $E(t) := t^2 + (A - 1)t - p$ at $x_{\mathrm{crit}}$: since $E(\bar{x}) = 0$, we have $E(x_{\mathrm{crit}}) = (x_{\mathrm{crit}} - \bar{x})(x_{\mathrm{crit}} + \bar{x} + A - 1)$. Because $A < 1$ and $p > 0$,~\eqref{eq:xbar67} gives $\bar{x} > \frac{1 - A + (1 - A)}{2} = 1 - A$, so $\bar{x} + A - 1 > 0$ and $x_{\mathrm{crit}} + \bar{x} + A - 1 > 0$. Consequently $\operatorname{sgn}(x_{\mathrm{crit}} - \bar{x}) = \operatorname{sgn} E(x_{\mathrm{crit}})$, where
+\[
+E(x_{\mathrm{crit}}) = \frac{A^4}{(1 - 2A)^2} + \frac{(A - 1)A^2}{1 - 2A} - p
+= \frac{A^2(-A^2 + 3A - 1)}{(1 - 2A)^2} - p = p_{\mathrm{NS}}(A) - p.
+\]
+Finally, $-A^2 + 3A - 1 = -(A - A_{\mathrm{gold}})\bigl(A - \frac{3 + \sqrt{5}}{2}\bigr)$. For $0 < A \le A_{\mathrm{gold}}$, both factors $A - \frac{3 + \sqrt{5}}{2} < 0$ and $A - A_{\mathrm{gold}} \le 0$ are nonpositive, so $-A^2 + 3A - 1 \le 0$, giving $p_{\mathrm{NS}}(A) \le 0 < p$ and $\bar{x} > x_{\mathrm{crit}}$ for all $p > 0$. For $A_{\mathrm{gold}} < A < \frac{1}{2}$, we have $p_{\mathrm{NS}}(A) > 0$, and $\bar{x} \lessgtr x_{\mathrm{crit}} \iff p \lessgtr p_{\mathrm{NS}}(A)$, with equality iff $p = p_{\mathrm{NS}}(A)$.
+\end{itemize}
+This establishes all clauses of Theorem~\ref{thm:jury}.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:refutation}]
+\begin{enumerate}[label=(\alph*)]
+\item At $(A, p) = (\frac{1}{5}, \frac{1}{2})$, we have $0 < \frac{1}{5} < \frac{1}{2}$, $(1 - \frac{1}{5})^2 + 4\cdot\frac{1}{2} = \frac{66}{25}$, and $\bar{x} = \frac{4 + \sqrt{66}}{10}$. Since $A = \frac{1}{5} < \frac{1}{3} < A_{\mathrm{gold}}$, Theorem~\ref{thm:jury}(b) yields a root $z \in \C$ of $P(z) = 0$ with $|z| > 1$. Moreover, in Lemma~\ref{lem:cubic}, $a = \frac{1}{1/5 + \bar{x}} < \frac{5}{7} < 1$, $r \in (-1, 0)$, and $q > 1$, so $s = r - a \in (-2, 0)$ satisfies $s^2 < 4 < 4q$; hence the roots of $z^2 + s z + q = 0$ satisfy $\operatorname{Im} z_\pm = \pm\frac{1}{2}\sqrt{4q - s^2} \ne 0$ and $|z_\pm| = \sqrt{q} > 1$ (\lean{jin\_li\_sun\_2025\_thm6\_counterexample}).
+\item Let $0 < A \le 1$ and $A < p$. Since $p + \bar{x} = \bar{x}(A + \bar{x})$, we have $F_{A, p}(\bar{x}) = \frac{(A + \bar{x})^2(p + \bar{x})}{(A + \bar{x})^3} = \bar{x}$. Differentiating $F_{A, p}(x) = (A + \bar{x})^2(p + x)(A + x)^{-3}$ at $\bar{x} > 0$ by the quotient rule and substituting $p + \bar{x} = \bar{x}(A + \bar{x})$ gives
+\[
+F'_{A, p}(\bar{x}) = (A + \bar{x})^2\cdot\frac{(A + \bar{x})^3 - 3(p + \bar{x})(A + \bar{x})^2}{(A + \bar{x})^6}
+= \frac{(A + \bar{x})^5(1 - 3\bar{x})}{(A + \bar{x})^6}
+= \frac{1 - 3\bar{x}}{A + \bar{x}}.
+\]
+Now since $0 < A \le 1$ and $p > A$, we have $(1 - A)^2 + 4p > (1 - A)^2 + 4A = 4A^2 + (1 - A)(1 + 3A) \ge (2A)^2$. Taking square roots gives $\sqrt{(1 - A)^2 + 4p} > 2A$, whence $2\bar{x} = 1 - A + \sqrt{(1 - A)^2 + 4p} > 1 + A$. Therefore
+\[
+F'_{A, p}(\bar{x}) + 1 = \frac{1 - 3\bar{x}}{A + \bar{x}} + 1 = \frac{1 + A - 2\bar{x}}{A + \bar{x}} < 0,
+\]
+proving $F'_{A, p}(\bar{x}) < -1$ across all $0 < A \le 1$, $A < p$ (\lean{jin\_li\_sun\_aux\_map\_obstruction}).
+\end{enumerate}
+\end{proof}
+
+\section{Analytic Negative-Schwarzian and Three-Piece Quadratic Criteria in $0 < A < 1$}\label{sec:analytic}
+
+\subsection{Mathematical Intuition}
+
+To establish global convergence inside $0 < A < 1$, we analyze contracting-invariant-interval envelopes~\cite{ElMorshedyJimenezLopez2008,HuangKnopf2011} of the two-step recurrence. Shifted by $A$, the two-step identity~\eqref{eq:two-step} expresses $u_n := A + x_n > A$ as
+\begin{equation}\label{eq:u-subst}
+u_{n+5} = A + \frac{p}{u_{n+2}} + \frac{p}{u_{n+2} u_{n+1}} + \frac{p - A + u_{n+2}}{u_{n+2} u_{n+1} u_n}.
+\end{equation}
+Notice a subtle sign change at $p = A$:
+\begin{itemize}
+\item When $p \ge A$, every numerator in~\eqref{eq:u-subst} is nonnegative and decreasing in $(u_n, u_{n+1}, u_{n+2})$ (since $\frac{p - A + u}{u} = 1 + \frac{p - A}{u}$ is nonincreasing in $u$!). Even when $A/(A^2 + A + 1) \le p < A$, on the diagonal $u_n = u_{n+1} = u_{n+2} = u$ the function $\varphi(u) = A + \frac{p u^2 + (p + 1)u + (p - A)}{u^3}$ remains strictly decreasing on $[A, \infty)$, and bounding $(u_n, u_{n+1}, u_{n+2}) \in [L, U]^3$ carefully controls $u_{n+5}$ whenever $\varphi$ has no nontrivial two-cycles ($\varphi(\varphi(u)) = u \implies u = u_*$). How do we rule out two-cycles of a degree-$(3, 3)$ rational map? By Singer's theorem~\cite{Singer1978} (see also El-Morshedy and Jim\'enez L\'opez~\cite{ElMorshedyJimenezLopez2008}), a strictly decreasing $C^3$ map with \emph{negative Schwarzian derivative} $S\varphi < 0$ and fixed-point slope $\varphi'(u_*) \ge -1$ cannot have any distinct two-cycle! The miracle of Equation~\#67 is the exact sum-of-squares algebraic identity~\eqref{eq:schwarzian-sos}: $2 u^2 Q(u)^2 S\varphi(u)$ is manifestly negative throughout $A/(A^2 + A + 1) \le p \le A$ as a sum of three nonnegative terms, and remains strictly negative for all $p > A$ as well!
+\item When $0 < p \le A$, the last term $\frac{u_{n+2} - (A - p)}{u_{n+2} u_{n+1} u_n}$ is \emph{increasing} in $u_{n+2}$ and \emph{decreasing} in $(u_n, u_{n+1})$. Separating increasing and decreasing occurrences (as in~\cite[Theorem~3, pp.~89--90]{HuangKnopf2011}) replaces the diagonal map $\varphi$ by the bivariate envelope
+\[
+H(u, v) := A + \frac{p}{u} + \frac{p}{u^2} + \frac{v + p - A}{v u^2},
+\]
+so nested bounds $[L, U]$ satisfy $L = H(U, L)$ and $U = H(L, U)$. Subtracting and factoring out $U - L$ produces a remarkably clean algebraic curve $A L U(L + U) + \dots$ which reduces to the single quadratic $c_2 u^2 + c_1 u + c_0 \le 0$ on $[A, \infty)$!
+\end{itemize}
+
+\subsection{Proof of Theorem~\ref{thm:analytic-criteria}(a): Sum-of-Squares Schwarzian Identity and GAS}
+
+\begin{proof}[Proof of Theorem~\ref{thm:analytic-criteria}(a)]
+Let $p, A > 0$ satisfy $p \ge \frac{A}{A^2 + A + 1}$, and write $\varphi(u) = A + p u^{-1} + (p + 1)u^{-2} + (p - A)u^{-3}$ on $(0, \infty)$. Differentiating three times on $(0, \infty)$ gives
+\begin{align}
+\varphi'(u) &= -\frac{p u^2 + 2(p + 1)u + 3(p - A)}{u^4} = -\frac{Q(u)}{u^4}, \label{eq:phi-d1}\\
+\varphi''(u) &= \frac{2 p u^2 + 6(p + 1)u + 12(p - A)}{u^5}, \label{eq:phi-d2}\\
+\varphi'''(u) &= -\frac{6 p u^2 + 24(p + 1)u + 60(p - A)}{u^6}. \label{eq:phi-d3}
+\end{align}
+First, let us check $Q(u) > 0$ for all $u \ge A$ (\lean{case67Q\_pos}). Since $u \ge A > 0$ and $p > 0$, $Q'(u) = 2 p u + 2(p + 1) > 0$, so $Q(u) \ge Q(A) = p A^2 + 2(p + 1)A + 3(p - A) = p(A^2 + 2A + 3) - A$. Because $p \ge \frac{A}{A^2 + A + 1}$, we have
+\[
+Q(A) \ge \frac{A(A^2 + 2A + 3)}{A^2 + A + 1} - A = \frac{A(A + 2)}{A^2 + A + 1} > 0.
+\]
+Hence $Q(u) > 0$ and $\varphi'(u) = -Q(u)/u^4 < 0$ for all $u \ge A$.
+
+Next, substitute~\eqref{eq:phi-d1}--\eqref{eq:phi-d3} into $2 u^2 Q(u)^2 S\varphi(u) = 2 u^2 Q(u)^2\Bigl[\frac{\varphi'''(u)}{\varphi'(u)} - \frac{3}{2}\Bigl(\frac{\varphi''(u)}{\varphi'(u)}\Bigr)^2\Bigr]$:
+\begin{align*}
+2 u^2 Q(u)^2 S\varphi(u)
+&= 2 Q(u)\bigl(6 p u^2 + 24(p + 1)u + 60(p - A)\bigr)
+- 3\bigl(2 p u^2 + 6(p + 1)u + 12(p - A)\bigr)^2 \\
+&= -12\Bigl[\bigl((p + 1)^2 + p(A - p)\bigr)u^2 + 4(p + 1)(p - A)u + 6(p - A)^2\Bigr] \\
+&= -12\Bigl[\bigl((p + 1)u + 2(p - A)\bigr)^2 + p(A - p)u^2 + 2(p - A)^2\Bigr],
+\end{align*}
+which is~\eqref{eq:schwarzian-sos} (\lean{case67\_schwarzian\_identity}). Let $B(u)$ denote the bracketed expression in~\eqref{eq:schwarzian-sos}:
+\begin{itemize}
+\item If $p \le A$, then $p(A - p)u^2 \ge 0$, so $B(u)$ is a sum of three nonnegative terms; if $p < A$ then $2(p - A)^2 > 0$, whereas if $p = A$ then $((p + 1)u)^2 > 0$ since $u \ge A > 0$.
+\item If $p > A$, regroup $B(u)$ by expanding:
+\begin{align*}
+B(u) &= \bigl((p + 1)^2 - p^2 + p A\bigr)u^2 + 4(p + 1)(p - A)u + 6(p - A)^2 \\
+&= (2p + 1 + p A)u^2 + 4(p + 1)(p - A)u + 6(p - A)^2 > 0,
+\end{align*}
+since every coefficient is strictly positive and $u \ge A > 0$!
+\end{itemize}
+Therefore $S\varphi(u) = -\frac{6 B(u)}{u^2 Q(u)^2} < 0$ for all $u \ge A$ (\lean{case67\_schwarzian\_neg}).
+
+Now assume $Q(u_*) \le u_*^4$, i.e., $-1 \le \varphi'(u_*) < 0$. We prove that $\varphi$ has no distinct two-cycle on $[A, \infty)$ (\lean{case67Phi\_no\_distinct\_two\_cycle}). Let $g := \varphi \circ \varphi$ on $[A, \infty)$ (note $\varphi(u) > A$ for all $u \ge A$ because $p u^2 + (p + 1)u + (p - A) \ge p A^2 + p A + p = p(A^2 + A + 1) \ge A > 0$!). By the chain rule for Schwarzian derivatives, $S g(u) = S\varphi(\varphi(u))\,\varphi'(u)^2 + S\varphi(u) < 0$ and $g'(u) = \varphi'(\varphi(u))\,\varphi'(u) > 0$ on $[A, \infty)$. Consider $\psi(u) := (g'(u))^{-1/2} > 0$: differentiating twice gives
+\[
+\psi''(u) = -\frac{1}{2}(g'(u))^{-3/2}\,S g(u) > 0 \qquad \forall u \ge A,
+\]
+so $\psi$ is strictly convex on $[A, \infty)$! Suppose toward a contradiction that $g$ had a fixed point $u_1 \in [A, \infty)$ distinct from $u_*$; then $u_2 := \varphi(u_1) \ne u_*$ is also a fixed point of $g$, and since $\varphi$ is strictly decreasing with $\varphi(u_*) = u_*$, one of $\{u_1, u_2\}$ lies in $[A, u_*)$ and the other in $(u_*, \infty)$. Thus $g(u) = u$ has three solutions $a < u_* < b$ in $[A, \infty)$. By the Mean-Value Theorem there exist $c_1 \in (a, u_*)$ and $c_2 \in (u_*, b)$ with $g'(c_1) = \frac{g(u_*) - g(a)}{u_* - a} = 1$ and $g'(c_2) = \frac{g(b) - g(u_*)}{b - u_*} = 1$, so $\psi(c_1) = \psi(c_2) = 1$. Strict convexity of $\psi$ on $[c_1, c_2]$ forces $\psi(u_*) < \max(\psi(c_1), \psi(c_2)) = 1$, i.e., $g'(u_*) = (\varphi'(u_*))^2 > 1$, contradicting $-1 \le \varphi'(u_*) < 0$!
+
+Finally, we connect orbits of~\eqref{eq:67} to $\varphi$ across all $p \ge \frac{A}{A^2 + A + 1}$ (\lean{case67\_schwarzian\_gas}). Suppose $(u, v, w) \in [L, U]^3$ with $A \le L \le U$. Because $u \ge L$ and $v \ge L$ appear in the denominators of~\eqref{eq:u-subst} (note $p - A + w \ge p - A + A = p > 0$), replacing $(u, v)$ by $(L, L)$ and subtracting $\varphi(L)$ gives the exact factorization
+\begin{equation}\label{eq:miracle-diff}
+\begin{aligned}
+\left[A + \frac{p}{w} + \frac{p}{w v} + \frac{p - A + w}{w v u}\right] - \varphi(L)
+&\le \left[A + \frac{p}{w} + \frac{p}{w L} + \frac{p - A + w}{w L^2}\right] - \varphi(L) \\
+&= -\left(\frac{1}{L} - \frac{1}{w}\right)\frac{p(L^2 + L + 1) - A}{L^2} \le 0,
+\end{aligned}
+\end{equation}
+since $w \ge L \ge A$ implies $\frac{1}{L} - \frac{1}{w} \ge 0$ and $p(L^2 + L + 1) \ge p(A^2 + A + 1) \ge A$. Symmetrically, replacing $(u, v)$ by $(U, U)$ gives
+\[
+\left[A + \frac{p}{w} + \frac{p}{w v} + \frac{p - A + w}{w v u}\right] - \varphi(U)
+\ge \left(\frac{1}{w} - \frac{1}{U}\right)\frac{p(U^2 + U + 1) - A}{U^2} \ge 0.
+\]
+Thus $u_n, u_{n+1}, u_{n+2} \in [L, U] \implies u_{n+5} \in [\varphi(U), \varphi(L)]$ throughout $p \ge \frac{A}{A^2 + A + 1}$. Starting from $L_0 = A$ and $U_0 = \max(A + M_{\max}, \varphi(A))$, iterating $L_{k+1} = \varphi(U_k)$, $U_{k+1} = \varphi(L_k)$ traps $u_n \in [L_k, U_k]$ for all $n \ge 8 + 5k$, with $L_k \uparrow L_\infty \le u_* \le U_\infty \downarrow U_k$ satisfying $\varphi(L_\infty) = U_\infty$ and $\varphi(U_\infty) = L_\infty$. Since $\varphi$ has no distinct two-cycle on $[A, \infty)$, $L_\infty = U_\infty = u_*$, proving $\lim_{n\to\infty} x_n = \bar{x}$. Moreover, absence of two-cycles in $[A, u_*)$ implies $g(u) > u$ for all $u \in [A, u_*)$ (since $g(A) > A$), providing arbitrarily small $\varphi$-invariant intervals around $u_*$ and hence Lyapunov stability (\lean{case67\_envelope\_gas}).
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:analytic-criteria}(b): Three-Piece Quadratic Criterion}
+
+\begin{proof}[Proof of Theorem~\ref{thm:analytic-criteria}(b)]
+Assume $0 < p \le A$. On $[A, \infty)^3$, rewrite~\eqref{eq:u-subst} using $\frac{p - A + w}{w} = 1 - \frac{A - p}{w}$. Because $A - p \ge 0$, the map $w \mapsto 1 - \frac{A - p}{w}$ is nondecreasing and nonnegative on $[A, \infty)$, whereas $w \mapsto \frac{p}{w}$ is decreasing. Therefore, whenever $u_n, u_{n+1}, u_{n+2} \in [L, U]$ with $L \ge A$:
+\begin{align}
+u_{n+5} &\le A + \frac{p}{L} + \frac{p}{L^2} + \frac{1 - (A - p)/U}{L^2} = H(L, U), \label{eq:H-hi}\\
+u_{n+5} &\ge A + \frac{p}{U} + \frac{p}{U^2} + \frac{1 - (A - p)/L}{U^2} = H(U, L), \label{eq:H-lo}
+\end{align}
+where $H(u, v) := A + \frac{p}{u} + \frac{p + 1}{u^2} + \frac{p - A}{u^2 v}$ is strictly decreasing in $u \in [A, \infty)$ and nondecreasing in $v \in [A, \infty)$, with $H(u_*, u_*) = u_*$.
+
+Applying the monotone-mixed envelope iteration (\lean{case67\_envelope\_gas}): starting from $L_0 = A$ and $U_0 = \max\bigl(A + M_{\max}, A + \frac{p}{A} + \frac{p + 1}{A^2}\bigr)$, iterating $L_{k+1} := H(U_k, L_k)$ and $U_{k+1} := H(L_k, U_k)$ produces nested intervals $[L_k, U_k] \ni u_*$ that eventually trap every shifted orbit $u_n = A + x_n$ and converge to a limit pair $A \le L \le u_* \le U$ solving the coupled system
+\begin{equation}\label{eq:H-sys}
+L = A + \frac{p}{U} + \frac{p + 1}{U^2} + \frac{p - A}{U^2 L}, \qquad
+U = A + \frac{p}{L} + \frac{p + 1}{L^2} + \frac{p - A}{L^2 U}.
+\end{equation}
+We claim that under the hypothesis of Theorem~\ref{thm:analytic-criteria}(b), any solution $A \le L \le U$ of~\eqref{eq:H-sys} satisfies $L = U$ (\lean{case67ThreePiece\_unique\_fixed}). Suppose $L < U$. Multiply the first equation of~\eqref{eq:H-sys} by $U^2 L$ and the second by $L^2 U$:
+\begin{align}
+(L - A)L U^2 &= p L U + (p + 1)L + (p - A), \label{eq:H-mul1}\\
+(U - A)U L^2 &= p L U + (p + 1)U + (p - A). \label{eq:H-mul2}
+\end{align}
+Subtract~\eqref{eq:H-mul1} from~\eqref{eq:H-mul2}:
+\[
+L U\bigl[L(U - A) - U(L - A)\bigr] = (p + 1)(U - L)
+\implies A L U(U - L) = (p + 1)(U - L)!
+\]
+Since $U - L > 0$, dividing by $U - L$ yields the remarkably simple product relation
+\begin{equation}\label{eq:ALU}
+A L U = p + 1!
+\end{equation}
+Now substitute $U = \frac{p + 1}{A L}$ back into~\eqref{eq:H-mul1}:
+\[
+(L - A)L\cdot\frac{(p + 1)^2}{A^2 L^2} = p\cdot\frac{p + 1}{A} + (p + 1)L + (p - A).
+\]
+Multiplying through by $A^2 L > 0$ and rearranging all terms to the right-hand side gives
+\[
+A^2(p + 1)L^2 + \bigl[A p(p + 1) + A^2(p - A) - (p + 1)^2\bigr]L + A(p + 1)^2 = 0,
+\]
+which is $c_2 L^2 + c_1 L + c_0 = 0$ with $(c_2, c_1, c_0)$ as in~\eqref{eq:c210}! By exact symmetry between $L$ and $U$, $c_2 U^2 + c_1 U + c_0 = 0$ as well! Thus $L < U$ are \emph{two distinct real roots in $[A, \infty)$} of the quadratic $P_2(u) := c_2 u^2 + c_1 u + c_0$ ($c_2 = A^2(p + 1) > 0$). By Vieta's formulas and quadratic convexity:
+\begin{enumerate}[label=(\roman*)]
+\item Having two distinct real roots forces discriminant $c_1^2 - 4c_2 c_0 > 0$.
+\item Since $A \le L < U$, their sum satisfies $-\frac{c_1}{c_2} = L + U > 2A$, so $-c_1 > 2c_2 A$.
+\item Since both roots satisfy $A \le L < U$ and $c_2 > 0$, $P_2(A) = c_2(A - L)(A - U) \ge 0$; in fact $L = A$ is impossible because at $L = A$,~\eqref{eq:H-mul1} reads $0 = p A U + (p + 1)A + (p - A) = p A U + p A + p > 0$, a contradiction! Thus $A < L < U$, forcing $P_2(A) = c_2 A^2 + c_1 A + c_0 > 0$.
+\end{enumerate}
+Hence if $c_1^2 - 4c_2 c_0 \le 0$, or $-c_1 \le 2c_2 A$, or $c_2 A^2 + c_1 A + c_0 \le 0$, then no pair $A \le L < U$ can solve~\eqref{eq:H-sys}, forcing $L = U = u_*$! Global attractivity and local invariant-interval Lyapunov stability follow immediately (\lean{case67\_threePiece\_quadratic\_gas}).
+\end{proof}
+
+\section{Eventual Convex Log-Box Contraction and Certified GAS at $(3/5, 3/5)$}\label{sec:thompson}
+
+\subsection{Mathematical Intuition}
+
+Why do both Theorem~\ref{thm:analytic-criteria}(a) and Theorem~\ref{thm:analytic-criteria}(b) fail at $(A, p) = (3/5, 3/5)$ ($\bar{x} = 1$), even though $(3/5, 3/5)$ lies comfortably inside the Jury LAS region ($A = 3/5 > 1/2$)? Because scalar envelopes treat $x_n, x_{n+1}, x_{n+2}$ in~\eqref{eq:two-step} as independent variables that can simultaneously jump between opposite extremes $L$ and $U$. At $(3/5, 3/5)$, $u_* = 8/5$ gives $\varphi'(8/5) = -\frac{4160}{4096} = -\frac{65}{64} < -1$, so $\varphi$ undergoes a period-doubling bifurcation into a genuine stable two-cycle of the decoupled envelope, even though no genuine orbit of~\eqref{eq:67} can realize those alternating triples.
+
+To capture the true phase cancellation across delays, we work on the three-dimensional positive orthant $(0, \infty)^3$ with the companion state map $T(z_0, z_1, z_2) = \bigl(z_1, z_2, \frac{p + z_2}{A + z_0}\bigr)$ in logarithmic (Thompson) coordinates $u_i = \ln z_i$~\cite[Proposition~2.2.1, p.~35]{LemmensNussbaum2012}. Two obstacles must be overcome:
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Avoiding forward box invariance (Theorem~\ref{thm:log-box}):} A coordinate cube $[L, U]^3$ around $(1, 1, 1)$ is \emph{not} forward invariant under $T$ (since $\frac{3/5 + U}{3/5 + L} > U$ whenever $U - 1 \approx 1 - L > 0$). However, once an orbit satisfies $z^{(n)} = T^n(z_0) \in [L, U]^3$ for \emph{all} $n \ge N_0$, both $u^{(n)} = \ln z^{(n)}$ and $\bar{u} = \ln\bar{z}$ lie in the convex cube $[\ln L, \ln U]^3$. Applying the Mean-Value Theorem to $T^m_{\log}$ along the line segment $(1 - \theta)\bar{u} + \theta u^{(n)} \in [\ln L, \ln U]^3$ compares $u^{(n+m)} = T^m_{\log}(u^{(n)})$ to $\bar{u} = T^m_{\log}(\bar{u})$ \emph{without ever needing $T([L, U]^3) \subseteq [L, U]^3$}!
+\item \emph{Shrinking the absorbing box before certifying $\mathrm{D}(T^8)_{\log}$:} On the raw absorbing box $[L_{\min}, M_{\max}] = [\frac{27}{272}, \frac{49}{9}]$ at $(3/5, 3/5)$, nonlinear distortion is far too wide for an $8$-step Jacobian norm to be $< 1$. First, $45$ monotone scalar steps of $\psi(x) = \varphi(A + x) - A$ shrink $[\frac{27}{272}, \frac{49}{9}]$ to $[\frac{527}{1000}, \frac{899}{500}]$ (just outside $\psi$'s spurious two-cycle!). Next, to cross past the envelope barrier with \emph{small} arithmetic certificates, we apply a centered Mean-Value enclosure to the $7$-step Euclidean state map $(T^7)_2(z)$ centered at each subbox midpoint on $G^3$ subboxes ($G \in \{5, 4, 3\}$), interleaved with one scalar $\psi$ step to balance asymmetry: $23$ such stages shrink $[\frac{527}{1000}, \frac{899}{500}]$ cleanly to the tight symmetric box $[\frac{239}{250}, \frac{261}{250}] = [0.956, 1.044]$! On $[\frac{239}{250}, \frac{261}{250}]^3$, a $4^3 = 64$-cell integer-scaled ($S = 10^6$) interval propagation of $\mathrm{D}(T^8)_{\log}$ with weights $w = (10, 8, 9)$ yields $\max \|\mathrm{D}(T^8)_{\log}\|_{\infty, w} \le 0.935170 \le \frac{47}{50} < 1$.
+\end{enumerate}
+
+\subsection{Proofs of Theorems~\ref{thm:log-box} and~\ref{thm:benchmark-3div5}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:log-box}]
+Write $\bar{u} := (\ln\bar{x}, \ln\bar{x}, \ln\bar{x}) \in \mathcal{B}_{\log} := [\ln L, \ln U]^3$, and equip $\R^3$ with the weighted $\ell_\infty$ norm $\|v\|_{\infty, w} := \max_{0 \le i \le 2} |v_i|/w_i$ ($w_{\min} := \min_i w_i > 0$, $w_{\max} := \max_i w_i > 0$). Since $\exp : \R^3 \to (0, \infty)^3$ and $\ln : (0, \infty)^3 \to \R^3$ are smooth diffeomorphisms and $T$ is $C^1$ on $(0, \infty)^3$ with $T((0, \infty)^3) \subseteq (0, \infty)^3$, induction on $m \ge 1$ shows that $T^m$ is $C^1$ on $(0, \infty)^3$, so $G := T^m_{\log} = \ln \circ T^m \circ \exp : \R^3 \to \R^3$ is $C^1$ with $G(\bar{u}) = \bar{u}$.
+
+First, we show that~\eqref{eq:log-jac-bound} implies $\|G(u) - G(v)\|_{\infty, w} \le \kappa\|u - v\|_{\infty, w}$ for all $u, v \in \mathcal{B}_{\log}$. Fix $u, v \in \mathcal{B}_{\log}$ and $i \in \{0, 1, 2\}$. Because $\mathcal{B}_{\log}$ is convex, the segment $\gamma(t) := u + t(v - u)$ lies in $\mathcal{B}_{\log}$ for all $t \in [0, 1]$. For every $y \in \mathcal{B}_{\log}$, expanding $v - u = \sum_{j=0}^2 (v_j - u_j)e_j$ by linearity of $\mathrm{D}G_i(y)$ gives
+\begin{align*}
+\bigl|\mathrm{D}G_i(y)(v - u)\bigr|
+&\le \sum_{j=0}^2 \bigl|\mathrm{D}G_i(y)(e_j)\bigr|\,w_j\cdot\frac{|v_j - u_j|}{w_j} \\
+&\le \left(\sum_{j=0}^2 \bigl|\partial_{u_j} G_i(y)\bigr|\,w_j\right)\|v - u\|_{\infty, w}
+\le \kappa w_i\|v - u\|_{\infty, w}.
+\end{align*}
+Applying the scalar Mean-Value Theorem to $t \mapsto G_i(\gamma(t))$ on $[0, 1]$ gives $|G_i(v) - G_i(u)| \le \kappa w_i\|v - u\|_{\infty, w}$, so dividing by $w_i$ yields $\|G(v) - G(u)\|_{\infty, w} \le \kappa\|v - u\|_{\infty, w}$ (\lean{eventual\_log\_\allowbreak box\_jacobian\_gas}).
+
+Now fix $z_0 \in (0, \infty)^3$. By eventual absorption, choose $N_0 \in \N$ such that $z^{(n)} := T^n(z_0) \in [L, U]^3$ for all $n \ge N_0$, and set $u^{(n)} := \ln z^{(n)} \in \mathcal{B}_{\log}$ for $n \ge N_0$. Observe that $\exp(\ln T^m(\exp u^{(n)})) = T^m(z^{(n)}) = z^{(n+m)}$, so $u^{(n+m)} = G(u^{(n)})$. Since $u^{(n)} \in \mathcal{B}_{\log}$ for \emph{every} $n \ge N_0$ and $\bar{u} \in \mathcal{B}_{\log}$, induction on $q \in \N$ for each residue $r \in \{0, \dots, m - 1\}$ yields
+\[
+\bigl\|u^{(N_0 + r + q m)} - \bar{u}\bigr\|_{\infty, w} \le \kappa^q\bigl\|u^{(N_0 + r)} - \bar{u}\bigr\|_{\infty, w}.
+\]
+Let $M_{\mathrm{res}} := \max_{0 \le r < m}\|u^{(N_0 + r)} - \bar{u}\|_{\infty, w}$. For any $n \ge N_0$, write $n - N_0 = q m + r$ with $0 \le r < m$, so $q = \frac{n - N_0 - r}{m} \ge \frac{n - N_0 - m}{m}$. When $\kappa = 0$, $u^{(n)} = \bar{u}$ for all $n \ge N_0 + m$, so $|z^{(n)}_i - \bar{x}| = 0$. When $0 < \kappa < 1$, setting $\rho := \kappa^{1/m} \in (0, 1)$ gives $\kappa^q = \rho^{q m} \le \rho^{n - N_0 - m} = \rho^{-(N_0 + m)}\rho^n$. On $[L, U]$, the Mean-Value Theorem for $\exp$ gives $|e^a - e^b| \le U|a - b|$ for $a, b \in [\ln L, \ln U]$, whence for all $n \ge N_0 + m$:
+\[
+\bigl|z^{(n)}_i - \bar{x}\bigr| \le U\bigl|u^{(n)}_i - \ln\bar{x}\bigr|
+\le U w_{\max}\bigl\|u^{(n)} - \bar{u}\bigr\|_{\infty, w}
+\le \bigl(U w_{\max} M_{\mathrm{res}}\,\rho^{-(N_0 + m)}\bigr)\rho^n,
+\]
+proving global attractivity and geometric rate $\rho = \kappa^{1/m}$ (\lean{eventual\_log\_box\_lipschitz\_gas}).
+
+Finally, for Lyapunov stability, let $\varepsilon > 0$. Choose $r_1 > 0$ small enough that the closed weighted $\ell_\infty$ ball $B_1 := \{u \in \R^3 : \|u - \bar{u}\|_{\infty, w} \le r_1\}$ lies inside the open cube $(\ln L, \ln U)^3$ and satisfies $U w_{\max} r_1 < \varepsilon$. Because $B_1 \subseteq \mathcal{B}_{\log}$, $G(\bar{u}) = \bar{u}$, and $\kappa < 1$, every $u \in B_1$ satisfies $\|G(u) - \bar{u}\|_{\infty, w} \le \kappa\|u - \bar{u}\|_{\infty, w} \le r_1$, so $G(B_1) \subseteq B_1$; equivalently, $T^m(\exp(B_1)) \subseteq \exp(B_1)$. Now since $T^r(\bar{x}, \bar{x}, \bar{x}) = (\bar{x}, \bar{x}, \bar{x}) \in \exp(\operatorname{int} B_1)$ and each $T^r$ ($0 \le r < m$) is continuous at $(\bar{x}, \bar{x}, \bar{x})$, there exists $\delta \in (0, \bar{x}/2)$ such that $\max_i |z_{0, i} - \bar{x}| < \delta$ implies $T^r(z_0) \in \exp(B_1)$ for every $0 \le r < m$. By induction on $q \in \N$, $T^{q m + r}(z_0) = (T^m)^q(T^r(z_0)) \in \exp(B_1)$ for all $q \ge 0$ and $0 \le r < m$, i.e., $T^n(z_0) \in \exp(B_1)$ and $|(T^n(z_0))_i - \bar{x}| \le U w_{\max} r_1 < \varepsilon$ for all $n \ge 0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:benchmark-3div5}]
+Fix $(A, p) = (\frac{3}{5}, \frac{3}{5})$. Then $(1 - \frac{3}{5})^2 + 4\cdot\frac{3}{5} = \frac{64}{25} = (\frac{8}{5})^2$, so $\bar{x} = 1$ and $u_* = \frac{8}{5}$ (\lean{case67Eq\_3div5\_val}).
+\begin{enumerate}[label=(\alph*)]
+\item Direct rational arithmetic (\lean{case67\_3div5\_analytic\_criteria\_fail}) gives $u_*^4 = (\frac{8}{5})^4 = \frac{4096}{625}$, whereas $Q(u_*) = \frac{3}{5}(\frac{8}{5})^2 + 2(\frac{8}{5})(\frac{8}{5}) = \frac{192}{125} + \frac{640}{125} = \frac{832}{125} = \frac{4160}{625} > \frac{4096}{625}$. Likewise, $c_2 = \frac{9}{25}\cdot\frac{8}{5} = \frac{72}{125}$, $c_1 = \frac{9}{25}\cdot\frac{8}{5} - \frac{64}{25} = -\frac{248}{125}$, and $c_0 = \frac{3}{5}\cdot\frac{64}{25} = \frac{192}{125}$, giving
+\begin{gather*}
+c_1^2 - 4c_2 c_0 = \frac{61504 - 55296}{15625} = \frac{6208}{15625} > 0, \\
+2c_2 A = \frac{432}{625} < \frac{248}{125} = -c_1, \qquad
+c_2 A^2 + c_1 A + c_0 = \frac{1728}{3125} > 0.
+\end{gather*}
+Hence every disjunct of Theorem~\ref{thm:analytic-criteria}(b) and the slope hypothesis of Theorem~\ref{thm:analytic-criteria}(a) fail strictly.
+
+\item Let $x : \N \to \R$ be any nonnegative solution of $x_{n+3} = \frac{3/5 + x_{n+2}}{3/5 + x_n}$. By Theorem~\ref{thm:box}(c), $x_n \in [L_{\min}, M_{\max}] = [\frac{27}{272}, \frac{49}{9}]$ for all $n \ge 8$ (since $M_{\max} = 1 + \frac{5}{3} + \frac{25}{9} = \frac{49}{9}$ and $L_{\min} = \frac{3/5}{3/5 + 49/9} = \frac{27}{272}$). Next, since $p = A = \frac{3}{5} \ge \frac{3/5}{49/25}$, the function $\psi(x) := \varphi(\frac{3}{5} + x) - \frac{3}{5} = \frac{\frac{3}{5}(3/5 + x)^2 + \frac{8}{5}(3/5 + x)}{(3/5 + x)^3}$ is strictly decreasing on $[0, \infty)$ and satisfies: if $x_n \in [l, s]$ for $n \ge N$, then $x_n \in [\psi(s), \psi(l)]$ for $n \ge N + 5$ (\lean{psi\_step\_sound}). Along the $45$-step rational list \lean{bm67PsiStages} in Appendix~\ref{app:stages}, exact rational arithmetic verifies $\psi(s_k) \ge l_{k+1}$ and $\psi(l_k) \le s_{k+1}$ at each transition (\lean{psi\_chain\_sound}, \lean{bm67\_psi\_ok}), shrinking $[\frac{27}{272}, \frac{49}{9}]$ to $[\frac{527}{1000}, \frac{899}{500}]$.
+
+To tighten $[\frac{527}{1000}, \frac{899}{500}]$ to $[\frac{239}{250}, \frac{261}{250}]$, fix $m_{\mathrm{mv}} = 7$ and consider the Euclidean state map $T(z_0, z_1, z_2) = \bigl(z_1, z_2, \frac{3/5 + z_2}{3/5 + z_0}\bigr)$ on a box $[l, s]^3 \subset (0, \infty)^3$. Partition $[l, s]^3$ into $G^3$ subboxes $B_{\alpha} = \prod_{j=0}^2 [a_j, b_j]$ with midpoints $c = \frac{a + b}{2}$ and half-widths $r_j = \frac{b_j - a_j}{2}$. Because $(T^7)_2$ is $C^1$ on $B_\alpha$, the Mean-Value Theorem along the segment from $c$ to any $z \in B_\alpha$ gives
+\begin{equation}\label{eq:mv-encl}
+(T^7)_2(c) - \sum_{j=0}^2 \Bigl(\sup_{\xi \in B_\alpha}\bigl|\partial_{z_j}(T^7)_2(\xi)\bigr|\Bigr) r_j
+\le (T^7)_2(z) \le
+(T^7)_2(c) + \sum_{j=0}^2 \Bigl(\sup_{\xi \in B_\alpha}\bigl|\partial_{z_j}(T^7)_2(\xi)\bigr|\Bigr) r_j.
+\end{equation}
+Propagating both $(T^7)(c)$ (in outward-rounded integer-scaled arithmetic with $S = 10^6$) and the Euclidean Jacobian chain rule $\mathrm{D}(T^{k+1})(\xi) = \mathrm{D}T(T^k(\xi))\,\mathrm{D}(T^k)(\xi)$ over $\xi \in B_\alpha$ yields rigorous bounds $l_{\mathrm{mid}} \le (T^7)_2(z) \le s_{\mathrm{mid}}$ across all $z \in [l, s]^3$ (\lean{iv67EucMVIter\_sound}), whence $x_n \in [l, s]$ for $n \ge N \implies x_{n+9} = (T^7)_2(x_n, x_{n+1}, x_{n+2}) \in [l_{\mathrm{mid}}, s_{\mathrm{mid}}] \implies x_k \in [\psi(s_{\mathrm{mid}}), \psi(l_{\mathrm{mid}})]$ for $k \ge N + 14$. Verifying the $23$ stages in \lean{bm67MVStages1}--\lean{bm67MVStages4} (Appendix~\ref{app:stages}, with $G = 5$ for $9$ stages, $G = 4$ for $6$ stages, and $G = 3$ for $8$ stages; \lean{mv\_chain\_sound}, \lean{bm67\_mv1\_ok}--\lean{bm67\_mv4\_ok}) establishes eventual entry into $[\frac{239}{250}, \frac{261}{250}]$ (\lean{case67\_3div5\_tight\_box}).
+
+Next, for $u \in [\ln\frac{239}{250}, \ln\frac{261}{250}]^3$, set $z^{(0)} = e^u \in [\frac{239}{250}, \frac{261}{250}]^3$ and $z^{(k)} = T^k(z^{(0)})$. By the logarithmic chain rule (\lean{hasFDerivAt\_case67\_log\_iterate}), $\mathrm{D}(T^k_{\log})(u) = J^{(k)}$, where $J^{(0)} = I_3$ and
+\begin{equation}\label{eq:log-jac-step}
+J^{(k+1)}_0 = J^{(k)}_1, \qquad J^{(k+1)}_1 = J^{(k)}_2, \qquad
+J^{(k+1)}_{2, j} = -\frac{z^{(k)}_0}{A + z^{(k)}_0}J^{(k)}_{0, j} + \frac{z^{(k)}_2}{p + z^{(k)}_2}J^{(k)}_{2, j}.
+\end{equation}
+Notice that $t \mapsto \frac{t}{c + t} = 1 - \frac{c}{c + t}$ ($c > 0$) is strictly increasing on $(0, \infty)$! Partitioning $[\frac{239}{250}, \frac{261}{250}]^3$ into $4^3 = 64$ subboxes and propagating $z^{(k)}$ and $J^{(k)}$ for $8$ steps in outward-rounded integer arithmetic ($S = 10^6$) verifies across all $64$ subboxes and $i \in \{0, 1, 2\}$ that
+\[
+\frac{1}{S w_i}\sum_{j=0}^2 \max\bigl(-J^{(8)}_{i, j, \mathrm{lo}},\, J^{(8)}_{i, j, \mathrm{hi}}\bigr)\,w_j \le \frac{47}{50} < 1, \qquad w = (10, 8, 9),
+\]
+with exact maximum $\frac{841653}{900000} = 0.93517 \le 0.94 = \frac{47}{50}$ (\lean{bm67\_grid\_ok}, \lean{case67\_log\_jacobian\_\allowbreak grid\_sound}).
+
+\item Applying Theorem~\ref{thm:log-box} with $m = 8$, $w = (10, 8, 9)$, and $\kappa = \frac{47}{50}$ yields Lyapunov stability and geometric convergence of positive orbits; for any nonnegative orbit $x_0, x_1, x_2 \ge 0$, Theorem~\ref{thm:box}(c) gives $x_3, x_4, x_5 > 0$, so applying positive-orbit convergence to the shifted orbit $y_n := x_{n+3}$ proves $\lim_{n\to\infty} x_n = 1$ with $|x_n - 1| \le C_0\bigl((47/50)^{1/8}\bigr)^n$ eventually (\lean{case67\_benchmark\_3div5\_gas}).
+\end{enumerate}
+\end{proof}
+
+\section{Companion Equation~\#66: SAGE Lyapunov Certificate, Newton Polytope, and Log-Volume Determinants}\label{sec:companion66}
+
+\subsection{Mathematical Intuition}
+
+As noted in Section~\ref{sec:intro}, global attractivity of Companion~\#66 ($x_{n+2} = \frac{a + b x_{n+1}}{A + x_n}$) across all $a, b, A > 0$ was settled by Merino~\cite{Merino2011}, complementing the contracting-interval global stability theorem of Huang and Knopf~\cite[Theorem~2, pp.~87--88]{HuangKnopf2011} (covering $A \ge b$ as well as $A < b$ with $a \le \frac{2A(A^2 + b^2)}{(b - A)^2}$) and the classical $a \le 2A(b + A)$ condition of~\cite[Theorem~6.3.3, p.~81]{KulenovicLadas2002}. Why is $a > 2A(b + A)$ subtle for direct polynomial Lyapunov methods even when $A \ge b$? In normalized coordinates $(u_n, v_n) = (x_n/\bar{x}_{66}, x_{n+1}/\bar{x}_{66})$ with $w_n = \frac{p + q v_n}{r + u_n}$ ($p + q = r + 1$), consider the separable Kullback--Leibler (Burg-entropy) candidate $V(u, v) = \phi(u) + c_2\phi(v)$, $\phi(t) = t + t^{-1} - 2 = (t - 1)^2/t$. Using $w - 1 = \frac{q(v - 1) - (u - 1)}{r + u}$, clearing the positive denominator $u v(r + u)(p + q v)$ from $V(u, v) - V(v, w)$ produces the bivariate polynomial
+\begin{equation}\label{eq:P-kl}
+\mathcal{P}(u, v) := v(r + u)(p + q v)(u - 1)^2 + (c_2 - 1)u(r + u)(p + q v)(v - 1)^2 - c_2 u v\bigl(q(v - 1) - (u - 1)\bigr)^2.
+\end{equation}
+Notice that $\mathcal{P}(u, v)$ is \emph{not} a sum of squares in general, yet it is a signomial/posynomial difference on the positive quadrant $(0, \infty)^2$! Chandrasekaran and Shah~\cite{ChandrasekaranShah2016} introduced \emph{Sums of Arithmetic--Geometric Exponentials} (SAGE): decomposing a polynomial on $(0, \infty)^n$ as a sum of \emph{AGE polynomials}, each having at most one negative coefficient dominated via weighted AM--GM (equivalently, via the tangent inequality $1 + \delta \le e^\delta$ in log-coordinates!).
+
+At the benchmark $(a, b, A) = (\frac{29}{5}, \frac{1}{10}, 1)$, we have $a = \frac{29}{5} > \frac{11}{5} = 2A(b + A)$ and $\bar{x}_{66} = 2$, so $(p, q, r) = (\frac{29}{20}, \frac{1}{20}, \frac{1}{2})$. Choosing $c_2 = \frac{5}{4}$ makes $1600\,\mathcal{P}(u, v)$ split with \emph{exact integer weights} into just two AGE components $P_{\mathrm{AGE}}^{(1)} + P_{\mathrm{AGE}}^{(2)}$ centered at the two interior monomials $u v$ and $u^2 v$! Even better, $P_{\mathrm{AGE}}^{(2)}(u, v)$ simultaneously factors as $260 u^2(v - 1)^2 + 100 v(2u + 1)(u - 1)^2$, giving an immediate quantitative quadratic lower bound on the Lyapunov dissipation without invoking Bolzano--Weierstrass compactness! Conversely, testing $\mathcal{P}(u, v) \ge 0$ along the two extremal scaling rays $(u, v) = (t^{-1}, t^2)$ and $(t^2, t^{-1})$ as $t \to +\infty$ reveals an exact Newton-polytope obstruction: no positive weight $c_2 > 0$ can make $V(u, v)$ globally nonincreasing unless $(r - q)^2 \ge q$ (Proposition~\ref{prop:newton66}). Finally, Proposition~\ref{prop:log-det} shows that in logarithmic coordinates, both~\eqref{eq:66} and~\eqref{eq:67} contract phase-space volume strictly at every point by the exact factor $\frac{z_0}{A + z_0} \in (0, 1)$.
+
+\subsection{Proofs of Theorem~\ref{thm:sage66} and Propositions~\ref{prop:newton66}--\ref{prop:log-det}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sage66}]
+At $(a, b, A) = (\frac{29}{5}, \frac{1}{10}, 1)$, we have $2A(b + A) = \frac{11}{5} < \frac{29}{5} = a$, and $\bar{x}_{66} = \frac{1/10 - 1 + \sqrt{81/100 + 116/5}}{2} = \frac{-9/10 + 49/10}{2} = 2$; for $c \ge 0$, $c = \frac{29/5 + c/10}{1 + c} \iff c^2 + \frac{9}{10}c - \frac{29}{5} = (c - 2)(c + \frac{29}{10}) = 0 \iff c = 2$.
+
+For $x, y > 0$, set $u = x/2 > 0$, $v = y/2 > 0$, $z = \frac{29/5 + y/10}{1 + x} > 0$, and $w = z/2 = \frac{29/20 + v/20}{1/2 + u} > 0$. Since $w - 1 = \frac{(v - 1)/20 - (u - 1)}{1/2 + u}$ and $\phi(t) = (t - 1)^2/t$ for $t > 0$, clearing denominators gives~\eqref{eq:P-kl} at $(p, q, r, c_2) = (\frac{29}{20}, \frac{1}{20}, \frac{1}{2}, \frac{5}{4})$ (\lean{sage66\_lyapunov\_step\_identity}), and expanding polynomials verifies $1600\,\mathcal{P}(u, v) = P_{\mathrm{AGE}}^{(1)}(u, v) + P_{\mathrm{AGE}}^{(2)}(u, v)$ identically (\lean{sage66\_decomp\_identity}).
+
+Now check nonnegativity of both pieces on $(0, \infty)^2$:
+\begin{enumerate}[label=(\arabic*)]
+\item For $P_{\mathrm{AGE}}^{(1)}(u, v)$ in~\eqref{eq:page1}, write $\xi := \ln u$ and $\eta := \ln v$, and divide $P_{\mathrm{AGE}}^{(1)}(u, v)$ by $u v > 0$. Applying $1 + \delta \le e^\delta$ to each of the ten positive monomials $(u^\alpha v^\beta)/(u v) = e^{(\alpha - 1)\xi + (\beta - 1)\eta}$ gives:
+\begin{align*}
+\frac{P_{\mathrm{AGE}}^{(1)}(u, v)}{u v} + 2375
+&= 1060 e^{-\xi} + 40 e^{-\xi + \eta} + 290 e^{-\eta} + 80 e^\eta + 5 e^{2\eta} \\
+&\quad + 320 e^{\xi - \eta} + 360 e^{\xi + \eta} + 20 e^{\xi + 2\eta} + 120 e^{2\xi} + 80 e^{2\xi + \eta} \\
+&\ge 1060(1 - \xi) + 40(1 - \xi + \eta) + 290(1 - \eta) + 80(1 + \eta) + 5(1 + 2\eta) \\
+&\quad + 320(1 + \xi - \eta) + 360(1 + \xi + \eta) + 20(1 + \xi + 2\eta) \\
+&\quad + 120(1 + 2\xi) + 80(1 + 2\xi + \eta).
+\end{align*}
+Check the linear coefficients of $\xi$, $\eta$, and $1$:
+\begin{itemize}
+\item Constant sum: $1060 + 40 + 290 + 80 + 5 + 320 + 360 + 20 + 120 + 80 = 2375$;
+\item Coefficient of $\xi$: $-1060 - 40 + 320 + 360 + 20 + 240 + 160 = -1100 + 1100 = 0$;
+\item Coefficient of $\eta$: $40 - 290 + 80 + 10 - 320 + 360 + 40 + 80 = -610 + 610 = 0$!
+\end{itemize}
+Hence $\frac{P_{\mathrm{AGE}}^{(1)}(u, v)}{u v} + 2375 \ge 2375$, i.e., $P_{\mathrm{AGE}}^{(1)}(u, v) \ge 0$ for all $u, v > 0$ (\lean{sage66AGE1\_nonneg}).
+\item For $P_{\mathrm{AGE}}^{(2)}(u, v)$ in~\eqref{eq:page2}, direct expansion gives the simultaneous sum-of-squares / AGE factorization (\lean{sage66AGE2\_eq\_sos}):
+\begin{equation}\label{eq:page2-sos}
+P_{\mathrm{AGE}}^{(2)}(u, v) = 260 u^2(v - 1)^2 + 100 v(2u + 1)(u - 1)^2 \ge 0 \qquad \forall u, v > 0.
+\end{equation}
+\end{enumerate}
+
+From~\eqref{eq:sage-decomp}--\eqref{eq:page2-sos}, $\mathcal{V}(x, y) := \phi(x/2) + \frac{5}{4}\phi(y/2) \ge 0$ is nonincreasing along every strictly positive orbit $(y_n)_{n \ge 0}$: $\mathcal{V}(y_{n+1}, y_{n+2}) \le \mathcal{V}(y_n, y_{n+1})$. Also note that $\phi(t/2) \le M$ ($t > 0, M \ge 0$) implies $t/2 \le M + 2$ and $(t/2)^{-1} \le M + 2$, hence $\frac{2}{M + 2} \le t \le 2(M + 2)$.
+\begin{itemize}
+\item \emph{Lyapunov stability:} Given $\varepsilon > 0$, set $\varepsilon_1 := \min(\varepsilon, 1)$, $M_{\mathrm{tol}} := \varepsilon_1^2/16 \le 1/16$, and $\delta := \min\bigl(1, \sqrt{M_{\mathrm{tol}}/3}\bigr) > 0$. If $|x_0 - 2| < \delta$ and $|x_1 - 2| < \delta$, then $x_0, x_1 > 1 > 0$, so $x_n > 0$ for all $n$ and $\phi(x_i/2) = \frac{(x_i - 2)^2}{2x_i} < \frac{M_{\mathrm{tol}}/3}{2} < \frac{M_{\mathrm{tol}}}{3}$ for $i \in \{0, 1\}$, whence $\mathcal{V}(x_0, x_1) < (1 + \frac{5}{4})\frac{M_{\mathrm{tol}}}{3} < M_{\mathrm{tol}}$. By monotonicity, $\phi(x_n/2) \le \mathcal{V}(x_n, x_{n+1}) \le \mathcal{V}(x_0, x_1) < M_{\mathrm{tol}}$ for all $n \ge 0$. Thus $x_n \le 2(M_{\mathrm{tol}} + 2) \le 2(\frac{1}{16} + 2) < 8$, so $(x_n - 2)^2 = 2x_n\phi(x_n/2) < 16 M_{\mathrm{tol}} = \varepsilon_1^2$, giving $|x_n - 2| < \varepsilon_1 \le \varepsilon$.
+\item \emph{Global attractivity:} For any nonnegative solution $x_0, x_1 \ge 0$, $x_n \ge 0$ for all $n$ and $x_n > 0$ for all $n \ge 2$. Set $y_n := x_{n+2} > 0$ and $V_n := \mathcal{V}(y_n, y_{n+1}) \ge 0$. Since $V_{n+1} \le V_n$, $V_n$ converges as $n \to \infty$, so $V_n - V_{n+1} \to 0$. Moreover, $V_n \le V_0 =: M_0$ traps $y_n \in [L, U] := \bigl[\frac{2}{M_0 + 2}, 2(M_0 + 2)\bigr] \subset (0, \infty)$ for all $n \ge 0$. On $[L, U]$, the prefactor $D_n := 1600\frac{y_n}{2}\frac{y_{n+1}}{2}(\frac{1}{2} + \frac{y_n}{2})(\frac{29}{20} + \frac{y_{n+1}}{40})$ is bounded above by $D_{\max} := 1600\frac{U^2}{4}(\frac{1}{2} + \frac{U}{2})(\frac{29}{20} + \frac{U}{40}) > 0$, while~\eqref{eq:page2-sos} gives
+\begin{align*}
+D_{\max}(V_n - V_{n+1}) &\ge D_n(V_n - V_{n+1}) \ge P_{\mathrm{AGE}}^{(2)}(y_n/2, y_{n+1}/2) \\
+&\ge 25\frac{y_{n+1}}{2}(y_n + 1)(y_n - 2)^2 \ge c_{\mathrm{low}}(y_n - 2)^2,
+\end{align*}
+where $c_{\mathrm{low}} := \frac{25}{2}L(L + 1) > 0$. Since $V_n - V_{n+1} \to 0$, squeezing gives $(y_n - 2)^2 \to 0$, hence $y_n \to 2$ and $\lim_{n\to\infty} x_n = 2$ (\lean{case66\_sage\_benchmark\_gas}).
+\end{itemize}
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:newton66}]
+Let $a, b, A, c_2 > 0$, so $\bar{x}_{66} > 0$, $p, q, r > 0$, and $p + q = r + 1$ (since $\bar{x}_{66}^2 + (A - b)\bar{x}_{66} - a = 0$ divided by $\bar{x}_{66}^2$ gives $1 + r - q - p = 0$). Using $w - 1 = \frac{p + q v}{r + u} - 1 = \frac{q(v - 1) - (u - 1)}{r + u}$ and multiplying the assumed inequality $\phi(u) + c_2\phi(v) - \bigl(\phi(v) + c_2\phi(w)\bigr) \ge 0$ by $u v(r + u)(p + q v) > 0$ yields $\mathcal{P}(u, v) \ge 0$ for all $u, v > 0$, with $\mathcal{P}$ given by~\eqref{eq:P-kl} (\lean{case66\_newton\_polytope\_core}).
+
+First, note that if a degree-$7$ real polynomial $Q_7(t) = \sum_{k=0}^7 a_k t^k$ satisfies $Q_7(t) \ge 0$ for all $t > 0$, then $a_7 \ge 0$ (\lean{lead\_coeff\_deg7\_nonneg}): otherwise $a_7 < 0$, and at $t = 1 + \frac{B + 1}{-a_7} \ge 1$ ($B := \sum_{k=0}^6 |a_k|$), we have $\sum_{k=0}^6 a_k t^k \le B t^6$ while $a_7 t + B = a_7 - 1 < 0$, giving $Q_7(t) \le (a_7 t + B)t^6 < 0$, a contradiction.
+
+Now evaluate $t^2\mathcal{P}(u, v) \ge 0$ along two positive monomial curves ($t > 0$):
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Ray~1: $(u, v) = (t^{-1}, t^2)$.} Expanding $t^2\mathcal{P}(t^{-1}, t^2)$ gives a degree-$7$ polynomial in $t$:
+\begin{align*}
+t^2\mathcal{P}(t^{-1}, t^2) &= t^4(r + t^{-1})(p + q t^2)(t^{-1} - 1)^2
++ (c_2 - 1)t(r + t^{-1})(p + q t^2)(t^2 - 1)^2 \\
+&\quad - c_2 t^3\bigl(q(t^2 - 1) - (t^{-1} - 1)\bigr)^2 \\
+&= \bigl[(c_2 - 1)r q - c_2 q^2\bigr]t^7 + O(t^6).
+\end{align*}
+Indeed, the first product has degree $4 + 0 + 2 + 0 = 6$ in $t$, the second has leading term $(c_2 - 1)t\cdot r\cdot q t^2\cdot t^4 = (c_2 - 1)r q\,t^7$, and the third has leading term $-c_2 t^3(q t^2)^2 = -c_2 q^2 t^7$. Hence $(c_2 - 1)r q - c_2 q^2 \ge 0$; dividing by $q > 0$ gives $c_2(r - q) \ge r > 0$. Since $c_2 > 0$, we must have $r - q > 0$ (i.e., $q < r$) and $c_2 \ge \frac{r}{r - q}$.
+\item \emph{Ray~2: $(u, v) = (t^2, t^{-1})$.} Expanding $t^2\mathcal{P}(t^2, t^{-1})$ gives
+\begin{align*}
+t^2\mathcal{P}(t^2, t^{-1}) &= t(r + t^2)(p + q t^{-1})(t^2 - 1)^2
++ (c_2 - 1)t^4(r + t^2)(p + q t^{-1})(t^{-1} - 1)^2 \\
+&\quad - c_2 t^3\bigl(q(t^{-1} - 1) - (t^2 - 1)\bigr)^2 \\
+&= (p - c_2)t^7 + O(t^6),
+\end{align*}
+since the first product has leading term $t\cdot t^2\cdot p\cdot t^4 = p t^7$, the second has degree $4 + 2 + 0 + 0 = 6$, and the third has leading term $-c_2 t^3(-t^2)^2 = -c_2 t^7$. Hence $p - c_2 \ge 0$, so $c_2 \le p$.
+\end{enumerate}
+Combining $\frac{r}{r - q} \le c_2 \le p$ with $r - q > 0$ and $p = r - q + 1$ gives $r \le (r - q + 1)(r - q) = (r - q)^2 + r - q$, whence $q \le (r - q)^2$, completing Proposition~\ref{prop:newton66}.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:log-det}]
+For $T_{66,\log}(u_0, u_1) = \bigl(u_1, \ln(a + b e^{u_1}) - \ln(A + e^{u_0})\bigr)$ on $\R^2$ ($a, b, A > 0$), both $a + b e^{u_1}$ and $A + e^{u_0}$ are smooth and strictly positive, so $T_{66,\log}$ is differentiable at every $u \in \R^2$ with Jacobian matrix
+\[
+\mathrm{D} T_{66,\log}(u) =
+\begin{pmatrix}
+0 & 1 \\[4pt]
+-\dfrac{e^{u_0}}{A + e^{u_0}} & \dfrac{b e^{u_1}}{a + b e^{u_1}}
+\end{pmatrix},
+\qquad
+\det \mathrm{D} T_{66,\log}(u) = 0 - 1\cdot\left(-\frac{e^{u_0}}{A + e^{u_0}}\right) = +\frac{e^{u_0}}{A + e^{u_0}},
+\]
+which lies strictly in $(0, 1)$ because $e^{u_0} > 0$ and $A > 0$ (\lean{case66\_log\_jacobian\_det}).
+
+Similarly, for $T_{67,\log}(u_0, u_1, u_2) = \bigl(u_1, u_2, \ln(p + e^{u_2}) - \ln(A + e^{u_0})\bigr)$ on $\R^3$ ($p, A > 0$), $T_{67,\log}$ is differentiable at every $u \in \R^3$ with Jacobian matrix
+\[
+\mathrm{D} T_{67,\log}(u) =
+\begin{pmatrix}
+0 & 1 & 0 \\[4pt]
+0 & 0 & 1 \\[4pt]
+-\dfrac{e^{u_0}}{A + e^{u_0}} & 0 & \dfrac{e^{u_2}}{p + e^{u_2}}
+\end{pmatrix}.
+\]
+Expanding along the first column gives $\det \mathrm{D} T_{67,\log}(u) = -\frac{e^{u_0}}{A + e^{u_0}}\det\begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix} = -\frac{e^{u_0}}{A + e^{u_0}}$ (the sign $(-1)^3 = -1$ reflecting orientation reversal of the $3$-cycle shift vs.\ $(-1)^2 = +1$ in dimension~$2$), so $\bigl|\det \mathrm{D} T_{67,\log}(u)\bigr| = \frac{e^{u_0}}{A + e^{u_0}} \in (0, 1)$ (\lean{case67\_log\_jacobian\_det}).
+\end{proof}
+
+\subsection{Scope Relative to Conjectures~5.67.1 and~5.67.2}
+
+To summarize the mathematical scope clearly:
+\begin{itemize}
+\item \emph{Proved unconditionally on Equation~\#67:} Self-contained global asymptotic stability across the classical $A \ge 1, p > 0$ regime (Theorem~\ref{thm:A-ge-1}); the exact complex-root Jury LAS domain and Neimark--Sacker boundary $p = p_{\mathrm{NS}}(A)$ on $(A_{\mathrm{gold}}, 1/2)$ (Theorem~\ref{thm:jury}); refutation of Theorem~6 of~\cite{JinLiSun2025} at $(A, p) = (1/5, 1/2)$ and emptiness of its auxiliary slope set (Proposition~\ref{prop:refutation}); two analytic envelope GAS domains resolving explicit subregions of Conjecture~5.67.1 inside $0 < A < 1$ via negative-Schwarzian two-cycle exclusion~\cite{Singer1978,ElMorshedyJimenezLopez2008} and contracting invariant intervals~\cite{HuangKnopf2011} (Theorem~\ref{thm:analytic-criteria}); and certified $m = 8$ weighted Thompson contraction GAS on Conjecture~5.67.1 at $(A, p) = (3/5, 3/5)$ where both analytic envelope criteria fail (Theorems~\ref{thm:log-box}--\ref{thm:benchmark-3div5}).
+\item \emph{Remaining open on Equation~\#67:} Global asymptotic stability across the remaining gap of Conjecture~5.67.1 inside the Jury LAS region of $0 < A < 1$ (where $A_{\mathrm{gold}} < A < 1$, $p < p_{\mathrm{NS}}(A)$ when $A < 1/2$, and both analytic criteria of Theorem~\ref{thm:analytic-criteria} fail, outside certified Thompson contraction neighborhoods), as well as Conjecture~5.67.2 on nonconvergent non-periodic solutions in the supercritical regime.
+\item \emph{Companion Equation~\#66:} Global attractivity across all $a, b, A > 0$ was settled by Merino~\cite{Merino2011} (alongside Huang and Knopf~\cite[Theorem~2, pp.~87--88]{HuangKnopf2011} for $A \ge b$ or $a \le \frac{2A(A^2 + b^2)}{(b - A)^2}$, and~\cite[Theorem~6.3.3, p.~81]{KulenovicLadas2002} for $a \le 2A(b + A)$); Theorem~\ref{thm:sage66} and Propositions~\ref{prop:newton66}--\ref{prop:log-det} establish an elementary exact-integer SAGE Lyapunov proof at $(29/5, 1/10, 1)$, the sharp Newton-polytope obstruction $(r - q)^2 \ge q$, and the log-volume contraction law.
+\end{itemize}
+
+\appendix
+\section{Theorem-to-Lean Concordance}\label{app:concordance}
+
+Every headline theorem in \lean{lean/Statement.lean} is stated exclusively in terms of Mathlib4 and Lean core declarations, as verified mechanically by \lean{\#statement\_constants} in \lean{lean/Audit.lean}, and depends only on the standard foundational axioms \lean{propext}, \lean{Classical.choice}, and \lean{Quot.sound}.
+
+\begin{center}
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.44\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}@{}}
+\toprule
+\textbf{Paper Statement} & \textbf{Lean~4 Declaration (\lean{Statement.lean})} & \textbf{Library Module} \\
+\midrule
+\endhead
+Theorem~\ref{thm:box} (Existence \& absorbing box) &
+\lean{Case67Statements.\allowbreak case67\_orbit\_existence\_\allowbreak and\_absorbing\_box} &
+\lean{Basic.lean} \\[4pt]
+Theorem~\ref{thm:scaling} (4-parameter scaling iff) &
+\lean{Case67Statements.\allowbreak case67\_unnormalized\_gas\_iff} &
+\lean{Statement.lean} \\[4pt]
+Theorem~\ref{thm:A-ge-1} (GAS for $A \ge 1, p > 0$) &
+\lean{Case67Statements.\allowbreak case67\_gas\_A\_ge\_one} &
+\lean{Schwarzian\allowbreak Criteria.lean} \\[4pt]
+Theorem~\ref{thm:jury} (Exact Jury trichotomy) &
+\lean{Case67Statements.\allowbreak case67\_exact\_jury\_\allowbreak stability\_domain} &
+\lean{Jury.lean} \\[4pt]
+Proposition~\ref{prop:refutation} (Jin--Li--Sun refutation) &
+\lean{Case67Statements.\allowbreak case67\_jin\_li\_sun\_refutation} &
+\lean{Jury.lean} \\[4pt]
+Theorem~\ref{thm:analytic-criteria}(a) (Single-map negative-Schwarzian GAS) &
+\lean{Case67Statements.\allowbreak case67\_schwarzian\_sum\_of\_\allowbreak squares\_and\_gas} &
+\lean{Schwarzian\allowbreak Criteria.lean} \\[4pt]
+Theorem~\ref{thm:analytic-criteria}(b) (Three-piece quadratic GAS) &
+\lean{Case67Statements.\allowbreak case67\_three\_piece\_\allowbreak quadratic\_gas} &
+\lean{Schwarzian\allowbreak Criteria.lean} \\[4pt]
+Theorem~\ref{thm:log-box} (Eventual log-box GAS) &
+\lean{Case67Statements.\allowbreak case67\_eventual\_log\_box\_\allowbreak contraction\_gas} &
+\lean{Thompson\allowbreak Contraction.lean} \\[4pt]
+Theorem~\ref{thm:benchmark-3div5} (GAS at $(3/5, 3/5)$) &
+\lean{Case67Statements.\allowbreak case67\_benchmark\_3div5\_\allowbreak thompson\_gas} &
+\lean{Thompson\allowbreak Contraction.lean} \\[4pt]
+Theorem~\ref{thm:sage66} (\#66 SAGE Lyapunov GAS) &
+\lean{Case67Statements.\allowbreak case66\_sage\_lyapunov\_\allowbreak benchmark\_gas} &
+\lean{Companion66.lean} \\[4pt]
+Proposition~\ref{prop:newton66} (\#66 Newton obstruction) &
+\lean{Case67Statements.\allowbreak case66\_newton\_polytope\_\allowbreak obstruction} &
+\lean{Companion66.lean} \\[4pt]
+Proposition~\ref{prop:log-det} (\#66/\#67 log-volume dets) &
+\lean{Case67Statements.\allowbreak case66\_and\_case67\_log\_\allowbreak volume\_determinants} &
+\lean{Companion66.lean} \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\section{Explicit Rational Stage Chains for Theorem~\ref{thm:benchmark-3div5}}\label{app:stages}
+
+The rational stage sequences below at $(A, p) = (\frac{3}{5}, \frac{3}{5})$ are verified via \lean{decide +kernel} in \lean{ThompsonContraction.lean} and independently in \lean{checks/verify\_case\_67.py}:
+
+\begin{itemize}
+\item \textbf{Phase~1: $45$ scalar $\psi$-contraction transitions (\lean{bm67PsiStages}, $(l_r, s_r) \in \Q^2$):}
+$(\frac{27}{272}, \frac{49}{9}) \to (\frac{143}{1000}, \frac{4131}{1000}) \to (\frac{99}{500}, \frac{1853}{500}) \to (\frac{9}{40}, \frac{653}{200}) \to (\frac{131}{500}, \frac{3079}{1000}) \to (\frac{281}{1000}, \frac{57}{20}) \to (\frac{77}{250}, \frac{2743}{1000}) \to (\frac{161}{500}, \frac{1301}{500}) \to (\frac{343}{1000}, \frac{2533}{1000}) \to (\frac{177}{500}, \frac{609}{250}) \to (\frac{371}{1000}, \frac{2387}{1000}) \to (\frac{19}{50}, \frac{463}{200}) \to (\frac{197}{500}, \frac{2279}{1000}) \to (\frac{401}{1000}, \frac{2223}{1000}) \to (\frac{413}{1000}, \frac{2197}{1000}) \to (\frac{419}{1000}, \frac{269}{125}) \to (\frac{429}{1000}, \frac{213}{100}) \to (\frac{217}{500}, \frac{419}{200}) \to (\frac{221}{500}, \frac{2077}{1000}) \to (\frac{447}{1000}, \frac{41}{20}) \to (\frac{227}{500}, \frac{2033}{1000}) \to (\frac{229}{500}, \frac{201}{100}) \to (\frac{58}{125}, \frac{1997}{1000}) \to (\frac{117}{250}, \frac{989}{500}) \to (\frac{473}{1000}, \frac{393}{200}) \to (\frac{477}{1000}, \frac{1949}{1000}) \to (\frac{481}{1000}, \frac{1937}{1000}) \to (\frac{97}{200}, \frac{77}{40}) \to (\frac{61}{125}, \frac{1913}{1000}) \to (\frac{123}{250}, \frac{238}{125}) \to (\frac{247}{500}, \frac{473}{250}) \to (\frac{249}{500}, \frac{943}{500}) \to (\frac{1}{2}, \frac{937}{500}) \to (\frac{503}{1000}, \frac{467}{250}) \to (\frac{101}{200}, \frac{93}{50}) \to (\frac{127}{250}, \frac{927}{500}) \to (\frac{51}{100}, \frac{369}{200}) \to (\frac{513}{1000}, \frac{46}{25}) \to (\frac{257}{500}, \frac{1831}{1000}) \to (\frac{517}{1000}, \frac{457}{250}) \to (\frac{259}{500}, \frac{91}{50}) \to (\frac{521}{1000}, \frac{1817}{1000}) \to (\frac{261}{500}, \frac{1809}{1000}) \to (\frac{131}{250}, \frac{903}{500}) \to (\frac{21}{40}, \frac{1801}{1000}) \to (\frac{527}{1000}, \frac{899}{500})$.
+
+\item \textbf{Phase~2: $23$ interleaved $T^7$ Mean-Value + $\psi$ stages (\lean{bm67MVStages1}--\lean{bm67MVStages4}, tuples $(G, l, s, l_{\mathrm{mid}}, s_{\mathrm{mid}}, l', s')$):}\par
+\noindent{\small\raggedright
+$(5, \frac{527}{1000}, \frac{899}{500}, \frac{527}{1000}, \frac{212}{125}, \frac{141}{250}, \frac{212}{125})$,
+$(5, \frac{141}{250}, \frac{212}{125}, \frac{141}{250}, \frac{1611}{1000}, \frac{299}{500}, \frac{1611}{1000})$,
+$(5, \frac{299}{500}, \frac{1611}{1000}, \frac{299}{500}, \frac{769}{500}, \frac{63}{100}, \frac{769}{500})$,
+$(5, \frac{63}{100}, \frac{769}{500}, \frac{63}{100}, \frac{737}{500}, \frac{661}{1000}, \frac{737}{500})$,
+$(5, \frac{661}{1000}, \frac{737}{500}, \frac{661}{1000}, \frac{177}{125}, \frac{691}{1000}, \frac{177}{125})$,
+$(5, \frac{691}{1000}, \frac{177}{125}, \frac{691}{1000}, \frac{341}{250}, \frac{18}{25}, \frac{341}{250})$,
+$(5, \frac{18}{25}, \frac{341}{250}, \frac{18}{25}, \frac{1317}{1000}, \frac{187}{250}, \frac{1317}{1000})$,
+$(5, \frac{187}{250}, \frac{1317}{1000}, \frac{187}{250}, \frac{637}{500}, \frac{31}{40}, \frac{637}{500})$,
+$(5, \frac{31}{40}, \frac{637}{500}, \frac{779}{1000}, \frac{309}{250}, \frac{801}{1000}, \frac{309}{250})$,
+$(4, \frac{801}{1000}, \frac{309}{250}, \frac{801}{1000}, \frac{607}{500}, \frac{102}{125}, \frac{607}{500})$,
+$(4, \frac{102}{125}, \frac{607}{500}, \frac{102}{125}, \frac{149}{125}, \frac{833}{1000}, \frac{149}{125})$,
+$(4, \frac{833}{1000}, \frac{149}{125}, \frac{837}{1000}, \frac{1171}{1000}, \frac{106}{125}, \frac{1171}{1000})$,
+$(4, \frac{106}{125}, \frac{1171}{1000}, \frac{171}{200}, \frac{1151}{1000}, \frac{108}{125}, \frac{1151}{1000})$,
+$(4, \frac{108}{125}, \frac{1151}{1000}, \frac{873}{1000}, \frac{283}{250}, \frac{879}{1000}, \frac{283}{250})$,
+$(4, \frac{879}{1000}, \frac{283}{250}, \frac{89}{100}, \frac{557}{500}, \frac{447}{500}, \frac{557}{500})$,
+$(3, \frac{447}{500}, \frac{557}{500}, \frac{897}{1000}, \frac{221}{200}, \frac{451}{500}, \frac{221}{200})$,
+$(3, \frac{451}{500}, \frac{221}{200}, \frac{907}{1000}, \frac{219}{200}, \frac{91}{100}, \frac{219}{200})$,
+$(3, \frac{91}{100}, \frac{219}{200}, \frac{229}{250}, \frac{543}{500}, \frac{459}{500}, \frac{543}{500})$,
+$(3, \frac{459}{500}, \frac{543}{500}, \frac{231}{250}, \frac{1077}{1000}, \frac{463}{500}, \frac{1077}{1000})$,
+$(3, \frac{463}{500}, \frac{1077}{1000}, \frac{933}{1000}, \frac{267}{250}, \frac{467}{500}, \frac{267}{250})$,
+$(3, \frac{467}{500}, \frac{267}{250}, \frac{941}{1000}, \frac{1059}{1000}, \frac{471}{500}, \frac{1059}{1000})$,
+$(3, \frac{471}{500}, \frac{1059}{1000}, \frac{949}{1000}, \frac{1051}{1000}, \frac{19}{20}, \frac{1051}{1000})$,
+$(3, \frac{19}{20}, \frac{1051}{1000}, \frac{239}{250}, \frac{261}{250}, \frac{239}{250}, \frac{261}{250})$.\par}
+\end{itemize}
+
+\clearpage
+\begin{thebibliography}{99}\raggedright
+
+\bibitem{CamouzisLadas2008}
+E.~Camouzis and G.~Ladas, \emph{Dynamics of Third-Order Rational Difference Equations with Open Problems and Conjectures}, Advances in Discrete Mathematics and Applications, vol.~5, Chapman \& Hall/CRC, Boca Raton, FL, 2008 (Definition~1.1, pp.~3--4; Theorem~2.3.4, p.~45; Theorems~5.23.2--5.23.3, pp.~150--152; \S5.66, pp.~223--225; \S5.67, pp.~225--226, Conjectures~5.67.1--5.67.2).
+
+\bibitem{ChandrasekaranShah2016}
+V.~Chandrasekaran and P.~Shah, \emph{Relative entropy relaxations for signomial optimization}, SIAM J.\ Optim.\ \textbf{26} (2016), no.~2, 1147--1173, \texttt{doi:10.1137/140988978}.
+
+\bibitem{ElMorshedyJimenezLopez2008}
+H.~A. El-Morshedy and V.~Jim\'enez~L\'opez, \emph{Global attractors for difference equations dominated by one-dimensional maps}, J.\ Difference Equ.\ Appl.\ \textbf{14} (2008), no.~4, 391--410, \texttt{doi:10.1080/10236190701671632}.
+
+\bibitem{HuangKnopf2011}
+Y.~S. Huang and P.~M. Knopf, \emph{Contracting invariant intervals and convergence properties of difference equations}, J.\ Difference Equ.\ Appl.\ \textbf{17} (2011), no.~1, 85--102, \texttt{doi:10.1080/10236190902976897} (Theorem~1, pp.~86--87; Theorem~2, pp.~87--88; Theorem~3, pp.~89--90).
+
+\bibitem{JinLiSun2025}
+S.~Jin, X.~Li, and B.~Sun, \emph{Global dynamics of a rational difference equation and its solutions to several conjectures}, Mathematics \textbf{13} (2025), no.~7, Art.~1148, 16~pp., \texttt{doi:10.3390/math13071148} (Lemma~4, p.~5, applied pp.~9--10; Theorem~6, p.~12).
+
+\bibitem{KulenovicLadas2002}
+M.~R.~S. Kulenovi\'c and G.~Ladas, \emph{Dynamics of Second Order Rational Difference Equations with Open Problems and Conjectures}, Chapman \& Hall/CRC, Boca Raton, FL, 2002 (\S6.3, pp.~79--83, Theorem~6.3.3, p.~81; Conjecture~6.10.1, p.~124).
+
+\bibitem{LemmensNussbaum2012}
+B.~Lemmens and R.~Nussbaum, \emph{Nonlinear Perron--Frobenius Theory}, Cambridge Tracts in Mathematics, vol.~189, Cambridge University Press, Cambridge, 2012, \texttt{doi:10.1017/CBO9781139026079} (Proposition~2.2.1, p.~35).
+
+\bibitem{Merino2011}
+O.~Merino, \emph{Global attractivity of the equilibrium of a difference equation: an elementary proof assisted by computer algebra system}, J.\ Difference Equ.\ Appl.\ \textbf{17} (2011), no.~1, 33--41, \texttt{doi:10.1080/10236190902932718}.
+
+\bibitem{Singer1978}
+D.~Singer, \emph{Stable orbits and bifurcation of maps of the interval}, SIAM J.\ Appl.\ Math.\ \textbf{35} (1978), no.~2, 260--267, \texttt{doi:10.1137/0135020}.
+
+\bibitem{Lean4}
+L.~de~Moura and S.~Ullrich, \emph{The Lean~4 theorem prover and programming language}, in \emph{Automated Deduction -- CADE~28}, Lecture Notes in Computer Science, vol.~12699, Springer, Cham, 2021, pp.~625--635, \texttt{doi:10.1007/978-3-030-79876-5\_37}.
+
+\bibitem{Mathlib}
+The mathlib Community, \emph{The Lean mathematical library}, in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP~2020)}, ACM, New York, 2020, pp.~367--381, \texttt{doi:10.1145/3372885.3373824}.
+
+\end{thebibliography}
+
+\end{document}

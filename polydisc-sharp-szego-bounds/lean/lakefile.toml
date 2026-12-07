@@ -1,0 +1,456 @@
+name = "polydisc_sharp_szego_bounds"
+defaultTargets = ["Statement", "Audit"]
+moreLeanArgs = ["-j2"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "PolydiscSharp"
+globs = ["PolydiscSharp.+"]
+
+[[lean_lib]]
+name = "Statement"
+
+[[lean_lib]]
+name = "Audit"
+
+[[lean_lib]]
+name = "AllCoefficientBounds"
+
+[[lean_lib]]
+name = "AllFacePairs"
+
+[[lean_lib]]
+name = "AllHardyTraces"
+
+[[lean_lib]]
+name = "AnalyticDisc"
+
+[[lean_lib]]
+name = "AnalyticPowerMean"
+
+[[lean_lib]]
+name = "AngularCoefficients"
+
+[[lean_lib]]
+name = "AngularDifferentiation"
+
+[[lean_lib]]
+name = "AngularExpansion"
+
+[[lean_lib]]
+name = "AngularFaces"
+
+[[lean_lib]]
+name = "BergmanModes"
+
+[[lean_lib]]
+name = "BergmanProjection"
+
+[[lean_lib]]
+name = "BergmanSchur"
+
+[[lean_lib]]
+name = "BidiscBridge"
+
+[[lean_lib]]
+name = "BidiscInputs"
+
+[[lean_lib]]
+name = "BoundaryDistance"
+
+[[lean_lib]]
+name = "BoundaryNormalization"
+
+[[lean_lib]]
+name = "BoundedDisk"
+
+[[lean_lib]]
+name = "CauchyAdjoint"
+
+[[lean_lib]]
+name = "CauchyAllExponents"
+
+[[lean_lib]]
+name = "CauchyApprox"
+
+[[lean_lib]]
+name = "CauchyExpansion"
+
+[[lean_lib]]
+name = "CauchyMass"
+
+[[lean_lib]]
+name = "CauchyPole"
+
+[[lean_lib]]
+name = "CircleBoundary"
+
+[[lean_lib]]
+name = "CircleConvolution"
+
+[[lean_lib]]
+name = "CircleDuality"
+
+[[lean_lib]]
+name = "CircleHalfspace"
+
+[[lean_lib]]
+name = "CircleWeights"
+
+[[lean_lib]]
+name = "CompactCauchyKernel"
+
+[[lean_lib]]
+name = "CompactMixedDensity"
+
+[[lean_lib]]
+name = "ComplexCauchy"
+
+[[lean_lib]]
+name = "ComplexKernel"
+
+[[lean_lib]]
+name = "ContinuousMixtures"
+
+[[lean_lib]]
+name = "CoordinateReindex"
+
+[[lean_lib]]
+name = "DepthEstimate"
+
+[[lean_lib]]
+name = "DepthKernel"
+
+[[lean_lib]]
+name = "DepthNorm"
+
+[[lean_lib]]
+name = "DepthSlices"
+
+[[lean_lib]]
+name = "DirectionTransfer"
+
+[[lean_lib]]
+name = "DiscMeans"
+
+[[lean_lib]]
+name = "DiscMoment"
+
+[[lean_lib]]
+name = "DiskBergman"
+
+[[lean_lib]]
+name = "DiskPoisson"
+
+[[lean_lib]]
+name = "DiskPolarMeans"
+
+[[lean_lib]]
+name = "FaceAlgebra"
+
+[[lean_lib]]
+name = "FaceApprox"
+
+[[lean_lib]]
+name = "FaceComparison"
+
+[[lean_lib]]
+name = "FaceCoordinates"
+
+[[lean_lib]]
+name = "FaceEstimate"
+
+[[lean_lib]]
+name = "FaceMixedMoments"
+
+[[lean_lib]]
+name = "FaceProjection"
+
+[[lean_lib]]
+name = "FaceRegularSums"
+
+[[lean_lib]]
+name = "FaceRotation"
+
+[[lean_lib]]
+name = "FaceTransfer"
+
+[[lean_lib]]
+name = "FactorCoefficient"
+
+[[lean_lib]]
+name = "FactorModes"
+
+[[lean_lib]]
+name = "FullAngularOperator"
+
+[[lean_lib]]
+name = "HardyDensity"
+
+[[lean_lib]]
+name = "HardyOrthogonal"
+
+[[lean_lib]]
+name = "HigherInclusion"
+
+[[lean_lib]]
+name = "HolomorphicExtension"
+
+[[lean_lib]]
+name = "HolomorphicSeries"
+
+[[lean_lib]]
+name = "IncreasingMeans"
+
+[[lean_lib]]
+name = "JournalAngularLp"
+
+[[lean_lib]]
+name = "JournalFourier"
+
+[[lean_lib]]
+name = "KernelBounds"
+
+[[lean_lib]]
+name = "KernelJensen"
+
+[[lean_lib]]
+name = "KernelSeries"
+
+[[lean_lib]]
+name = "KernelVariation"
+
+[[lean_lib]]
+name = "KernelWitnesses"
+
+[[lean_lib]]
+name = "LebesgueAngles"
+
+[[lean_lib]]
+name = "MixedFaces"
+
+[[lean_lib]]
+name = "MonomialProjection"
+
+[[lean_lib]]
+name = "NormalKernel"
+
+[[lean_lib]]
+name = "OnePhysicalFace"
+
+[[lean_lib]]
+name = "OppositeKernel"
+
+[[lean_lib]]
+name = "OrthogonalMonomials"
+
+[[lean_lib]]
+name = "PairFaceChart"
+
+[[lean_lib]]
+name = "PairIntegral"
+
+[[lean_lib]]
+name = "PairPolynomial"
+
+[[lean_lib]]
+name = "PhysicalCoordinates"
+
+[[lean_lib]]
+name = "PhysicalFaceMeasure"
+
+[[lean_lib]]
+name = "PhysicalOperator"
+
+[[lean_lib]]
+name = "PhysicalPolarArea"
+
+[[lean_lib]]
+name = "PhysicalProduct"
+
+[[lean_lib]]
+name = "PhysicalTensors"
+
+[[lean_lib]]
+name = "PoissonAverages"
+
+[[lean_lib]]
+name = "PoissonConvergence"
+
+[[lean_lib]]
+name = "PoissonMass"
+
+[[lean_lib]]
+name = "PolynomialMeans"
+
+[[lean_lib]]
+name = "PolynomialTrace"
+
+[[lean_lib]]
+name = "PositiveCauchy"
+
+[[lean_lib]]
+name = "PositiveDensity"
+
+[[lean_lib]]
+name = "PositiveSchur"
+
+[[lean_lib]]
+name = "ProductCauchy"
+
+[[lean_lib]]
+name = "ProductIteration"
+
+[[lean_lib]]
+name = "ProjectionCoefficients"
+
+[[lean_lib]]
+name = "ProjectionExtension"
+
+[[lean_lib]]
+name = "ProjectionExtensionN"
+
+[[lean_lib]]
+name = "ProjectionFatou"
+
+[[lean_lib]]
+name = "RadialPolynomials"
+
+[[lean_lib]]
+name = "RadialWeightGain"
+
+[[lean_lib]]
+name = "RadialWeights"
+
+[[lean_lib]]
+name = "RatioBound"
+
+[[lean_lib]]
+name = "RatioIntervals"
+
+[[lean_lib]]
+name = "RationalLimits"
+
+[[lean_lib]]
+name = "ReciprocalWeights"
+
+[[lean_lib]]
+name = "RepresentingMoments"
+
+[[lean_lib]]
+name = "Reproducing"
+
+[[lean_lib]]
+name = "RightHalfPlane"
+
+[[lean_lib]]
+name = "SecondAngleMass"
+
+[[lean_lib]]
+name = "SeriesKernel"
+
+[[lean_lib]]
+name = "SharpCalculus"
+
+[[lean_lib]]
+name = "SharpKernelLower"
+
+[[lean_lib]]
+name = "SharpL1"
+
+[[lean_lib]]
+name = "SharpLp"
+
+[[lean_lib]]
+name = "SharpOperator"
+
+[[lean_lib]]
+name = "SharpOrlicz"
+
+[[lean_lib]]
+name = "SharpProjection"
+
+[[lean_lib]]
+name = "SharpRegion"
+
+[[lean_lib]]
+name = "SliceApprox"
+
+[[lean_lib]]
+name = "SmoothedKernels"
+
+[[lean_lib]]
+name = "StieltjesBound"
+
+[[lean_lib]]
+name = "SurfaceDilation"
+
+[[lean_lib]]
+name = "SurfaceFibres"
+
+[[lean_lib]]
+name = "SurfaceInclusion"
+
+[[lean_lib]]
+name = "SurfaceMixedDensity"
+
+[[lean_lib]]
+name = "SurfaceMoments"
+
+[[lean_lib]]
+name = "SurfacePower"
+
+[[lean_lib]]
+name = "SurfaceProjection"
+
+[[lean_lib]]
+name = "SurfaceRepresentatives"
+
+[[lean_lib]]
+name = "SurfaceSumEstimate"
+
+[[lean_lib]]
+name = "SzegoEvaluation"
+
+[[lean_lib]]
+name = "SzegoSection"
+
+[[lean_lib]]
+name = "TensorRepresentatives"
+
+[[lean_lib]]
+name = "TheoremTwoTwo"
+
+[[lean_lib]]
+name = "TorusContinuity"
+
+[[lean_lib]]
+name = "TorusDensity"
+
+[[lean_lib]]
+name = "TorusFaceLevels"
+
+[[lean_lib]]
+name = "TorusIntegral"
+
+[[lean_lib]]
+name = "TorusJournal"
+
+[[lean_lib]]
+name = "TorusPairing"
+
+[[lean_lib]]
+name = "TorusSlices"
+
+[[lean_lib]]
+name = "TorusSymmetry"
+
+[[lean_lib]]
+name = "TorusWeight"
+
+[[lean_lib]]
+name = "WeightedStieltjes"

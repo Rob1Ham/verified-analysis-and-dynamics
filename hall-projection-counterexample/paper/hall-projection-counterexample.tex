@@ -1,0 +1,1166 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\DeclareFontFamily{OMS}{lmsy}{}
+\DeclareFontShape{OMS}{lmsy}{m}{n}{<-> lmsy10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Disproof of the Dimension-Free Hall Projection Conjecture for Harmonic Measure in High Dimensions},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{fact}[theorem]{Fact}
+\newtheorem{problem}[theorem]{Problem}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\ball}{B}
+\newcommand{\sph}{S}
+\newcommand{\cW}{\mathcal{W}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\Ev}{\mathrm{Ev}}
+\newcommand{\Od}{\mathrm{Od}}
+\newcommand{\re}{\operatorname{Re}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\Kn}[1]{\cite[#1]{Knopf1986}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Disproof of the Dimension-Free Hall Projection Conjecture\\[4pt]
+for Harmonic Measure in High Dimensions\par}
+\vspace{12pt}
+{\large Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{8pt}
+{\normalsize December 2026\par}
+\end{center}
+
+\vspace{6pt}
+\begin{abstract}
+\noindent
+Extending T.~Hall's classical planar projection theorem (1937) to higher dimensions, P.~M.~Knopf proved in 1986 that for every closed set $E$ inside the open unit ball $\ball\subset\R^d$ ($d\ge 2$) whose complement $\ball\setminus E$ is connected and all of whose boundary points are regular for the Dirichlet problem, the harmonic measure $\omega_E(0)$ at the origin satisfies $\omega_E(0)\ge (c/\sqrt{d})\,\omega_{E^*}(0)$, where $\omega_{E^*}(0)=\sigma(E^*)$ is the normalized surface measure of the radial projection $E^*\subset\partial\ball$. In the same work, Knopf posed the high-dimensional Hall projection conjecture for harmonic measure, asking whether the factor $1/\sqrt{d}$ can be removed to yield a dimension-free lower bound $\omega_E(0)\ge c\,\omega_{E^*}(0)$ with $c>0$ independent of $d$.
+
+We disprove this conjecture unconditionally. Using spherical caps at radii in $(\frac{1}{2},\frac{3}{4})$ whose squared radii encode coordinate phase parities along a binary tree of depth $n$, combined with a Sznitman-style filtration propagation along window-end times and monotone stochastic domination by biased Bernoulli percolation, we construct in every dimension $d\ge 2^{96}$ a compact obstacle $E\subset\{\frac{1}{2}<|x|<\frac{3}{4}\}\subset\R^d$ with path-connected complement $\ball\setminus E$, regular boundary, and full radial projection $E^*=\partial\ball$ ($\omega_{E^*}(0)=1$), yet whose harmonic measure and Brownian hitting probability satisfy
+\[
+  \omega_E(0)\le\frac{1955}{2048}<1 \qquad\text{and}\qquad
+  \omega_E(0)\le\frac{152\,\log\log d}{\log d}.
+\]
+In particular, $\inf_E \omega_E(0)/\omega_{E^*}(0)\to 0$ as $d\to\infty$, and $\omega_E(0)<0.483<\frac{1}{2}$ already for every $d\ge 2^{645}$. We also record a simpler nodewise union-bound variant in every dimension $d\ge 2^{228}$ yielding $\omega_E(0)\le 27/\sqrt{\log d}$, and prove a variational lower bound showing that $\Theta(\frac{\log\log d}{\log d})$ is optimal across all cap-tree survival recursions with variable level scales $(K_0,\dots,K_{n-1})$ and two-sided integer-cushion bias $p_j\ge \frac{1}{2}+c_0/K_j$. Every theorem in this paper is accompanied by a complete written mathematical proof and a machine-checked formalization in Lean~4 (\lean{v4.36.0} / Mathlib4) using standard foundations only.
+\end{abstract}
+
+\smallskip
+\noindent\textbf{Methodology and Formal Verification Disclosure.}
+This exposition and its accompanying Lean~4 formalization were developed with AI assistance and verified mechanically against the Lean~4 kernel (\lean{leanprover/lean4:v4.36.0}, pinned Mathlib4 commit \lean{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}) with zero \lean{sorry} placeholders, zero custom axioms, and zero \lean{native\_decide} calls. Every headline theorem in \lean{lean/Statement.lean} uses exclusively definitions from Mathlib4 and the Lean core libraries (verified mechanically in \lean{lean/Audit.lean}). In addition, an independent Python script (\lean{checks/verify\_hall\_counterexample.py}) numerically cross-checks the scale hierarchies, exact Riccati survival recursions, dimension thresholds, variational lower bounds, and finite-tree Monte Carlo hitting bounds. Following scholarly practice when MathSciNet and zbMATH bibliographic checks have not yet been carried out, results established in this work are described as \emph{proved here} rather than claimed as priority results.
+
+\tableofcontents
+
+% =====================================================================
+\section{Introduction and Main Results}\label{sec:intro}
+% =====================================================================
+
+\subsection{Projection inequalities for harmonic measure}
+
+Let $E$ be a closed subset of the open unit ball in Euclidean space and let $\omega_E(z)$ denote its harmonic measure at $z$ in the perforated ball, namely the probability that a Brownian particle started at $z$ hits $E$ before exiting through the unit sphere. Classical projection theorems bound $\omega_E(z)$ from below by the harmonic measure of a simpler set obtained from $E$ via geometric symmetrization or projection. In the plane, Beurling and Nevanlinna (1933) studied circular projection in the unit disc onto a radius opposite $z$, obtaining $\omega_E(z)\ge\omega_{E^*}(z)$, while Hall~\cite{Hall37} proved in 1937 that rotating a closed set in the upper half-plane about the origin onto the positive real axis satisfies $\omega_E(x+iy)\ge k\,\omega_{E^*}(-|x|+iy)$ with an absolute constant $k\in[\frac{2}{3},1]$ (subsequently investigated alongside circular and radial projection problems in the disc by Hayman and Weitsman, FitzGerald, Rodin, and Warschawski, and Marshall and Sundberg~\cite{MS89,MS}; see Baernstein~\cite[\S11.7, p.~436]{Baernstein}).
+
+In higher dimensions, the natural analogue evaluated at the centre of the ball compares $\omega_E(0)$ to the normalized surface area subtended on the unit sphere by the radial projection $E^*=\{\zeta/|\zeta|:\zeta\in E\}$. Using Brownian motion, {\O}ksendal~\cite[Theorem~5, pp.~199--200]{Oksendal} proved in 1983 that for every compact $K$ in the unit ball of $\R^d$ with $0\notin K$, the harmonic measure of $K$ at $0$ is at least $c(d)\,\Lambda_{d-1}(K^*)$ for a positive constant $c(d)$ depending only on the dimension $d$, and asked in Remark~2 (p.~200) for the sharp constant in each dimension. An earlier potential-theoretic bound of Lyons, MacGibbon, and Taylor~\cite{LMT} decayed exponentially with the dimension (cf.~\Kn{p.~109}).
+
+\subsection{The high-dimensional Hall projection bound and dimension-free conjecture}
+
+\paragraph{Notation.} Throughout this paper, $d\ge 2$ denotes the spatial dimension, while $n\ge 1$ denotes the depth of a binary tree used in our construction. The only exception occurs when quoting formulas from~\cite{Knopf1986} verbatim below, where $n$ denotes the spatial dimension; every such quotation is marked explicitly. Let $\ball=\{x\in\R^d:|x|<1\}$ denote the open unit ball, $\sph=\partial\ball=\{x\in\R^d:|x|=1\}$ the unit sphere, $\sigma$ the normalized $(d-1)$-dimensional surface measure on $\sph$ ($\sigma(\sph)=1$), and $|\cdot|$ the Euclidean norm on $\R^d$. In the notation of~\cite{Knopf1986}, $B_n$ denotes the closed ball, $\mathring B_n$ the open ball, $\omega_{n-1}$ the unnormalized surface area of $\partial B_n$, and $|E^*|$ the unnormalized area of $E^*$, so that $|E^*|/\omega_{n-1}=\sigma(E^*)$.
+
+\paragraph{The $O(d^{-1/2})$ radial projection theorem~\Kn{pp.~105--106}.} Let $E\subset\ball\subset\R^d$ ($d\ge 2$) be a closed set such that $D=\ball\setminus E$ is connected (with $0\in D$, as $\omega_E(0)$ is evaluated at the origin) and every point of $E\cup\sph$ is regular for the Dirichlet problem on $D$, meaning that it admits a subharmonic barrier~\cite[\S2.6.2]{HK}. Let $\omega_E$ be the continuous function on $\overline{D}$ that is harmonic in $D$ with $\omega_E=1$ on $E$ and $\omega_E=0$ on $\sph$, and let $\omega_{E^*}$ be the Poisson integral of $\mathbf{1}_{E^*}$ on $\ball$, so that $\omega_{E^*}(0)=\sigma(E^*)$~\Kn{p.~106}. Knopf~\Kn{Main Theorem, p.~105; formula~(5), p.~106} proved that there exists an absolute constant $c>0$ independent of $d$ such that for all $d\ge 2$,
+\begin{equation}\label{eq:hall-proj-thm}
+  \omega_E(0)\;\ge\;\frac{c}{\sqrt{d}}\,\omega_{E^*}(0).
+\end{equation}
+For $d\ge 3$ (writing $n=d$ for the spatial dimension in this paragraph), the proof in~\Kn{pp.~108--114} pulls the surface measure of $E^*$ back along rays to a measure $\bar{\Sigma}$ on $E$ (assuming after reduction that each ray meets $E$ at most once) and studies the weighted Green potential
+\begin{equation}\label{eq:green-potential}
+  V(z)\;=\;\frac{1}{\omega_{n-1}}\int_E G(z,\zeta)\,\frac{|\zeta|^{n-2}}{1-|\zeta|^{n-2}}\,d\bar{\Sigma}(\zeta),
+\end{equation}
+normalized so that $V(0)=|E^*|/\omega_{n-1}=\sigma(E^*)$. Splitting $E$ at radius $1-1/n$ into an inner piece $|\zeta|\le 1-1/n$ and a boundary shell $1-1/n<|\zeta|<1$, Lemma~4 of~\Kn{p.~112} proves $v_1(z)\le C\sqrt{n}$ on the inner piece and $v_2(z)\le C$ (completely independent of dimension) in the outer shell; comparison via the maximum principle then gives $V\le C\sqrt{n}\,\omega_E$ and hence~\eqref{eq:hall-proj-thm}.
+
+\paragraph{The high-dimensional Hall projection conjecture and maximal-operator motivation~\Kn{pp.~104, 106--107, 116--118}.} Inequality~\eqref{eq:hall-proj-thm} was introduced in~\cite{Knopf1986} to track dimension dependence in harmonic analysis on spheres and Euclidean spaces: Corollary~1~\Kn{p.~106} deduces a weak-type $(1,1)$ constant $C\sqrt{d}$ for the full radial maximal function of Poisson integrals on $\sph$; Corollary~2~\Kn{p.~107} deduces $C\,d^{3/2}$ for the centered spherical-cap maximal function; and the final section~\Kn{pp.~116--118} applies the dimension-free outer-shell estimate $v_2\le C$ in $1-1/d\le |z|<1$ to recover the linear $O(d)$ Euclidean maximal theorem of Stein and Str\"omberg~\cite{SS}. Immediately after announcing the Main Theorem, Knopf posed the high-dimensional Hall projection conjecture for harmonic measure~\Kn{p.~104}:
+\begin{quote}
+``The author conjectures that $\omega_E(0)\ge c\,\omega_{E^*}(0)$ with $c$ independent of $n$. The methods in this paper are not sharp enough to obtain this result.''
+\end{quote}
+Equivalently, setting
+\begin{equation}\label{eq:kappa-def}
+  \kappa(d)\;:=\;\inf_E \frac{\omega_E(0)}{\sigma(E^*)},
+\end{equation}
+where the infimum ranges over all compact sets $E\subset\ball\setminus\{0\}$ in $\R^d$ with connected complement $\ball\setminus E$, regular boundary points on $E\cup\sph$, and $\sigma(E^*)>0$, inequality~\eqref{eq:hall-proj-thm} establishes $\kappa(d)\ge c/\sqrt{d}$ for every $d\ge 2$, and the high-dimensional Hall projection conjecture asserts $\inf_{d\ge 2}\kappa(d)>0$.
+
+\subsection{Main results}\label{sec:results}
+
+We prove that $\lim_{d\to\infty}\kappa(d)=0$: the high-dimensional Hall projection conjecture for harmonic measure fails in every sufficiently large dimension. Specifically, we establish two quantitative regimes for a family of perforated-ball obstacles $E_{n,d}\subset\{\frac{1}{2}<|x|<\frac{3}{4}\}\subset\R^d$ built from spherical caps arranged across concentric spheres, together with a variational optimality theorem for the underlying tree survival recursion. ``Barrier'' below means an explicit strict local subharmonic barrier in the classical sense of Definition~\ref{def:barrier} (see Remark~\ref{rem:HK}).
+
+For each tree depth $n\ge 1$, define the filtration-Riccati base dimension
+\begin{equation}\label{eq:dn-ric}
+  d_n^{\mathrm{Ric}}\;:=\;2^{18}\,(64n)^{12n+1}\qquad (n\ge 1),
+\end{equation}
+so that $d_1^{\mathrm{Ric}}=2^{18}\cdot 64^{13}=2^{96}$, $d_2^{\mathrm{Ric}}=2^{193}$, and $d_6^{\mathrm{Ric}}=2^{18}\cdot 384^{73}<2^{645}$. For $p\in(0,1)$, define the quadratic tree-survival sequence $q_m^*(p)$ ($m\ge 0$) by
+\begin{equation}\label{eq:riccati-seq}
+  q_0^*(p)=1,\qquad q_{m+1}^*(p)=1-\bigl(1-p\,q_m^*(p)\bigr)^2=2p\,q_m^*(p)-p^2\,q_m^*(p)^2.
+\end{equation}
+
+\begin{theorem}[Filtration-Riccati counterexample in every dimension $d\ge 2^{96}$]\label{thm:riccati}
+For every integer $d\ge 2^{96}$, there exists a compact set $E\subset\{x\in\R^d:\frac{1}{2}<|x|<\frac{3}{4}\}$ such that, writing $D=\ball\setminus E$:
+\begin{enumerate}[label=\textup{(\roman*)},itemsep=1pt,topsep=2pt]
+\item $D$ is open, $0\in D$, $D$ is path-connected, $\overline{D}=\overline{\ball}$, and $\partial D=E\cup\sph$;
+\item every unit vector $\theta\in\sph$ satisfies $\theta=x/|x|$ for some $x\in E$, so $E^*=\sph$ and $\omega_{E^*}(0)=\sigma(E^*)=1$;
+\item every boundary point $p\in E\cup\sph$ is regular for $D$: there exists a strict local subharmonic barrier for $D$ at $p$ in the sense of Definition~\ref{def:barrier};
+\item there exists a unique function $u\in C(\overline{D})$ harmonic in $D$ with $u=1$ on $E$ and $u=0$ on $\sph$, which we denote by $\omega_E$;
+\item for every standard $d$-dimensional Brownian motion $(X_t)_{t\ge 0}$ started at $0$,
+      \[
+        \omega_E(0)\;=\;\PP\bigl(\exists\,t\ge 0:\ X_t\in E\ \text{and}\ |X_s|<1\ \text{for all } s\le t\bigr);
+      \]
+\item the harmonic measure at the origin satisfies
+      \[
+        \omega_E(0)\;\le\;\frac{1955}{2048}\;<\;1
+        \qquad\text{and}\qquad
+        \omega_E(0)\;\le\;\frac{152\,\log\log d}{\log d}.
+      \]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Depth-$n$ filtration-Riccati bound]\label{thm:quant-riccati}
+For every integer $n\ge 1$ and every integer $d\ge d_n^{\mathrm{Ric}}=2^{18}(64n)^{12n+1}$, the spherical-cap obstacle $E_{n,d}^{\mathrm{Ric}}\subset\R^d$ of Definition~\ref{def:En} (with $\gamma=3$ and $K=64n$) satisfies properties \textup{(i)--(v)} of Theorem~\ref{thm:riccati}, and with $p_n=\frac{1}{2}+\frac{9}{32n}$,
+\begin{equation}\label{eq:quant-riccati}
+  \omega_{E_{n,d}^{\mathrm{Ric}}}(0)\;\le\;q_n^*(p_n)+\frac{5}{2048\,n}
+  \;\le\;\frac{4}{n+4}\Bigl(1+\frac{9}{16n}\Bigr)^n+\frac{5}{2048\,n}.
+\end{equation}
+In particular, at depth $n=6$ ($d\ge d_6^{\mathrm{Ric}}<2^{645}$) one has $\omega_{E_{6,d}^{\mathrm{Ric}}}(0)\le 0.483<\frac{1}{2}$, and as $d\to\infty$ the construction satisfies
+\[
+  \limsup_{d\to\infty}\frac{\log d}{\log\log d}\,\kappa(d)\;\le\;\frac{27}{1-e^{-9/16}}\;<\;63.
+\]
+\end{theorem}
+
+\begin{corollary}[Asymptotic vanishing of $\kappa(d)$]\label{cor:vanishing}
+For every integer $d\ge 2^{96}$, $\kappa(d)\le \min\!\bigl(\frac{1955}{2048},\,\frac{152\log\log d}{\log d}\bigr)$, and hence $\lim_{d\to\infty}\kappa(d)=0$. Consequently, for every constant $c>0$ there exists $d_*(c)$ such that in every dimension $d\ge d_*(c)$, some compact regular obstacle $E\subset\ball\subset\R^d$ with path-connected complement $\ball\setminus E$ and $E^*=\sph$ satisfies $\omega_E(0)<c\,\omega_{E^*}(0)$. No positive constant independent of the dimension can hold in~\eqref{eq:hall-proj-thm}.
+\end{corollary}
+
+For completeness and comparison with a simpler probabilistic argument that avoids stochastic domination, we also prove a nodewise union-bound theorem using exponential scales $K=2^{2n+8}$ and $\gamma=5$, with base dimensions
+\begin{equation}\label{eq:dn-ub}
+  d_n^{\mathrm{UB}}\;:=\;2^{40n^2+162n+26}\qquad (n\ge 1),\qquad\text{so } d_1^{\mathrm{UB}}=2^{228},\ d_2^{\mathrm{UB}}=2^{510}.
+\end{equation}
+
+\begin{theorem}[Nodewise union-bound counterexample in every dimension $d\ge 2^{228}$]\label{thm:union}
+For every integer $n\ge 1$ and every integer $d\ge d_n^{\mathrm{UB}}=2^{40n^2+162n+26}$, the obstacle $E_{n,d}^{\mathrm{UB}}\subset\R^d$ of Definition~\ref{def:En} (with $\gamma=5$ and $K=2^{2n+8}$) satisfies \textup{(i)--(v)} of Theorem~\ref{thm:riccati} and
+\[
+  \omega_{E_{n,d}^{\mathrm{UB}}}(0)\;\le\;q_n^*\!\Bigl(\frac{1}{2}\Bigr)+2^{-n-2}\;\le\;\frac{4}{n+4}+2^{-n-2}.
+\]
+Consequently, for every integer $d\ge 2^{228}$, choosing the unique $n\ge 1$ with $d_n^{\mathrm{UB}}\le d<d_{n+1}^{\mathrm{UB}}$ gives
+\[
+  \omega_{E_{n,d}^{\mathrm{UB}}}(0)\;\le\;\frac{37}{40}
+  \qquad\text{and}\qquad
+  \omega_{E_{n,d}^{\mathrm{UB}}}(0)\;\le\;\frac{5\sqrt{40\log 2}}{\sqrt{\log d}}\;\le\;\frac{27}{\sqrt{\log d}}.
+\]
+\end{theorem}
+
+Finally, one may ask whether the $\log\log d$ factor in Theorem~\ref{thm:riccati} is merely an artifact of choosing a uniform scale $K_j\equiv 64n$ across all tree levels $0\le j<n$, and whether choosing variable scales $(K_0,\dots,K_{n-1})$ could push the survival recursion down to $O(1/\log d)$ (cf.\ the homogeneous Galton--Watson survival rate $4/n$ when $p_j\equiv \frac{1}{2}$). Our next theorem proves that it cannot: any two-sided integer cushion around parity-change points contributes a positive drift $p_j\ge\frac{1}{2}+c_0/K_j$ at level $j$, and under logarithmic dimension cost $\log d\gtrsim \sum_{j<n}\log K_j$, the supercritical drift forces $\delta=q_n\ge\Omega(\frac{\log\log d}{\log d})$ across \emph{all} variable scale profiles.
+
+\begin{theorem}[Variational optimality of $\Theta(\frac{\log\log d}{\log d})$ for finite-cushion cap-tree recursions]\label{thm:optimality}
+Let $c_0,c_1>0$ and $n\ge 1$. Let $K_0,\dots,K_{n-1}\in\R$ and $p_0,\dots,p_{n-1}\in\R$ satisfy
+\[
+  K_j\;\ge\;4c_0,\qquad \frac{1}{2}+\frac{c_0}{K_j}\;\le\;p_j\;\le\;1\qquad (0\le j<n),
+\]
+and define $q_0,\dots,q_n$ by $q_0=1$ and
+\[
+  q_{k+1}\;=\;2p_{n-1-k}\,q_k-p_{n-1-k}^2\,q_k^2\qquad (0\le k<n).
+\]
+If $c_1\sum_{j=0}^{n-1}\log\frac{K_j}{2c_0}\le\log d$ and $q_n=\delta\in(0,\frac{1}{4}]$, then
+\begin{equation}\label{eq:variational-lb}
+  \log d\;\ge\;\frac{3c_1}{16\,\delta}\,\log\frac{1}{4\delta}.
+\end{equation}
+\end{theorem}
+
+\subsection{Geometric localization and positive radial projection bounds}\label{sec:context}
+
+\paragraph{Boundary-shell dichotomy and compatibility with positive bounds.}
+Nothing proved here conflicts with the positive radial projection estimates and maximal-function corollaries established in~\cite{Knopf1986}:
+\begin{enumerate}[label=(\arabic*),itemsep=1pt,topsep=2pt]
+\item \emph{Compatibility with the $O(d^{-1/2})$ lower bound~\eqref{eq:hall-proj-thm}.} Applied to $E_{n,d}^{\mathrm{Ric}}$ in dimension $d\ge 2^{96}$, inequality~\eqref{eq:hall-proj-thm} gives $\omega_E(0)\ge c/\sqrt{d}$, whereas Theorem~\ref{thm:riccati} gives $\omega_E(0)\le 152\frac{\log\log d}{\log d}$. Between $d^{-1/2}$ and $\frac{\log\log d}{\log d}$ lies an exponential gap, and determining the true asymptotic order of $\kappa(d)$ remains open (Section~\ref{sec:remarks}).
+\item \emph{Localization of the loss deep inside the ball.} Every obstacle $E_{n,d}$ constructed here lies inside the shell $\{\frac{1}{2}<|x|<\frac{3}{4}\}$, which for $d\ge 4$ sits strictly inside the inner ball $\{|\zeta|\le 1-1/d\}$~\Kn{formulas~(9)--(11), Lemma~4, p.~112}. That inner region is precisely where the Green-potential upper bound acquires the factor $\sqrt{d}$; in the complementary outer boundary shell $\{1-1/d<|\zeta|<1\}$, the uniform bound $v_2\le C$ yields a dimension-free projection inequality, leaving the tangent-hyperplane derivation of the Euclidean Stein--Str\"omberg maximal bound~\Kn{pp.~116--118} untouched.
+\item \emph{Maximal-function corollaries and harmonic level sets.} Corollaries~1 and~2 of~\cite{Knopf1986} follow from the proven inequality~\eqref{eq:hall-proj-thm} and remain valid as stated. Nor does our counterexample rule out a dimension-free projection inequality restricted to level surfaces $\{u=\lambda\}$ of positive harmonic functions, which is the special subclass invoked in Corollary~1 of~\cite{Knopf1986}.
+\end{enumerate}
+
+\paragraph{Connection to Sznitman's recursive obstacle percolation.}
+The passage from the quadratic exponent $\log_2 d_n^{\mathrm{UB}}=O(n^2)$ in Theorem~\ref{thm:union} to the nearly linear exponent $\log_2 d_n^{\mathrm{Ric}}=O(n\log n)$ in Theorem~\ref{thm:riccati} mirrors the classical recursive obstacle-trap analysis of Sznitman~\cite[Ch.~4, \S4.3, p.~168]{Sznitman98} for Brownian motion among random or multiscale traps. In the union-bound argument, discarding the $2^{n+1}-2$ local cushion and oscillation events $\cN_w^1\cup\cN_w^3$ via a global union bound forces $2^n/K\ll 1$, hence $K\ge 2^{2n+8}$ and $\log d\asymp n^2$. Folded instead into the per-node indicator $E_w=\{\xi_w=w_i\}\cup\cN_w^1\cup\cN_{w,\Q}^3$, those local failures act simply as an $O(1/K)$ positive bias in the conditional probability of an open edge along the schedule filtration. Because subtree survival is a monotone boolean function of the edge indicators, the true hitting probability is dominated directly by exact biased percolation on the binary tree with zero additive union-bound loss over the $2^{n+1}-2$ nodes, allowing the linear choice $K=64n$ and lowering the threshold dimension from $2^{228}$ to $2^{96}$.
+
+\paragraph{Note on bibliographic sources.}
+In preparing this manuscript, the primary works opened directly for theorem and page verification are Knopf~\cite{Knopf1986}, {\O}ksendal~\cite{Oksendal}, Axler--Bourdon--Ramey~\cite{ABR}, the 2008 draft of M\"orters--Peres~\cite{MP}, Baernstein~\cite[\S11.7]{Baernstein}, Benjamini--Pemantle--Peres~\cite[Proposition~1.1]{BPP}, and Degenne et~al.~\cite{Degenne}. Classical background works cited solely for historical context as summarized in~\cite{Knopf1986} or standard treatises---namely Hall~\cite{Hall37}, Hayman--Kennedy~\cite{HK}, Lyons--MacGibbon--Taylor~\cite{LMT}, Stein--Str\"omberg~\cite{SS}, and Marshall--Sundberg~\cite{MS89,MS}---are not invoked in any proof step below.
+
+% =====================================================================
+\section{Geometric and Probabilistic Mechanism}\label{sec:idea}
+% =====================================================================
+
+Before entering the technical estimates, we explain in plain geometric and probabilistic terms why an obstacle $E\subset\ball\subset\R^d$ can cast a complete radial shadow $E^*=\sph$ ($\sigma(E^*)=1$) while intercepting Brownian motion from the origin with vanishingly small probability as $d\to\infty$.
+
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=*,itemsep=3pt]
+\item \textbf{Concentration of the radial clock.}
+Let $B_0,\dots,B_{d-1}$ be independent one-dimensional standard Brownian motions started at $0$, and consider the slow-clock process
+\[
+  Y_t\;=\;d^{-1/2}\bigl(B_0(t),\dots,B_{d-1}(t)\bigr)\in\R^d\qquad (t\ge 0).
+\]
+By Brownian scaling, $X_t=Y_{dt}$ is a standard Brownian motion in $\R^d$, and time-reparametrization leaves the event ``visit $E$ before exiting $\ball$'' unchanged. Meanwhile,
+\[
+  |Y_t|^2-t\;=\;\frac{1}{d}\sum_{j=0}^{d-1}\bigl(B_j(t)^2-t\bigr)
+\]
+is an average of $d$ independent continuous martingales, so Doob's $L^2$ maximal inequality implies $|Y_t|^2=t\pm O(d^{-1/2})$ uniformly on $t\in[0,2]$. Consequently, $Y$ exits the unit ball near time $t=1$, and can visit a spherical cap placed at radius $R\in(\frac{1}{2},\frac{3}{4})$ only at times $s=R^2\pm O(d^{-1/2})$.
+
+\item \textbf{Microscopic directions remain noisy.}
+While the radius $|Y_t|\approx\sqrt{t}$ becomes deterministic at scale $d^{-1/2}$, each individual coordinate magnified by $\sqrt{d}$ remains an $O(1)$ Brownian coordinate $\sqrt{d}\,Y_t^{(i)}=B_i(t)$. Hitting a tiny spherical cap around direction $u\in\sph$ placed at radius $R$ therefore requires that at time $s\approx R^2$, every coordinate $i$ satisfies $B_i(R^2)/R\approx \sqrt{d}\,u_i$.
+
+\item \textbf{Radius-encoded coordinate parities and the binary clock tree.}
+Every direction $u\in\sph$ must be covered by some cap in $E$ so that $E^*=\sph$, yet we are free to choose the \emph{radius} $R(u)$ at which the cap in direction $u$ sits! From the first $n$ coordinates of $u$, extract $n$ binary parity signs
+\[
+  \lambda_i(u)\;=\;\begin{cases}+1,&\floor{L_i\sqrt{d}\,u_i}\text{ even},\\ -1,&\floor{L_i\sqrt{d}\,u_i}\text{ odd},\end{cases}
+  \qquad 0\le i<n,
+\]
+at rapidly increasing frequencies $L_0\ll L_1\ll\cdots\ll L_{n-1}$, and place the cap at squared radius
+\[
+  R(u)^2\;\approx\;t_{v(u)}\;=\;\frac{3}{8}+\frac{1}{2}\sum_{i=0}^{n-1}\lambda_i(u)\,h_i,
+  \qquad h_0\gg h_1\gg\cdots\gg h_{n-1},
+\]
+with $L_i^2 h_i=K^2\gg 1$ and $L_i^2 h_{i+1}\ll K^{-2}$. The $2^n$ possible leaf times form a binary tree of depth $n$: at depth $i+1$, the two sibling nodes $w^\pm$ are separated in time by $h_i$, over which the rescaled phase $A_w=L_i B_i(t_w)/\sqrt{t_w}$ fluctuates by a fresh Gaussian increment of variance $\ge K^2$ (making its floor parity nearly a fair $\frac{1}{2}$-coin), whereas all descendant leaves below $w$ lie within time $h_{i+1}$ of $t_w$, over which $A_w$ scarcely moves (oscillation $\ll 1/K$). Thus a Brownian path can hit a cap corresponding to leaf $v\in\{\pm 1\}^n$ only if, at every ancestor $w=v|_{i+1}$ ($0\le i<n$), either the observed phase parity matches $v_i$, or $A_w$ lands within $5/K$ of an integer boundary, or $B_i$ suffers an atypical rapid oscillation on $(t_w-h_{i+1},t_w+h_{i+1})$.
+
+\item \textbf{First-moment covering versus critical branching clustering.}
+Why does full radial projection $\sigma(E^*)=1$ not force $\omega_E(0)\asymp 1$? Each of the $2^n$ leaves corresponds to $\approx 2^{-n}$ of the sphere's directions, and any fixed leaf is accessible with probability $\approx 2^{-n}$, so the \emph{expected} number of accessible leaves is $2^n\cdot 2^{-n}=1$. Covering the sphere is a first-moment phenomenon. Hitting at least one leaf, however, is survival of a critical binary Galton--Watson tree (two children per node, each open with probability $p_n=\frac{1}{2}+O(1/K)$): conditional on survival to depth $n$, accessible leaves cluster in families of size $\asymp n/4$, so the survival probability itself decays like $q_n^*(p_n)\asymp 4/n\to 0$! Ordering the nodes by the right endpoints $t_w+h_{i+1}$ of their local oscillation windows preserves fresh forward Brownian increments at every step, yielding $p_n=\frac{1}{2}+\frac{9}{32n}$ at $K=64n$ and $\omega_E(0)=O(\frac{\log\log d}{\log d})$.
+\end{enumerate}
+
+% =====================================================================
+\section{Analytic and Probabilistic Preliminaries}\label{sec:prelim}
+% =====================================================================
+
+We collect the harmonic-function, Perron--Dirichlet, and Brownian tools used in our proofs, citing Axler--Bourdon--Ramey~\cite{ABR} and M\"orters--Peres~\cite{MP} (theorem numbers for~\cite{MP} refer to the authors' 2008 text).
+
+\subsection{Harmonic functions, barriers, and the Dirichlet problem}
+
+A function $u:\Omega\to\R$ on an open set $\Omega\subset\R^d$ is \emph{harmonic} if $u\in C^2(\Omega)$ and $\Delta u=\sum_{j=0}^{d-1}\partial_{x_j}^2 u=0$ on $\Omega$.
+
+\begin{fact}[Maximum principle and uniqueness; {\cite[1.8, 1.9]{ABR}}]\label{fact:max}
+If $\Omega\subset\R^d$ is bounded and open, and $u\in C(\overline{\Omega})$ is harmonic in $\Omega$, then $\max_{\overline{\Omega}} u=\max_{\partial\Omega} u$ and $\min_{\overline{\Omega}} u=\min_{\partial\Omega} u$. In particular, for any $f\in C(\partial\Omega)$ there is at most one $u\in C(\overline{\Omega})$ harmonic in $\Omega$ with $u|_{\partial\Omega}=f$.
+\end{fact}
+
+\begin{fact}[Poisson integral on balls; {\cite[1.17]{ABR}}]\label{fact:poisson}
+On every Euclidean ball $B(a,\rho)\subset\R^d$ and for every continuous function on $\partial B(a,\rho)$, the Poisson integral solves the Dirichlet problem continuously up to $\partial B(a,\rho)$.
+\end{fact}
+
+A continuous function $w$ on an open set $\Omega\subset\R^d$ is \emph{subharmonic}~\cite[11.1, 11.4]{ABR} if every $a\in\Omega$ admits a closed ball $\overline{B}(a,r_a)\subset\Omega$ such that $w(a)$ does not exceed the spherical average of $w$ on $\partial B(a,r)$ for all $0<r\le r_a$; the pointwise maximum of two subharmonic functions is subharmonic. A global \emph{barrier for $\Omega$ at $\zeta\in\partial\Omega$}~\cite[p.~227]{ABR} is a continuous function $W:\overline{\Omega}\to\R$, subharmonic on $\Omega$, with $W(\zeta)=0$ and $W<0$ on $\overline{\Omega}\setminus\{\zeta\}$.
+
+\begin{fact}[Perron solution; {\cite[11.6, 11.7, 11.10]{ABR}}]\label{fact:perron}
+Let $\Omega\subset\R^d$ be bounded and open, and let $f\in C(\partial\Omega)$. If $\Omega$ admits a barrier at every boundary point $\zeta\in\partial\Omega$, then the Perron upper/lower envelope of $f$ belongs to $C(\overline{\Omega})$, is harmonic in $\Omega$, and agrees with $f$ on $\partial\Omega$.
+\end{fact}
+
+To match both classical local barrier definitions~\cite[\S2.6.2]{HK} and the pure-\texttt{Mathlib} formulation in \texttt{lean/Statement.lean}, we state our local barrier condition explicitly as follows.
+
+\begin{definition}[Local strict comparison barrier]\label{def:barrier}
+Let $D\subset\R^d$ be open and $p\in\partial D$. A \emph{barrier for $D$ at $p$} is a pair $(r,w)$ with $r>0$ and $w:\R^d\to\R$ continuous such that:
+\begin{enumerate}[label=\textup{(\alph*)},itemsep=0pt,topsep=2pt]
+\item $w(p)=0$ (and hence $\lim_{D\cap B(p,r)\ni x\to p} w(x)=0$);
+\item for every $\delta>0$ there exists $m<0$ such that $w(x)\le m$ for all $x\in D\cap B(p,r)$ with $|x-p|\ge\delta$;
+\item for every open set $U\subset\R^d$ with $\overline{U}$ compact and $\overline{U}\subset D\cap B(p,r)$, and every $g\in C(\overline{U})$ harmonic in $U$ satisfying $w\le g$ on $\partial U$, one has $w\le g$ throughout $U$.
+\end{enumerate}
+\end{definition}
+
+\begin{remark}[Equivalence with textbook regularity]\label{rem:HK}
+Applying Definition~\ref{def:barrier}(c) on any small closed ball $\overline{B}(a,\rho)\subset D\cap B(p,r)$ with $g$ equal to the Poisson integral of $w|_{\partial B(a,\rho)}$ (Fact~\ref{fact:poisson}) yields $w(a)\le g(a)$, proving that $w$ is subharmonic on $D\cap B(p,r)$. Thus $(r,w)$ restricts to a local subharmonic barrier on $D\cap B(p,r)$ vanishing at $p$ and strictly negative away from $p$, establishing boundary regularity in the sense of~\Kn{p.~105} and~\cite[\S2.6.2]{HK}. Moreover, once existence of a classical solution $u\in C(\overline{D})$ harmonic in $D$ with $u|_E=1$ and $u|_\sph=0$ is proved (Proposition~\ref{prop:dirichlet}), Fact~\ref{fact:max} uniquely identifies $u$ with the harmonic measure $\omega_E$ independently of which textbook barrier convention is preferred.
+\end{remark}
+
+\subsection{Brownian motion, radial concentration, and Gaussian translation}
+
+A \emph{standard Brownian motion in $\R^d$ started at $0$} is a stochastic process $X=(X^{(0)},\dots,X^{(d-1)})$ with continuous sample paths whose coordinates are independent one-dimensional standard Brownian motions started at $0$~\cite[Definition~2.1]{MP}.
+
+\begin{fact}[Scaling, Markov property, and Kakutani's theorem; {\cite[Lemma~1.7, Theorem~2.3, Theorem~8.5(a)]{MP}}]\label{fact:bm}
+\textup{(a)} If $B$ is a standard real Brownian motion and $a>0$, then $t\mapsto a^{-1}B(a^2 t)$ is a standard real Brownian motion.
+\textup{(b)} For every $s\ge 0$, $\{B(s+t)-B(s):t\ge 0\}$ is a standard real Brownian motion independent of $\{B(r):0\le r\le s\}$.
+\textup{(c)} If $D\subset\R^d$ is a bounded domain whose Dirichlet problem with continuous boundary data $\varphi\in C(\partial D)$ admits a classical solution $u\in C(\overline{D})$, and $\tau=\inf\{t\ge 0:X_t\in\partial D\}$, then $u(x)=\EE_x[\varphi(X_\tau)]$ for all $x\in D$.
+\end{fact}
+
+\begin{fact}[Quadratic martingale and discrete Doob inequality; {\cite[Lemma~2.43; Theorem~II.4.13]{MP}}]\label{fact:doob}
+\textup{(a)} For a standard real Brownian motion $B$, $B(t)^2-t$ is a martingale.
+\textup{(b)} For any nonnegative discrete-time submartingale $(Z_j)_{0\le j\le m}$ and $\lambda>0$, $\lambda\,\PP(\max_{1\le j\le m} Z_j\ge\lambda)\le\EE[Z_m]$.
+\end{fact}
+
+\begin{lemma}[Continuous $L^2$ Doob maximal inequality]\label{lem:doob}
+Let $T>0$ and let $(M_t)_{0\le t\le T}$ be a continuous-path martingale with $\EE[M_T^2]<\infty$. Then for every $\lambda>0$,
+\[
+  \PP\Bigl(\sup_{0\le t\le T}|M_t|>\lambda\Bigr)\;\le\;\frac{\EE[M_T^2]}{\lambda^2}.
+\]
+\end{lemma}
+
+\begin{proof}
+By conditional Jensen's inequality, $M_t^2$ is a nonnegative submartingale. Choose increasing finite subsets $S_1\subset S_2\subset\cdots\subset[0,T]$, each containing $\{0,T\}$, whose union is dense in $[0,T]$, and set $S_m^+=S_m\setminus\{0\}$. Applying Fact~\ref{fact:doob}(b) to $(M_t^2)_{t\in S_m}$ with threshold $\lambda^2$ gives $\PP(\max_{t\in S_m^+}|M_t|\ge\lambda)\le\EE[M_T^2]/\lambda^2$. By path continuity and $M_0$ or interior openness of $\{t\in[0,T]:|M_t|>\lambda\}$ (noting that if $|M_0|>\lambda$ then $|M_t|>\lambda$ for small $t>0$, hence at some point of $S_m^+$), $\{\sup_{0\le t\le T}|M_t|>\lambda\}\subset\bigcup_{m=1}^\infty\{\max_{t\in S_m^+}|M_t|\ge\lambda\}$, and monotone convergence concludes the proof.
+\end{proof}
+
+\begin{lemma}[Concentration of the radial clock]\label{lem:clock}
+Let $B_0,\dots,B_{d-1}$ be independent standard real Brownian motions ($d\ge 1$) and set $Y_t=d^{-1/2}(B_0(t),\dots,B_{d-1}(t))\in\R^d$. Then for all $T>0$ and $\lambda>0$,
+\[
+  \PP\Bigl(\sup_{0\le t\le T}\bigl||Y_t|^2-t\bigr|>\lambda\Bigr)\;\le\;\frac{2T^2}{d\,\lambda^2}.
+\]
+\end{lemma}
+
+\begin{proof}
+The process $M_t=|Y_t|^2-t=\frac{1}{d}\sum_{i=0}^{d-1}(B_i(t)^2-t)$ has continuous paths and is a martingale with respect to the joint filtration of $(B_0,\dots,B_{d-1})$ by Fact~\ref{fact:bm}(b), coordinate independence, and Fact~\ref{fact:doob}(a). Since the summands $B_i(T)^2-T$ are independent, centred, and have variance $\EE[B_i(T)^4]-T^2=3T^2-T^2=2T^2$, we have $\EE[M_T^2]=d^{-2}\cdot d\cdot 2T^2=2T^2/d$, so Lemma~\ref{lem:doob} applies.
+\end{proof}
+
+Let $\gamma_{\mu,v}$ denote the normal distribution $\mathcal{N}(\mu,v)$ on $\R$ with mean $\mu\in\R$ and variance $v>0$.
+
+\begin{lemma}[Gaussian translation bound]\label{lem:translation}
+For every Borel set $S\subset\R$, every $\mu\in\R$, every $v>0$, and every $r\ge 0$,
+\[
+  \bigl|\gamma_{\mu,v}(S)-\gamma_{\mu+r,v}(S)\bigr|\;\le\;\frac{r}{\sqrt{2\pi v}}.
+\]
+\end{lemma}
+
+\begin{proof}
+Let $f$ and $g$ be the densities of $\gamma_{\mu,v}$ and $\gamma_{\mu+r,v}$, and set $b=\mu+r/2$. Because $f\ge g$ on $(-\infty,b]$ and $f\le g$ on $[b,\infty)$,
+\[
+  \gamma_{\mu,v}(S)-\gamma_{\mu+r,v}(S)\;=\;\int_S(f-g)\;\le\;\int_{-\infty}^b(f-g)
+  \;=\;\gamma_{\mu,v}\bigl((b-r,b]\bigr)\;\le\;r\sup_{\R} f\;=\;\frac{r}{\sqrt{2\pi v}}.
+\]
+Applying the same bound to $\R\setminus S$ gives the reverse inequality.
+\end{proof}
+
+% =====================================================================
+\section{Unified Cap-Tree Construction and Scale Hierarchies}\label{sec:construction}
+% =====================================================================
+
+We construct the spherical-cap obstacles $E_{n,d}^{\mathrm{Ric}}$ and $E_{n,d}^{\mathrm{UB}}$ simultaneously via a single parameterized family, matching the formalization in \texttt{lean/GridProjection.lean}.
+
+\subsection{Unified scale parameters}
+
+\begin{definition}[Unified scale hierarchy]\label{def:params}
+Fix a tree depth $n\ge 1$, select one of the two regimes:
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item \textbf{Filtration-Riccati regime:} $\gamma=3$, $\ K=64n$, $\ d_n=d_n^{\mathrm{Ric}}=2^{18}(64n)^{12n+1}$;
+\item \textbf{Union-Bound regime:} $\gamma=5$, $\ K=2^{2n+8}$, $\ d_n=d_n^{\mathrm{UB}}=2^{18}K^{20n+1}=2^{40n^2+162n+26}$;
+\end{itemize}
+and let $d\ge d_n$ be any integer spatial dimension. Define the level-$i$ time gap $h_i$, level-$i$ frequency $L_i$, integer grid mesh $Q$, and cap chord radius $\alpha$ by
+\begin{equation}\label{eq:scales}
+  h_i=\frac{K^{-2\gamma i}}{16}\quad (i\ge 0),\qquad
+  L_i=4\,K^{\gamma i+1}\quad (i\ge 0),\qquad
+  Q=4KL_{n-1}d,\qquad
+  \alpha=\frac{1}{KL_{n-1}\sqrt{d}}.
+\end{equation}
+\end{definition}
+
+Note that $K$, $h_i$, and $L_i$ depend only on $(n,\gamma)$, while $Q$, $\alpha$, and the ambient space $\R^d$ are defined directly in the target dimension $d\ge d_n$.
+
+\begin{lemma}[Fundamental scale relations]\label{lem:scales}
+In both regimes of Definition~\ref{def:params}, for every $i\ge 0$ and every integer $d\ge d_n$:
+\begin{enumerate}[label=\textup{(P\arabic*)},itemsep=1pt,topsep=2pt]
+\item $L_i^2\,h_i=K^2$;
+\item $h_0=\frac{1}{16}$ and $h_{i+1}=K^{-2\gamma}h_i\le\frac{1}{64}h_i\le\frac{1}{2}h_i$;
+\item $h_{i+1}\,K^2 L_i^2=K^{4-2\gamma}$ (equal to $K^{-2}$ for $\gamma=3$ and $K^{-6}$ for $\gamma=5$), and $4L_i K^2 h_{i+1}=K^{-\gamma i-(2\gamma-3)}\le 1$;
+\item $d\,h_n^2\ge d_n\,h_n^2=1024\,K$.
+\end{enumerate}
+Moreover, $K\ge 64$, $K/16\in\Z_{>0}$, $K\le L_i\le L_{n-1}$ for $0\le i\le n-1$, $d\ge\max(2,n)$, $\sqrt{d}/2<Q$, and $0<\alpha\le 1$.
+\end{lemma}
+
+\begin{proof}
+First, $K=64n\ge 64$ in the Filtration-Riccati regime and $K=2^{2n+8}\ge 2^{10}=1024\ge 64$ in the Union-Bound regime, and in both cases $K$ is a positive multiple of $16$.
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item \textup{(P1):} $L_i^2 h_i=(16K^{2\gamma i+2})\cdot(K^{-2\gamma i}/16)=K^2$.
+\item \textup{(P2):} $h_0=1/16$ and $h_{i+1}/h_i=K^{-2\gamma}\le 64^{-6}<1/64\le 1/2$.
+\item \textup{(P3):} Using \textup{(P1)}, $h_{i+1}K^2 L_i^2=K^{-2\gamma}K^2(L_i^2 h_i)=K^{4-2\gamma}$. Likewise,
+\[
+  4L_i K^2 h_{i+1}=4\cdot 4K^{\gamma i+1}\cdot K^2\cdot\frac{K^{-2\gamma i-2\gamma}}{16}=K^{-\gamma i-(2\gamma-3)}\le 1
+\]
+because $\gamma\in\{3,5\}$ gives $2\gamma-3\ge 3>0$ and $K\ge 64>1$.
+\item \textup{(P4):} Notice that in both regimes $d_n=2^{18}K^{4\gamma n+1}$ (for $\gamma=3$ and $K=64n$, $4\gamma n+1=12n+1$; for $\gamma=5$ and $K=2^{2n+8}$, $2^{18}(2^{2n+8})^{20n+1}=2^{40n^2+162n+26}$). Since $h_n^2=K^{-4\gamma n}/2^8$,
+\[
+  d_n\,h_n^2\;=\;2^{18}K^{4\gamma n+1}\cdot\frac{K^{-4\gamma n}}{2^8}\;=\;2^{10}K\;=\;1024\,K,
+\]
+and $d\ge d_n$ with $h_n^2>0$ implies $d\,h_n^2\ge d_n\,h_n^2=1024\,K$.
+\end{itemize}
+Finally, $L_i=4K^{\gamma i+1}$ increases with $i$ and satisfies $L_0=4K\ge K$; $d\ge d_n\ge 2^{18}\cdot 64^n>\max(2,n)$; $Q=4KL_{n-1}d\ge 4d>\sqrt{d}/2$; and $KL_{n-1}\sqrt{d}\ge 1$ gives $0<\alpha\le 1$.
+\end{proof}
+
+\subsection{Binary word tree, node times, and spherical caps}
+
+\begin{definition}[Binary tree of words and node times]\label{def:tree}
+A \emph{node} is a nonempty word $w=(w_0,\dots,w_{j-1})\in\{+1,-1\}^j$ of \emph{depth} $j\in\{1,\dots,n\}$ and \emph{level} $i=j-1\in\{0,\dots,n-1\}$. Words of depth $n$ are \emph{leaves}. Write $\cW=\bigcup_{j=1}^n\{+1,-1\}^j$ for the set of all nodes, which has cardinality $|\cW|=\sum_{j=1}^n 2^j=2^{n+1}-2$. For a leaf $v=(v_0,\dots,v_{n-1})$ and $0\le j\le n$, let $v|_j=(v_0,\dots,v_{j-1})$ be its prefix of length $j$ (with $v|_0=\varnothing$). For any word $w$ of length $j\in\{0,\dots,n\}$, define its \emph{node time}
+\begin{equation}\label{eq:node-time}
+  t_w\;:=\;\frac{3}{8}+\frac{1}{2}\sum_{i=0}^{j-1} w_i\,h_i.
+\end{equation}
+\end{definition}
+
+\begin{lemma}[Range and separation of node times]\label{lem:times}
+\begin{enumerate}[label=\textup{(T\arabic*)},itemsep=1pt,topsep=2pt]
+\item For every leaf $v\in\{+1,-1\}^n$ and every $0\le j\le n$,
+\begin{equation}\label{eq:tail}
+  |t_v-t_{v|_j}|+h_n\;\le\;h_j.
+\end{equation}
+In particular, every word $w$ satisfies $|t_w-\frac{3}{8}|<\frac{1}{16}$, hence $\frac{5}{16}<t_w<\frac{7}{16}$.
+\item If $w\ne w'$ are distinct nodes of the same depth $j$ (same level $i=j-1$), then $|t_w-t_{w'}|\ge h_{j-1}=h_i$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For \textup{(T1)}, we prove $|t_{v|_m}-t_{v|_j}|+h_m\le h_j$ for $j\le m\le n$ by induction on $m$. At $m=j$ both sides equal $h_j$. If it holds for $m<n$, then since $t_{v|_{m+1}}=t_{v|_m}\pm\frac{1}{2}h_m$ and $h_{m+1}\le\frac{1}{2}h_m$ by \textup{(P2)},
+\[
+  |t_{v|_{m+1}}-t_{v|_j}|+h_{m+1}\;\le\;|t_{v|_m}-t_{v|_j}|+\frac{1}{2}h_m+h_{m+1}
+  \;\le\;|t_{v|_m}-t_{v|_j}|+h_m\;\le\;h_j.
+\]
+Setting $m=n$ gives~\eqref{eq:tail}, and setting $j=0$ gives $|t_w-\frac{3}{8}|+h_m\le h_0=\frac{1}{16}$ with $h_m>0$.
+
+For \textup{(T2)}, let $l<j$ be the first index where $w_l\ne w'_l$. Then $|w_l-w'_l|=2$ and $|w_r-w'_r|\le 2$ for $l<r<j$, so \textup{(P2)} ($h_{r+1}\le h_r-h_{r+1}$) gives
+\[
+  |t_w-t_{w'}|\;\ge\;h_l-\sum_{r=l+1}^{j-1}h_r
+  \;\ge\;h_l-\sum_{r=l}^{j-2}(h_r-h_{r+1})\;=\;h_{j-1}.\qedhere
+\]
+\end{proof}
+
+\begin{definition}[Direction letters, lattice centres, and the obstacle $E_{n,d}$]\label{def:En}
+Index coordinates of $\R^d$ by $0,1,\dots,d-1$ (recall $n\le d$).
+\begin{enumerate}[label=(\alph*),itemsep=1pt,topsep=2pt]
+\item For a unit vector $u\in\sph$ and $0\le i<n$, set
+\[
+  \lambda_i(u)=\begin{cases}+1,&\floor{L_i\sqrt{d}\,u_i}\text{ even},\\ -1,&\floor{L_i\sqrt{d}\,u_i}\text{ odd},\end{cases}
+  \qquad v(u)=\bigl(\lambda_0(u),\dots,\lambda_{n-1}(u)\bigr)\in\{+1,-1\}^n.
+\]
+\item Let $I=\{-Q,\dots,Q\}^d\setminus\{0\}\subset\Z^d$. For $k\in I$, set $u_k=k/|k|\in\sph$, $M=(2Q+1)^d$, and
+\[
+  m(k)\;=\;\sum_{j=0}^{d-1}(k_j+Q)(2Q+1)^{d-1-j}\;\in\;\{0,\dots,M-1\},
+\]
+which is injective on $I$ (base-$(2Q+1)$ expansion).
+\item Define the shell radius $R_k>0$, closed spherical cap $C_k$, and obstacle $E_{n,d}$ by
+\begin{equation}\label{eq:En}
+  R_k^2\;=\;t_{v(u_k)}+\frac{h_n}{4}\cdot\frac{m(k)+1}{M+1},\qquad
+  C_k\;=\;\bigl\{R_k\theta:\ |\theta|=1,\ |\theta-u_k|\le\alpha\bigr\},\qquad
+  E_{n,d}\;=\;\bigcup_{k\in I}C_k.
+\end{equation}
+We write $E_{n,d}^{\mathrm{Ric}}$ when $(\gamma,K)=(3,64n)$ and $E_{n,d}^{\mathrm{UB}}$ when $(\gamma,K)=(5,2^{2n+8})$.
+\end{enumerate}
+\end{definition}
+
+\begin{lemma}[Radial placement and shell separation]\label{lem:caps}
+\begin{enumerate}[label=\textup{(C\arabic*)},itemsep=1pt,topsep=2pt]
+\item Every $k\in I$ satisfies $0<R_k^2-t_{v(u_k)}<h_n/4$, $\ \frac{5}{16}<R_k^2<\frac{7}{16}$, and $\frac{1}{2}<R_k<\frac{3}{4}$.
+\item Distinct indices $k\ne k'$ in $I$ satisfy $R_k\ne R_{k'}$: every sphere centred at $0$ contains at most one cap $C_k$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For \textup{(C1)}, $0<\frac{m(k)+1}{M+1}<1$ gives $0<R_k^2-t_{v(u_k)}<h_n/4$; by~\eqref{eq:tail} at $j=0$, $\frac{5}{16}<t_{v(u_k)}<R_k^2<t_{v(u_k)}+h_n\le\frac{7}{16}$, and $(\frac{1}{2})^2=\frac{4}{16}<\frac{5}{16}<\frac{7}{16}<\frac{9}{16}=(\frac{3}{4})^2$. For \textup{(C2)}, if $v(u_k)\ne v(u_{k'})$, then $|t_{v(u_k)}-t_{v(u_{k'})}|\ge h_{n-1}\ge 64h_n>h_n/4$ by \textup{(T2)} and \textup{(P2)}, so $R_k^2\ne R_{k'}^{2}$; if $v(u_k)=v(u_{k'})$, injectivity of $m$ implies $R_k^2\ne R_{k'}^{2}$.
+\end{proof}
+
+% =====================================================================
+\section{Geometric Properties, Subharmonic Barriers, and Kakutani's Identity}\label{sec:geometry}
+% =====================================================================
+
+Throughout this section, fix $n\ge 1$, either regime of Definition~\ref{def:params}, an integer $d\ge d_n$, $E=E_{n,d}$, and $D=\ball\setminus E$.
+
+\subsection{Full radial projection and topology of the perforated ball}
+
+\begin{proposition}[Full radial projection]\label{prop:cover}
+For every unit vector $\theta\in\sph$, there exists $k\in I$ such that $|\theta-u_k|\le\frac{\sqrt{d}}{Q}=\frac{\alpha}{4}\le\alpha$. Consequently $R_k\theta\in C_k\subset E$, so $E^*=\sph$ and $\omega_{E^*}(0)=\sigma(E^*)=1$.
+\end{proposition}
+
+\begin{proof}
+For each $0\le j<d$, let $k_j\in\Z$ be an integer nearest to $Q\theta_j$. Since $|Q\theta_j|\le Q$ and $Q\in\Z_{>0}$, $|k_j|\le Q$ and $|Q\theta_j-k_j|\le\frac{1}{2}$, giving $|Q\theta-k|\le\sqrt{d}/2<Q=|Q\theta|$ (Lemma~\ref{lem:scales}). Thus $k\ne 0$, so $k\in I$. Moreover, $\bigl||k|-Q\bigr|\le|k-Q\theta|\le\sqrt{d}/2$, and since $k$ and $Qu_k$ are positive multiples of $u_k$, $|k-Qu_k|=\bigl||k|-Q\bigr|\le\sqrt{d}/2$. By the triangle inequality,
+\[
+  |\theta-u_k|\;=\;\frac{|Q\theta-Qu_k|}{Q}\;\le\;\frac{|Q\theta-k|+|k-Qu_k|}{Q}
+  \;\le\;\frac{\sqrt{d}}{Q}\;=\;\frac{\sqrt{d}}{4KL_{n-1}d}\;=\;\frac{\alpha}{4}\;\le\;\alpha.
+\]
+Hence $x=R_k\theta\in C_k\subset E$ satisfies $x/|x|=\theta$.
+\end{proof}
+
+\begin{proposition}[Compactness, closure, frontier, and path-connectedness]\label{prop:top}
+\begin{enumerate}[label=\textup{(\alph*)},itemsep=1pt,topsep=2pt]
+\item $E$ is compact, $E\subset\{x\in\R^d:\frac{1}{2}<|x|<\frac{3}{4}\}$, $D=\ball\setminus E$ is open, and $0\in D$.
+\item $\overline{D}=\overline{\ball}$ and $\partial D=E\cup\sph$.
+\item $D$ is path-connected.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\textup{(a)} $I$ is finite and each $C_k$ is the continuous image of the compact spherical cap $\{\theta\in\sph:|\theta-u_k|\le\alpha\}$ under $\theta\mapsto R_k\theta$; the shell inclusion is Lemma~\ref{lem:caps}\textup{(C1)}, which also implies $0\in D$ and openness of $D=\ball\setminus E$.
+
+\textup{(b)} Every point of $E$ lies on one of the finitely many spheres $|y|=R_k$ ($k\in I$). Given $x\in\overline{\ball}$, if $x=0$ then $x\in D\subset\overline{D}$; if $x\ne 0$, then for all $t\in(0,1)$ sufficiently close to $1$, $t|x|<1$ avoids the finite set $\{R_k:k\in I\}$, so $tx\in D$ and $tx\to x$ as $t\uparrow 1$. Thus $\overline{\ball}\subset\overline{D}\subset\overline{\ball}$. Since $D$ is open, $\partial D=\overline{D}\setminus D=\overline{\ball}\setminus(\ball\setminus E)=E\cup\sph$.
+
+\textup{(c)} Order the distinct shell radii $\{R_k:k\in I\}$ (by \textup{(C2)}) as $0<\rho_1<\cdots<\rho_N<1$, and put $\rho_0=0$, $\rho_{N+1}=1$. Because $d\ge 2$, the open ball $A_0=\{|x|<\rho_1\}$ and the open spherical shells $A_j=\{\rho_j<|x|<\rho_{j+1}\}$ ($1\le j\le N$) lie in $D$ and are path-connected. For each $1\le j\le N$, let $C_k$ be the unique cap on $|x|=\rho_j$; its antipode $p_j=-\rho_j u_k$ satisfies $|-u_k-u_k|=2>\alpha$, so $p_j\notin C_k$ and hence $p_j\notin E$. Since $E$ is closed and $0<\rho_j<1$, there exists $\varepsilon_j>0$ such that $B(p_j,\varepsilon_j)\subset D$; this ball is path-connected and intersects both $A_{j-1}$ and $A_j$. Consequently $D'=\bigcup_{j=0}^N A_j\cup\bigcup_{j=1}^N B(p_j,\varepsilon_j)\subset D$ is path-connected. Finally, any $x\in D\setminus D'$ lies on some sphere $|x|=\rho_j$ outside $E$, so an open ball $B(x,\varepsilon)\subset D$ meets $A_j\subset D'$, proving that $D$ is path-connected.
+\end{proof}
+
+\subsection{Explicit strict subharmonic barriers on the boundary}
+
+\begin{lemma}[Strict comparison criterion]\label{lem:comparison}
+Let $p\in\partial D$, $r>0$, and $\beta:\R^d\to\R$ be continuous with $\beta(p)=0$ and $\beta>0$ on $(\overline{D}\cap\overline{B}(p,r))\setminus\{p\}$. If $\beta$ is $C^2$ with $\Delta\beta<0$ at every point of $D\cap B(p,r)$, then $(r,-\beta)$ is a barrier for $D$ at $p$ in the sense of Definition~\ref{def:barrier}.
+\end{lemma}
+
+\begin{proof}
+Condition~(a) holds because $-\beta(p)=0$ and $-\beta$ is continuous. For~(b), given $\delta>0$, the compact set $K_\delta=\{x\in\overline{D}:\delta\le|x-p|\le r\}$ either is empty (take $m=-1$) or has $\mu=\min_{K_\delta}\beta>0$ (take $m=-\mu<0$). For~(c), let $U$ and $g$ be as in Definition~\ref{def:barrier}(c). The continuous function $-\beta-g$ attains its maximum on the compact set $\overline{U}$ at some $y\in\overline{U}$. If $-\beta(y)-g(y)>0$, then $y\notin\partial U$ (since $-\beta\le g$ on $\partial U$), so $y\in U\subset D\cap B(p,r)$ is an interior maximum of a $C^2$ function, forcing $\Delta(-\beta-g)(y)\le 0$. Yet $\Delta g(y)=0$ and $\Delta(-\beta)(y)=-\Delta\beta(y)>0$, a contradiction. Thus $-\beta\le g$ on $U$.
+\end{proof}
+
+\begin{lemma}[Outer sphere barriers]\label{lem:outer}
+For every $p\in\sph$ ($|p|=1$), $\beta(x)=2-2|x|^2+|x-p|^2$ satisfies Lemma~\ref{lem:comparison} with $r=1$.
+\end{lemma}
+
+\begin{proof}
+Clearly $\beta(p)=0$; for $|x|\le 1$, $\beta(x)\ge|x-p|^2>0$ whenever $x\ne p$; and $\Delta\beta(x)=-4d+2d=-2d<0$ everywhere on $\R^d$.
+\end{proof}
+
+To treat points of a spherical cap $C=\{x\in\R^d:|x|=R,\ \ip{u}{x}\ge aR\}$ with $|u|=1$, $R>0$, $-1<a<1$, and $b=\sqrt{1-a^2}>0$ (each $C_k$ has this form with $u=u_k$, $R=R_k$, and $a=1-\alpha^2/2\in[\frac{1}{2},1)$ since $|\theta-u|^2=2-2\ip{u}{\theta}$ and $0<\alpha\le 1$), introduce the rim coordinates
+\begin{equation}\label{eq:rim-coords}
+\begin{gathered}
+  y_2(x)=\frac{|x|^2-R^2}{2R},\qquad
+  y_1(x)=\frac{aR-\ip{u}{x}+a\,y_2(x)}{b},\\
+  Z(x)=y_1(x)+i\,y_2(x)\in\C,\qquad \rho(x)=|Z(x)|.
+\end{gathered}
+\end{equation}
+Observe that $y_2(x)=0\iff |x|=R$, and when $y_2(x)=0$, $y_1(x)\le 0\iff \ip{u}{x}\ge aR$. Thus
+\begin{equation}\label{eq:slit}
+  C=\bigl\{x\in\R^d: Z(x)\in(-\infty,0]\bigr\},
+  \qquad\text{and}\qquad
+  Z(x)=0\iff \bigl(|x|=R\ \text{and}\ \ip{u}{x}=aR\bigr).
+\end{equation}
+
+\begin{lemma}[Rim Gram matrix and Laplacians]\label{lem:gram}
+Put $g_1=\nabla y_1$ and $g_2=\nabla y_2$. Then
+\[
+  |g_1|^2=1+\frac{2a\,y_1}{Rb},\qquad \ip{g_1}{g_2}=\frac{y_1}{R}+\frac{a\,y_2}{Rb},\qquad
+  |g_2|^2=1+\frac{2y_2}{R},\qquad \Delta y_1=\frac{ad}{Rb},\qquad \Delta y_2=\frac{d}{R}.
+\]
+With $\kappa_0=(1+|a|/b)/R$, one has $\bigl||g_j|^2-1\bigr|\le 2\kappa_0\rho$ ($j=1,2$), $|\ip{g_1}{g_2}|\le\kappa_0\rho$, and $\bigl||g_1|^2-|g_2|^2+2i\ip{g_1}{g_2}\bigr|\le 4\kappa_0\rho$.
+\end{lemma}
+
+\begin{proof}
+Directly $g_2=x/R$ and $g_1=(a\,g_2-u)/b$, so $|g_2|^2=|x|^2/R^2=1+2y_2/R$. Substituting $\ip{u}{x}=aR+ay_2-by_1$ and $1-a^2=b^2$ gives
+\begin{align*}
+  \ip{g_1}{g_2}&=\frac{a|g_2|^2-\ip{u}{x}/R}{b}=\frac{a+2ay_2/R-a-ay_2/R+by_1/R}{b}=\frac{y_1}{R}+\frac{ay_2}{Rb},\\
+  |g_1|^2&=\frac{a^2|g_2|^2-2a\ip{u}{x}/R+1}{b^2}\\
+  &=\frac{a^2+2a^2y_2/R-2a^2(1+y_2/R)+2aby_1/R+1}{b^2}=1+\frac{2ay_1}{Rb}.
+\end{align*}
+The Laplacians follow from $\Delta(|x|^2)=2d$ and $\Delta\ip{u}{x}=0$, and the error bounds follow from $|y_1|,|y_2|\le\rho$.
+\end{proof}
+
+\begin{lemma}[Cap rim barriers]\label{lem:rim}
+Let $p$ be a rim point of $C$ ($|p|=R$ and $\ip{u}{p}=aR$), and let
+\[
+  f(x)\;=\;\re\bigl(Z(x)^{1/4}\bigr),\qquad \beta(x)\;=\;\sqrt{f(x)}+|x-p|^2,
+\]
+using the principal fourth root on $\C$. Then $\beta$ is continuous on $\R^d$, $\beta(p)=0$, $\beta(x)>0$ for all $x\ne p$, and there exists $r>0$ such that $\beta$ is $C^2$ with $\Delta\beta<0$ on $B(p,r)\setminus C$.
+\end{lemma}
+
+\begin{proof}
+Write $Z=\rho e^{i\varphi}$ with $-\pi<\varphi\le\pi$. Then $f=\rho^{1/4}\cos(\varphi/4)$ satisfies
+\begin{equation}\label{eq:f-bounds}
+  \frac{\rho^{1/4}}{\sqrt{2}}\;\le\;f\;\le\;\rho^{1/4},
+\end{equation}
+and because $\cos(\pi/4)=\cos(-\pi/4)=1/\sqrt{2}$, $f$ extends continuously across the branch cut $(-\infty,0]$ to all of $\R^d$. Since $Z(p)=0$, we have $\beta(p)=0$ and $\beta(x)\ge|x-p|^2>0$ for $x\ne p$.
+
+Off $C$, $Z(x)\in\C\setminus(-\infty,0]$ by~\eqref{eq:slit}, where $F(Z)=Z^{1/4}$ is holomorphic and $f>0$, so $f$ and $\sqrt{f}$ are smooth on $\R^d\setminus C$. By the chain rule,
+\begin{align*}
+  \nabla f&=\re\bigl[F'(Z)(g_1+ig_2)\bigr],\\
+  \Delta f&=\re\bigl[F''(Z)\bigl(|g_1|^2-|g_2|^2+2i\ip{g_1}{g_2}\bigr)\bigr]+\re\bigl[F'(Z)(\Delta y_1+i\Delta y_2)\bigr].
+\end{align*}
+Since $|F'(Z)|=\frac{1}{4}\rho^{-3/4}$, $|F''(Z)|=\frac{3}{16}\rho^{-7/4}$, and $|\Delta y_1+i\Delta y_2|=\frac{d}{R}\sqrt{a^2/b^2+1}=\frac{d}{Rb}$, Lemma~\ref{lem:gram} gives
+\[
+  |\Delta f|\;\le\;\frac{3}{16}\rho^{-7/4}\cdot 4\kappa_0\rho+\frac{1}{4}\rho^{-3/4}\cdot\frac{d}{Rb}\;=\;A\,\rho^{-3/4},
+  \qquad A:=\frac{3\kappa_0}{4}+\frac{d}{4Rb}.
+\]
+Writing $F'(Z)=|F'|e^{i\psi}$, we have $\nabla f=|F'|(\cos\psi\,g_1-\sin\psi\,g_2)$, and when $\kappa_0\rho\le\frac{1}{6}$,
+\[
+  |\cos\psi\,g_1-\sin\psi\,g_2|^2=\cos^2\psi\,|g_1|^2+\sin^2\psi\,|g_2|^2-2\sin\psi\cos\psi\,\ip{g_1}{g_2}
+  \ge 1-3\kappa_0\rho\ge\frac{1}{2},
+\]
+so $|\nabla f|^2\ge\frac{1}{32}\rho^{-3/2}$. Using $\Delta\sqrt{f}=\frac{\Delta f}{2\sqrt{f}}-\frac{|\nabla f|^2}{4f^{3/2}}$, $\Delta|x-p|^2=2d$, and~\eqref{eq:f-bounds}, for $x\notin C$ with $\kappa_0\rho(x)\le\frac{1}{6}$ we obtain
+\begin{align*}
+  4f^{3/2}\,\Delta\beta&\;=\;2f\,\Delta f-|\nabla f|^2+8d\,f^{3/2}\\
+  &\;\le\;2A\rho^{-1/2}-\frac{\rho^{-3/2}}{32}+8d\,\rho^{3/8}
+  \;=\;\frac{\rho^{-3/2}}{32}\bigl(64A\rho+256\,d\,\rho^{15/8}-1\bigr).
+\end{align*}
+Since $\rho(x)$ is continuous with $\rho(p)=0$, choosing $r>0$ small enough that $\kappa_0\rho\le\frac{1}{6}$ and $64A\rho+256\,d\,\rho^{15/8}<1$ on $B(p,r)$ yields $\Delta\beta<0$ throughout $B(p,r)\setminus C$.
+\end{proof}
+
+\begin{proposition}[Boundary regularity]\label{prop:regular}
+Every point $p\in E\cup\sph$ admits a barrier for $D$ in the sense of Definition~\ref{def:barrier}.
+\end{proposition}
+
+\begin{proof}
+For $p\in\sph$, combine Lemmas~\ref{lem:outer} and~\ref{lem:comparison}. For $p\in E$, choose $k\in I$ with $p\in C_k=\{|x|=R_k,\ \ip{u_k}{x}\ge aR_k\}$. If $\ip{u_k}{p}=aR_k$, $p$ is a rim point of $C_k$, and since $D\cap B(p,r)\subset B(p,r)\setminus C_k$, Lemmas~\ref{lem:rim} and~\ref{lem:comparison} give a barrier. If $\ip{u_k}{p}>aR_k$ (a relative interior point of $C_k$), since $d\ge 2$ we may choose a unit vector $u'\in\sph$ orthogonal to $p$ ($\ip{u'}{p}=0$) and form the hemisphere $H=\{|x|=R_k,\ \ip{u'}{x}\ge 0\}$ ($a'=0$, $b'=1$), of which $p$ is a rim point. Choose $r_1>0$ so that $\ip{u_k}{x}>aR_k$ on $B(p,r_1)$; then $H\cap B(p,r_1)\subset C_k\subset E$. Taking $(r,\beta)$ from Lemma~\ref{lem:rim} for $H$ at $p$ and setting $r'=\min(r,r_1)$, we have $D\cap B(p,r')\subset B(p,r')\setminus H$, so Lemma~\ref{lem:comparison} applies on $B(p,r')$.
+\end{proof}
+
+\subsection{Perron--Dirichlet existence, uniqueness, and Brownian representation}
+
+\begin{proposition}[Existence, uniqueness, and Kakutani identity]\label{prop:dirichlet}
+\begin{enumerate}[label=\textup{(\alph*)},itemsep=1pt,topsep=2pt]
+\item There exists a unique function $\omega_E\in C(\overline{D})$ harmonic in $D$ with $\omega_E=1$ on $E$ and $\omega_E=0$ on $\sph$.
+\item For every standard Brownian motion $(X_t)_{t\ge 0}$ in $\R^d$ started at $0$, and for the slow-clock process $Y_t=d^{-1/2}(B_0(t),\dots,B_{d-1}(t))$ built from independent standard real Brownian motions $B_0,\dots,B_{d-1}$,
+\begin{equation}\label{eq:kakutani-hit}
+  \omega_E(0)\;=\;\PP\bigl(\exists\,t\ge 0:\ X_t\in E\ \text{and}\ |X_s|<1\ \text{for all } s\le t\bigr)
+  \;=\;\PP(\cH),
+\end{equation}
+where $\cH:=\{\exists\,s\ge 0:\ Y_s\in E\ \text{and}\ |Y_r|<1\ \text{for all } r\le s\}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\textup{(a)} Uniqueness holds by Fact~\ref{fact:max}. Since $E$ and $\sph$ are disjoint compact sets with $\partial D=E\cup\sph$ (Proposition~\ref{prop:top}), $\varphi=\mathbf{1}_E|_{\partial D}$ is continuous on $\partial D$. For each $p\in\partial D$, let $(r,-\beta)$ be the local barrier from Proposition~\ref{prop:regular}, put $m=\min\{\beta(x):x\in\overline{D},\ r/2\le|x-p|\le r\}>0$, and set $W(x)=\max(-\beta(x),-m)$ on $\overline{D}\cap\overline{B}(p,r)$ and $W(x)=-m$ on $\overline{D}\setminus B(p,r/2)$. The two formulas agree on $\{r/2\le|x-p|\le r\}$, so $W\in C(\overline{D})$ satisfies $W(p)=0$, $W<0$ on $\overline{D}\setminus\{p\}$, and $W$ is subharmonic on $D$ (Remark~\ref{rem:HK}). Fact~\ref{fact:perron} therefore gives a classical solution $\omega_E\in C(\overline{D})$.
+
+\textup{(b)} Because $D$ is a bounded connected open set (Proposition~\ref{prop:top}) and $\tau=\inf\{t\ge 0:X_t\in E\cup\sph\}$ is the exit time from $D$ (measurable because $\{\tau\le t\}=\{\inf_{q\in([0,t]\cap\Q)\cup\{t\}}\dist(X_q,E\cup\sph)=0\}$ by path continuity, and $\{\tau<\infty,\,X_\tau\in E\}$ is measurable by dyadic stopping-time approximation $\tau_m=2^{-m}\lceil 2^m\tau\rceil$), Fact~\ref{fact:bm}(c) yields $\omega_E(0)=\EE_0[\varphi(X_\tau)]=\PP_0(X_\tau\in E)$. Now $\{\tau<\infty,\,X_\tau\in E\}$ coincides identically with $\{\exists\,t\ge 0:X_t\in E\ \text{and}\ |X_s|<1\ \forall s\le t\}$: if $X_\tau\in E$, then $t=\tau$ works because $X_0=0$ and $X$ has not met $\sph$ on $[0,\tau]$; conversely, if $X_t\in E$ with $|X_s|<1$ for all $s\le t$, then $\tau\le t$ and $|X_\tau|<1$, forcing $X_\tau\in E$. Finally, by Fact~\ref{fact:bm}(a), $t\mapsto Y_{dt}$ is a standard Brownian motion in $\R^d$, and rescaling time by $d>0$ preserves the hitting-before-exit event identically, giving $\omega_E(0)=\PP(\cH)$.
+\end{proof}
+
+% =====================================================================
+\section{Probabilistic Analysis on the Binary Tree}\label{sec:prob}
+% =====================================================================
+
+Throughout this section, let $B_0,\dots,B_{d-1}$ be independent standard real Brownian motions with continuous sample paths on $(\Omega,\mathcal{F},\PP)$, and put $Y_t=d^{-1/2}(B_0(t),\dots,B_{d-1}(t))$.
+
+\subsection{Node phases and rare radial, cushion, maximal, and oscillation events}
+
+\begin{definition}[Node phases and parity indicators]\label{def:phase}
+For each node $w\in\cW$ of level $i=\mathrm{depth}(w)-1\in\{0,\dots,n-1\}$, define its \emph{phase} and \emph{observed sign} by
+\begin{equation}\label{eq:phase-def}
+  A_w\;:=\;\frac{L_i\,B_i(t_w)}{\sqrt{t_w}},\qquad
+  \xi_w\;:=\;\begin{cases}+1,&\floor{A_w}\text{ even},\\ -1,&\floor{A_w}\text{ odd}.\end{cases}
+\end{equation}
+Define the radial clock failure event and the global $n$-coordinate maximal event by
+\begin{equation}\label{eq:global-bad}
+  \cR\;:=\;\Bigl\{\sup_{0\le t\le 2}\bigl||Y_t|^2-t\bigr|>\frac{h_n}{4}\Bigr\},\qquad
+  \cM_{\mathrm{coord}}\;:=\;\bigcup_{i=0}^{n-1}\Bigl\{\sup_{0\le t\le 2}|B_i(t)|>K\Bigr\}.
+\end{equation}
+For each node $w\in\cW$ of level $i$, define the local exceptional events
+\begin{align*}
+  \cN_w^1\;&:=\;\bigl\{\dist(A_w,\Z)\le 5/K\bigr\}, \qquad\qquad\qquad\quad
+  \cN_w^2\;:=\;\bigl\{|B_i(t_w)|>K\bigr\},\\
+  \cN_w^3\;&:=\;\Bigl\{\exists\,r\ge 0:\ |r-t_w|<h_{i+1}\ \text{and}\ |B_i(r)-B_i(t_w)|>\frac{1}{KL_i}\Bigr\},
+\end{align*}
+and write $\cN_{w,\Q}^3$ for the event defined identically to $\cN_w^3$ with $r$ restricted to $q\in\Q\cap[0,\infty)$. Because $t_w>\frac{5}{16}>h_{i+1}$ and $r\mapsto |B_i(r)-B_i(t_w)|$ is continuous, density of $\Q$ in the open interval $(t_w-h_{i+1},t_w+h_{i+1})\subset(0,\infty)$ gives $\cN_w^3=\cN_{w,\Q}^3$ identically on $\Omega$ (showing in particular that $\cN_w^3$, and likewise $\cR$ and $\cM_{\mathrm{coord}}$, are measurable).
+\end{definition}
+
+\begin{lemma}[Probabilities of the exceptional events]\label{lem:rare}
+In either regime of Definition~\ref{def:params}, for every $d\ge d_n$ and every node $w\in\cW$ of level $i$:
+\begin{enumerate}[label=\textup{(\alph*)},itemsep=1pt,topsep=2pt]
+\item $\PP(\cR)\le \dfrac{1}{8K}$ \ and \ $\PP(\cM_{\mathrm{coord}})\le \dfrac{2n}{K^2}$;
+\item for every $\mu\in\R$ and every $v\ge K^2$, writing $S_{5/K}=\{x\in\R:\dist(x,\Z)\le 5/K\}$ and $\Ev=\{x\in\R:\floor{x}\text{ even}\}$,
+\[
+  \gamma_{\mu,v}(S_{5/K})\;\le\;\frac{17}{K}
+  \qquad\text{and}\qquad
+  \bigl|\gamma_{\mu,v}(\Ev)-\tfrac{1}{2}\bigr|\;\le\;\frac{1}{2\sqrt{2\pi v}}\;\le\;\frac{1}{2K};
+\]
+in particular, $\PP(\cN_w^1)\le\dfrac{17}{K}$;
+\item $\PP(\cN_w^2)\le\dfrac{1}{K^2}$, \ and \ $\PP(\cN_w^3)\le 8\,h_{i+1}K^2 L_i^2=K^{4-2\gamma}\cdot 8$ (equal to $\dfrac{8}{K^2}\le\dfrac{1}{8K}$ when $\gamma=3$, and to $\dfrac{8}{K^6}$ when $\gamma=5$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\textup{(a)} Applying Lemma~\ref{lem:clock} with $T=2$ and $\lambda=h_n/4$, and then Lemma~\ref{lem:scales}\textup{(P4)}, gives
+\[
+  \PP(\cR)\;\le\;\frac{2\cdot 2^2}{d\,(h_n/4)^2}\;=\;\frac{128}{d\,h_n^2}\;\le\;\frac{128}{1024\,K}\;=\;\frac{1}{8K}.
+\]
+For each $0\le i<n$, Lemma~\ref{lem:doob} applied to $B_i$ on $[0,2]$ gives $\PP(\sup_{0\le t\le 2}|B_i(t)|>K)\le\EE[B_i(2)^2]/K^2=2/K^2$; summing over $0\le i<n$ yields $\PP(\cM_{\mathrm{coord}})\le 2n/K^2$.
+
+\textup{(b)} Put $N=K/16\in\Z_{>0}$ (Lemma~\ref{lem:scales}) and $S_m=S_{5/K}-m/N$ for $0\le m<N$. Notice first that $S_0,\dots,S_{N-1}$ are pairwise disjoint: if $x\in S_m\cap S_{m'}$, there exist $j,j'\in\Z$ with $|x+m/N-j|\le 5/K$ and $|x+m'/N-j'|\le 5/K$, so $|(m-m')-N(j-j')|\le 2N\cdot(5/K)=\frac{10}{16}<1$; as an integer this difference vanishes, and $|m-m'|<N$ forces $j=j'$ and $m=m'$. By Lemma~\ref{lem:translation} with $r=m/N\le 1$ and $\sqrt{2\pi v}\ge K$,
+\[
+  \gamma_{\mu,v}(S_m)\;=\;\gamma_{\mu+m/N,v}(S_{5/K})\;\ge\;\gamma_{\mu,v}(S_{5/K})-\frac{m/N}{\sqrt{2\pi v}}\;\ge\;\gamma_{\mu,v}(S_{5/K})-\frac{1}{K}.
+\]
+Summing over $0\le m<N$ gives $N(\gamma_{\mu,v}(S_{5/K})-1/K)\le\sum_{m=0}^{N-1}\gamma_{\mu,v}(S_m)\le 1$, hence $\gamma_{\mu,v}(S_{5/K})\le\frac{1}{N}+\frac{1}{K}=\frac{17}{K}$. Taking $\mu=0$ and $v=L_i^2\ge K^2$ (the variance of $A_w$) yields $\PP(\cN_w^1)\le 17/K$. Similarly, since $\Od:=\R\setminus\Ev=\Ev+1$, we have $\gamma_{\mu,v}(\Od)=\gamma_{\mu-1,v}(\Ev)$, so Lemma~\ref{lem:translation} with $r=1$ gives $|\gamma_{\mu,v}(\Ev)-\gamma_{\mu,v}(\Od)|\le (2\pi v)^{-1/2}$ and $|\gamma_{\mu,v}(\Ev)-\frac{1}{2}|\le\frac{1}{2}(2\pi v)^{-1/2}\le\frac{1}{2K}$.
+
+\textup{(c)} Since $t_w<\frac{7}{16}<1$, $\PP(|B_i(t_w)|>K)\le\EE[B_i(t_w)^2]/K^2=t_w/K^2\le 1/K^2$. For $\cN_w^3$, put $t=t_w$, $g=h_{i+1}\le\frac{1}{16}<t$, and $a=1/(KL_i)$. If $|B_i(r)-B_i(t)|>a$ for some $r\in(t-g,t+g)$, then by the triangle inequality $|B_i(r')-B_i(t-g)|>a/2$ for either $r'=r$ or $r'=t$. By Fact~\ref{fact:bm}(b), $s\mapsto B_i(t-g+s)-B_i(t-g)$ is a standard Brownian motion on $[0,2g]$, so Lemma~\ref{lem:doob} and Lemma~\ref{lem:scales}\textup{(P3)} yield
+\[
+  \PP(\cN_w^3)\;\le\;\frac{2g}{(a/2)^2}\;=\;8\,h_{i+1}K^2 L_i^2\;=\;8\,K^{4-2\gamma},
+\]
+and when $\gamma=3$, $K\ge 64$ gives $8/K^2\le 1/(8K)$.
+\end{proof}
+
+\subsection{Deterministic phase matching on a cap visit}
+
+\begin{lemma}[Deterministic phase proximity and inclusion]\label{lem:inclusion}
+\begin{enumerate}[label=\textup{(\alph*)},itemsep=1pt,topsep=2pt]
+\item \textup{\textbf{(Localized form.)}} For each node $w=(w_0,\dots,w_i)\in\cW$ of level $i$, define the localized open-edge event
+\begin{equation}\label{eq:open-edge}
+  E_w\;:=\;\bigl\{\xi_w=w_i\bigr\}\cup\cN_w^1\cup\cN_{w,\Q}^3.
+\end{equation}
+Then
+\begin{equation}\label{eq:hit-ric}
+  \cH\;\subset\;\cR\;\cup\;\cM_{\mathrm{coord}}\;\cup\;\Bigl\{\exists\,v\in\{+1,-1\}^n:\ \bigcap_{j=1}^n E_{v|_j}\ \text{holds}\Bigr\}.
+\end{equation}
+\item \textup{\textbf{(Nodewise form.)}} Writing $\cA:=\{\exists\,v\in\{+1,-1\}^n:\ \xi_{v|_j}=v_{j-1}\ \text{for all } 1\le j\le n\}$ and $\cN_w:=\cN_w^1\cup\cN_w^2\cup\cN_w^3$, one also has
+\begin{equation}\label{eq:hit-ub}
+  \cH\;\subset\;\cR\;\cup\;\bigcup_{w\in\cW}\cN_w\;\cup\;\cA.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Suppose $\omega\in\cH\setminus\cR$, so there exist $s\ge 0$, $k\in I$, and $\theta\in\sph$ with $|\theta-u_k|\le\alpha$, $Y_s(\omega)=R_k\theta$, and $|Y_r(\omega)|<1$ for all $r\le s$. Let $v=v(u_k)=(v_0,\dots,v_{n-1})$ be the leaf of $u_k$.
+\begin{enumerate}[label=\emph{Step \arabic*:},leftmargin=*,itemsep=2pt]
+\item \emph{Exit-time bound $s<2$.} Since $\omega\notin\cR$, $|Y_2(\omega)|^2\ge 2-h_n/4>1$, whereas $|Y_r(\omega)|<1$ for all $r\le s$; hence $s<2$.
+\item \emph{Proximity to ancestor node times.} Because $|Y_s(\omega)|^2=R_k^2$, $s<2$, and $\omega\notin\cR$, we have $|s-R_k^2|\le h_n/4$. Together with $0<R_k^2-t_v<h_n/4$ (Lemma~\ref{lem:caps}\textup{(C1)}), this gives $|s-t_v|<h_n/2$. For each $0\le i<n$, let $w=v|_{i+1}$ be the ancestor of $v$ at level $i$; by~\eqref{eq:tail} at $j=i+1$, $|t_v-t_w|\le h_{i+1}-h_n$, whence
+\begin{equation}\label{eq:near}
+  |s-t_w|\;<\;\frac{h_n}{2}+h_{i+1}-h_n\;<\;h_{i+1},\qquad
+  |R_k^2-t_w|\;<\;\frac{h_n}{4}+h_{i+1}-h_n\;<\;h_{i+1}.
+\end{equation}
+\item \emph{Three-term phase decomposition.} Assume now that at node $w=v|_{i+1}$ we have $|B_i(t_w)(\omega)|\le K$ and $\omega\notin\cN_w^3$ (recall $\cN_w^3=\cN_{w,\Q}^3$). Since $Y_s^{(i)}=B_i(s)/\sqrt{d}=R_k\theta_i$, we have $L_i\sqrt{d}\,\theta_i=L_i B_i(s)/R_k$, and hence
+\begin{align*}
+  L_i\sqrt{d}\,u_{k,i}-A_w(\omega)
+  &\;=\;\underbrace{L_i\sqrt{d}\,(u_{k,i}-\theta_i)}_{\mathrm{I}}
+  +\underbrace{\frac{L_i\bigl(B_i(s)(\omega)-B_i(t_w)(\omega)\bigr)}{R_k}}_{\mathrm{II}}\\
+  &\quad\ +\underbrace{L_i B_i(t_w)(\omega)\Bigl(\frac{1}{R_k}-\frac{1}{\sqrt{t_w}}\Bigr)}_{\mathrm{III}}.
+\end{align*}
+Here $|\mathrm{I}|\le L_i\sqrt{d}\,\alpha=\frac{L_i}{KL_{n-1}}\le\frac{1}{K}$ (the $\sqrt{d}$ factors cancel identically); by~\eqref{eq:near}, $\omega\notin\cN_w^3$, and $R_k>\frac{1}{2}$, $|\mathrm{II}|\le L_i\cdot\frac{1}{KL_i}\cdot 2=\frac{2}{K}$; and using $\bigl|\frac{1}{R_k}-\frac{1}{\sqrt{t_w}}\bigr|=\frac{|R_k^2-t_w|}{R_k\sqrt{t_w}(R_k+\sqrt{t_w})}\le 4|R_k^2-t_w|<4h_{i+1}$ (as $R_k>\frac{1}{2}$ and $t_w>\frac{5}{16}>\frac{1}{4}$), $|B_i(t_w)(\omega)|\le K$, and Lemma~\ref{lem:scales}\textup{(P3)}, $|\mathrm{III}|\le 4L_i K h_{i+1}=\frac{4L_i K^2 h_{i+1}}{K}\le\frac{1}{K}$. Thus $|A_w(\omega)-L_i\sqrt{d}\,u_{k,i}|\le\frac{4}{K}$.
+\item \emph{Floor agreement.} If also $\omega\notin\cN_w^1$, then $\dist(A_w(\omega),\Z)>5/K$, so $\floor{A_w(\omega)}+5/K<A_w(\omega)<\floor{A_w(\omega)}+1-5/K$. Perturbing by at most $4/K$ preserves the integer floor: $\floor{L_i\sqrt{d}\,u_{k,i}}=\floor{A_w(\omega)}$, and therefore $\xi_w(\omega)=\lambda_i(u_k)=v_i$.
+\end{enumerate}
+To deduce~\textup{(a)}, suppose $\omega\in\cH\setminus(\cR\cup\cM_{\mathrm{coord}})$. For every $0\le i<n$, since $t_{v|_{i+1}}<\frac{7}{16}<2$ and $\omega\notin\cM_{\mathrm{coord}}$, we have $|B_i(t_{v|_{i+1}})(\omega)|\le K$. If $\omega\notin\cN_{v|_{i+1}}^1\cup\cN_{v|_{i+1},\Q}^3$, Steps~3--4 force $\xi_{v|_{i+1}}(\omega)=v_i$, so $\omega\in E_{v|_{i+1}}$ in every case! Thus $\omega\in\bigcap_{j=1}^n E_{v|_j}$, proving~\eqref{eq:hit-ric}. Similarly, if $\omega\in\cH\setminus(\cR\cup\bigcup_{w\in\cW}\cN_w)$, then $|B_i(t_{v|_{i+1}})(\omega)|\le K$ and $\omega\notin\cN_{v|_{i+1}}^1\cup\cN_{v|_{i+1}}^3$ for all $0\le i<n$, so $\xi_{v|_{i+1}}(\omega)=v_i$ for all $i$ and $\omega\in\cA$, proving~\eqref{eq:hit-ub}.
+\end{proof}
+
+\subsection{Schedule-ordered monotone domination and the filtration-Riccati bound}\label{sec:riccati-proof}
+
+We now prove the Sznitman-filtration Riccati bound of Theorems~\ref{thm:riccati} and~\ref{thm:quant-riccati}. The key probabilistic step is that ordering the $N=|\cW|=2^{n+1}-2$ nodes by the right endpoints of their local oscillation windows separates all same-coordinate windows by a fresh Brownian increment of length at least $h_i/2$.
+
+\begin{lemma}[Monotone Bernoulli stochastic domination]\label{lem:monotone-dom}
+Let $X_1,\dots,X_N$ be $\{0,1\}$-valued random variables on $(\Omega,\mathcal{F},\PP)$ and let $p\in[0,1]$. Suppose that for every $1\le m\le N$ and every history $\eta=(\eta_1,\dots,\eta_{m-1})\in\{0,1\}^{m-1}$,
+\begin{equation}\label{eq:cond-p}
+  \PP\bigl(X_1=\eta_1,\dots,X_{m-1}=\eta_{m-1},\,X_m=1\bigr)
+  \;\le\;p\,\PP\bigl(X_1=\eta_1,\dots,X_{m-1}=\eta_{m-1}\bigr).
+\end{equation}
+Then for every upward-closed subset $\mathcal{G}\subset\{0,1\}^N$ (meaning that $\sigma\in\mathcal{G}$, $\sigma'\in\{0,1\}^N$, and $\sigma_m\le\sigma'_m$ for all $m$ imply $\sigma'\in\mathcal{G}$),
+\begin{equation}\label{eq:monotone-dom}
+  \PP\bigl((X_1,\dots,X_N)\in\mathcal{G}\bigr)
+  \;\le\;\sum_{\sigma\in\mathcal{G}} p^{\sum_{m=1}^N\sigma_m}(1-p)^{N-\sum_{m=1}^N\sigma_m}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We proceed by induction on $N\ge 0$. For $N=0$ both sides equal $1$ if $\mathcal{G}$ is nonempty and $0$ if $\mathcal{G}=\varnothing$. For $N\ge 1$, let $\mathcal{G}_b:=\{\eta\in\{0,1\}^{N-1}:(\eta,b)\in\mathcal{G}\}$ for $b\in\{0,1\}$. Upward-closedness of $\mathcal{G}$ implies both that $\mathcal{G}_0$ and $\mathcal{G}_1$ are upward-closed in $\{0,1\}^{N-1}$ and that $\mathcal{G}_0\subset\mathcal{G}_1$. Write $u(\eta)=\PP((X_1,\dots,X_{N-1})=\eta)$ and $u_b(\eta)=\PP((X_1,\dots,X_{N-1})=\eta,\,X_N=b)$, so $u_0(\eta)+u_1(\eta)=u(\eta)$ and $u_1(\eta)\le p\,u(\eta)$ by~\eqref{eq:cond-p}. Because $\mathcal{G}_0\subset\mathcal{G}_1$,
+\begin{align*}
+  \PP\bigl((X_1,\dots,X_N)\in\mathcal{G}\bigr)
+  &\;=\;\sum_{\eta\in\mathcal{G}_0}\bigl(u_0(\eta)+u_1(\eta)\bigr)+\sum_{\eta\in\mathcal{G}_1\setminus\mathcal{G}_0} u_1(\eta)\\
+  &\;\le\;\sum_{\eta\in\mathcal{G}_0} u(\eta)+p\sum_{\eta\in\mathcal{G}_1\setminus\mathcal{G}_0} u(\eta)
+  \;=\;(1-p)\sum_{\eta\in\mathcal{G}_0} u(\eta)+p\sum_{\eta\in\mathcal{G}_1} u(\eta).
+\end{align*}
+Applying the induction hypothesis separately to the upward-closed sets $\mathcal{G}_0$ and $\mathcal{G}_1$ yields~\eqref{eq:monotone-dom}.
+\end{proof}
+
+\begin{proposition}[Biased Riccati survival recursion and closed-form bound]\label{prop:riccati-tree}
+Let $p\in[\frac{1}{2},1)$ and let $(\zeta_w)_{w\in\cW}$ be independent $\mathrm{Bernoulli}(p)$ random variables. Define $q_m^*(p)$ ($m\ge 0$) by~\eqref{eq:riccati-seq}. Then
+\begin{equation}\label{eq:riccati-exact-closed}
+  \PP\Bigl(\exists\,v\in\{+1,-1\}^n:\ \zeta_{v|_j}=1\ \text{for all } 1\le j\le n\Bigr)
+  \;=\;q_n^*(p)\;\le\;\frac{4}{n+4}\,(2p)^n.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+For depth $0$ the empty path is open with probability $1=q_0^*(p)$. For depth $m+1$, the tree splits at the root into the two children $(+1)$ and $(-1)$, together with their disjoint depth-$m$ descendant subtrees. A root-to-leaf open path passes through $(b)$ ($b\in\{+1,-1\}$) if and only if $\zeta_{(b)}=1$ (probability $p$) and the depth-$m$ subtree below $(b)$ contains an open path (probability $q_m^*(p)$ by induction). Independence across disjoint node sets gives
+\[
+  \PP(\text{survival at depth } m+1)\;=\;1-\bigl(1-p\,q_m^*(p)\bigr)^2\;=\;2p\,q_m^*(p)-p^2\,q_m^*(p)^2\;=\;q_{m+1}^*(p).
+\]
+To prove $q_m^*(p)\le\frac{4}{m+4}(2p)^m$, note first by induction that $0<q_m^*(p)\le 1$ (since $0<p\,q_m^*(p)<1$). Define $u_m:=(2p)^{-m}q_m^*(p)$, so $0<u_m\le 1$ and $u_0=1=\frac{4}{0+4}$. Because $2p\ge 1$, we have $(2p)^m\ge 1$ for every $m\ge 0$, and substituting $q_m^*(p)=(2p)^m u_m$ gives
+\[
+  u_{m+1}\;=\;(2p)^{-(m+1)}\bigl(2p\,q_m^*(p)-p^2\,q_m^*(p)^2\bigr)
+  \;=\;u_m-\frac{(2p)^m}{4}\,u_m^2\;\le\;u_m-\frac{u_m^2}{4}.
+\]
+Since $0<u_{m+1}<u_m$, taking reciprocals yields
+\[
+  \frac{1}{u_{m+1}}-\frac{1}{u_m}\;=\;\frac{u_m-u_{m+1}}{u_m u_{m+1}}
+  \;\ge\;\frac{u_m^2/4}{u_m^2}\;=\;\frac{1}{4}.
+\]
+Summing from $0$ to $n-1$ gives $\frac{1}{u_n}\ge\frac{1}{u_0}+\frac{n}{4}=\frac{n+4}{4}$, so $u_n\le\frac{4}{n+4}$ and $q_n^*(p)\le\frac{4}{n+4}(2p)^n$.
+\end{proof}
+
+\begin{proposition}[Schedule-ordered conditional bias of localized open edges]\label{prop:riccati-phases}
+In the Filtration-Riccati regime ($\gamma=3$, $K=64n$, $n\ge 1$), set $p_n:=\frac{1}{2}+\frac{18}{K}=\frac{1}{2}+\frac{9}{32n}$. Then
+\begin{equation}\label{eq:tree-open-bound}
+  \PP\Bigl(\exists\,v\in\{+1,-1\}^n:\ \bigcap_{j=1}^n E_{v|_j}\ \text{holds}\Bigr)
+  \;\le\;q_n^*(p_n).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+For each node $w\in\cW$ of level $i=\mathrm{depth}(w)-1$, define its \emph{window-end clock} $\tau_w:=t_w+h_{i+1}$. Order all $N=|\cW|$ nodes as $w_1,\dots,w_N$ so that $\tau_{w_1}\le\tau_{w_2}\le\cdots\le\tau_{w_N}$, and set $X_m:=\mathbf{1}_{E_{w_m}}\in\{0,1\}$.
+
+Fix $1\le m\le N$, write $w=w_m$ and $i=\mathrm{level}(w)$, and define the split time
+\[
+  s\;:=\;\tau_w-h_i\;=\;t_w+h_{i+1}-h_i.
+\]
+Because $h_{i+1}\le\frac{1}{64}h_i$ (Lemma~\ref{lem:scales}\textup{(P2)}) and $t_w>\frac{5}{16}>h_0\ge h_i$, we have $s>0$, $s\le t_w-\frac{63}{64}h_i<t_w-h_{i+1}$, and $t_w-s=h_i-h_{i+1}\ge\frac{1}{2}h_i$. In particular, $t_w>s$ and every rational $q\in\Q\cap(t_w-h_{i+1},t_w+h_{i+1})$ satisfies $q>s$.
+
+Now let $\cG_s$ be the $\sigma$-algebra generated by $\{B_i(r):0\le r\le s\}$ together with the entire paths $\{B_{i'}(r):r\ge 0\}$ of all other coordinates $i'\ne i$. We verify that $X_1,\dots,X_{m-1}$ are $\cG_s$-measurable: for any $1\le l<m$, let $w'=w_l$ have level $i'$.
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item If $i'\ne i$, then $E_{w'}$ depends only on $\{B_{i'}(r):r\ge 0\}$, hence is $\cG_s$-measurable.
+\item If $i'=i$, then $w'\ne w$ has the same depth as $w$, so $\tau_w-\tau_{w'}=t_w-t_{w'}$; by Lemma~\ref{lem:times}\textup{(T2)} and $\tau_{w'}\le\tau_w$, we have $\tau_w-\tau_{w'}\ge h_i$, hence $\tau_{w'}\le\tau_w-h_i=s$. Therefore $t_{w'}<\tau_{w'}\le s$ and every rational $q\in(t_{w'}-h_{i+1},t_{w'}+h_{i+1})$ satisfies $q<\tau_{w'}=t_{w'}+h_{i+1}\le s$, so $E_{w'}$ is a measurable function of $\{B_i(r):0\le r\le s\}$ and belongs to $\cG_s$.
+\end{itemize}
+
+By Fact~\ref{fact:bm}(b) and independence of coordinates, the forward increment process $\{B_i(r)-B_i(s):r\ge s\}$ is independent of $\cG_s$. Write $c=L_i/\sqrt{t_w}$, so $A_w=c\,B_i(s)+c\,(B_i(t_w)-B_i(s))$. Conditioned on $\cG_s$ (with $B_i(s)=h_0$), $A_w$ is normal $\gamma_{\mu,v}$ with mean $\mu=c\,h_0$ and variance
+\[
+  v\;=\;c^2(t_w-s)\;=\;\frac{L_i^2(t_w-s)}{t_w}\;\ge\;\frac{L_i^2(h_i/2)}{1/2}\;=\;L_i^2 h_i\;=\;K^2,
+\]
+using $t_w<\frac{7}{16}<\frac{1}{2}$, $t_w-s\ge h_i/2$, and Lemma~\ref{lem:scales}\textup{(P1)}. Moreover, $\cN_{w,\Q}^3=\cN_w^3$ depends only on increments $B_i(q)-B_i(t_w)=\bigl(B_i(q)-B_i(s)\bigr)-\bigl(B_i(t_w)-B_i(s)\bigr)$ for $q>t_w-h_{i+1}>s$, so $\cN_{w,\Q}^3$ is completely independent of $\cG_s$. Applying Lemma~\ref{lem:rare}\textup{(b)} and~\textup{(c)} on each $\cG_s$-fiber gives, for every event $F\in\cG_s$,
+\begin{align*}
+  \PP(F\cap E_w)
+  &\;\le\;\PP\bigl(F\cap\{\xi_w=\mathrm{last}(w)\}\bigr)+\PP(F\cap\cN_w^1)+\PP(F\cap\cN_{w,\Q}^3)\\
+  &\;\le\;\Bigl(\frac{1}{2}+\frac{1}{2K}+\frac{17}{K}+\frac{1}{8K}\Bigr)\PP(F)
+  \;=\;\Bigl(\frac{1}{2}+\frac{141}{8K}\Bigr)\PP(F)\;\le\;p_n\,\PP(F).
+\end{align*}
+Since $\{X_1=\eta_1,\dots,X_{m-1}=\eta_{m-1}\}\in\cG_s$ and the set $\mathcal{G}\subset\{0,1\}^N$ of edge assignments containing an open root-to-leaf path is upward-closed, Lemma~\ref{lem:monotone-dom} and Proposition~\ref{prop:riccati-tree} yield~\eqref{eq:tree-open-bound}.
+\end{proof}
+
+\subsection{Proofs of Theorems~\ref{thm:quant-riccati} and~\ref{thm:riccati} and Corollary~\ref{cor:vanishing}}\label{sec:riccati-conclude}
+
+\begin{proof}[Proof of Theorem~\ref{thm:quant-riccati}]
+Fix $n\ge 1$ and $d\ge d_n^{\mathrm{Ric}}=2^{18}(64n)^{12n+1}$ in the Filtration-Riccati regime ($\gamma=3$, $K=64n$). Properties~\textup{(i)--(v)} hold by Propositions~\ref{prop:cover}, \ref{prop:top}, \ref{prop:regular}, and~\ref{prop:dirichlet}. By~\eqref{eq:kakutani-hit}, Lemma~\ref{lem:inclusion}\textup{(a)}, Lemma~\ref{lem:rare}\textup{(a)}, and Proposition~\ref{prop:riccati-phases},
+\begin{align*}
+  \omega_{E_{n,d}^{\mathrm{Ric}}}(0)\;=\;\PP(\cH)&\;\le\;\PP(\cR)+\PP(\cM_{\mathrm{coord}})+q_n^*(p_n)\\
+  &\;\le\;\frac{1}{8(64n)}+\frac{2n}{(64n)^2}+q_n^*(p_n)\;=\;q_n^*(p_n)+\frac{5}{2048\,n},
+\end{align*}
+and Proposition~\ref{prop:riccati-tree} (with $2p_n=1+\frac{9}{16n}$ and $p_n=\frac{1}{2}+\frac{9}{32n}\le\frac{25}{32}<1$) gives the second inequality in~\eqref{eq:quant-riccati}.
+
+At $n=6$, $p_6=\frac{1}{2}+\frac{3}{64}=\frac{35}{64}$, iterating $q_{m+1}^*=2p_6 q_m^*-p_6^2(q_m^*)^2$ six times yields $q_6^*(\frac{35}{64})=0.482535\ldots\,$, and adding $\frac{5}{2048\cdot 6}=0.0004069\ldots$ gives $\omega_{E_{6,d}^{\mathrm{Ric}}}(0)\le 0.482943<0.483<\frac{1}{2}$ for all $d\ge d_6^{\mathrm{Ric}}=2^{18}\cdot 384^{73}<2^{645}$ ($\log_2 d_6^{\mathrm{Ric}}=18+73(7+\log_2 3)=644.70\ldots$).
+
+For the asymptotic constant as $d\to\infty$: in the exact recursion $q_{m+1}^*=2p_n q_m^*-p_n^2(q_m^*)^2$ with $2p_n=1+\frac{9}{16n}$, setting $u_m=(2p_n)^{-m}q_m^*$ gives $\frac{1}{u_{m+1}}-\frac{1}{u_m}\ge\frac{(2p_n)^m}{4}$, so summing geometric series yields
+\[
+  \frac{1}{u_n}\;\ge\;1+\frac{1}{4}\sum_{m=0}^{n-1}(2p_n)^m\;=\;1+\frac{(2p_n)^n-1}{4(2p_n-1)}
+  \;=\;1+\frac{4n}{9}\bigl((2p_n)^n-1\bigr),
+\]
+whence $q_n^*(p_n)=(2p_n)^n u_n\le \frac{9}{4n\,(1-(2p_n)^{-n})}\sim \frac{9}{4(1-e^{-9/16})\,n}$ as $n\to\infty$. Choosing $d_n^{\mathrm{Ric}}\le d<d_{n+1}^{\mathrm{Ric}}$ gives $\log d\sim 12n\log n$, hence $n\sim \frac{\log d}{12\log\log d}$ and $\limsup_{d\to\infty}\frac{\log d}{\log\log d}\kappa(d)\le \frac{9\cdot 12}{4(1-e^{-9/16})}=\frac{27}{1-e^{-9/16}}=62.759\ldots<63$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{rrrrcc}
+\toprule
+$n$ & $K=64n$ & $\lceil\log_2 d_n^{\mathrm{Ric}}\rceil$ & $q_n^*(p_n)$ & exact bound $q_n^*+\frac{5}{2048n}$ & closed bound~\eqref{eq:quant-riccati}\\
+\midrule
+1 &   64 &   96 & 0.952148 & 0.954590 & 1.252441\\
+2 &  128 &  193 & 0.804537 & 0.805758 & 1.095622\\
+3 &  192 &  299 & 0.689509 & 0.690323 & 0.957706\\
+4 &  256 &  410 & 0.602872 & 0.603483 & 0.846944\\
+5 &  320 &  526 & 0.535850 & 0.536339 & 0.757875\\
+6 &  384 &  645 & 0.482536 & 0.482942 & 0.685214\\
+10 & 640 & 1146 & 0.346474 & 0.346718 & 0.494099\\
+\bottomrule
+\end{tabular}
+\medskip
+\caption{Parameters and upper bounds in the Filtration-Riccati regime ($\gamma=3$, $p_n=\frac{1}{2}+\frac{9}{32n}$). At $n=1$ ($d\ge 2^{96}$), $p_1=\frac{25}{32}$, $q_1^*(p_1)=\frac{975}{1024}$, and $q_1^*(p_1)+\frac{5}{2048}=\frac{1955}{2048}=0.954589\ldots<1$. At $n=6$ ($d\ge 2^{645}$), the bound drops strictly below $\frac{1}{2}$.}
+\label{tab:riccati}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:riccati} and Corollary~\ref{cor:vanishing}]
+Let $d\ge 2^{96}$ be an integer. Because $d_1^{\mathrm{Ric}}=2^{18}\cdot 64^{13}=2^{96}\le d$ and $m\mapsto d_m^{\mathrm{Ric}}$ is strictly increasing with $d_m^{\mathrm{Ric}}>m$, there is a unique integer $n\ge 1$ such that $d_n^{\mathrm{Ric}}\le d<d_{n+1}^{\mathrm{Ric}}$. Put $E=E_{n,d}^{\mathrm{Ric}}$. By Theorem~\ref{thm:quant-riccati}, $E$ satisfies \textup{(i)--(v)} and~\eqref{eq:quant-riccati}; it remains to prove both bounds in~\textup{(vi)}.
+
+\emph{Step 1: Elementary bound $(1+\frac{9}{16n})^n\le\frac{15}{8}$.} Since $e^{-3/16}\ge 1-\frac{3}{16}=\frac{13}{16}$, we have $e^{3/16}\le\frac{16}{13}$, so $e^{9/16}=(e^{3/16})^3\le\frac{4096}{2197}<\frac{15}{8}$. Using $1+x\le e^x$ gives $(1+\frac{9}{16n})^n\le e^{9/16}\le\frac{15}{8}$ for all $n\ge 1$.
+
+\emph{Step 2: Uniform bound $\omega_E(0)\le\frac{1955}{2048}$.} For $n=1$, $p_1=\frac{25}{32}$ gives $q_1^*(p_1)=1-(\frac{7}{32})^2=\frac{975}{1024}=\frac{1950}{2048}$, so $q_1^*(p_1)+\frac{5}{2048}=\frac{1955}{2048}$. Direct rational arithmetic gives $q_2^*(\frac{41}{64})+\frac{5}{4096}<\frac{1955}{2048}$ and $q_3^*(\frac{19}{32})+\frac{5}{6144}<\frac{1955}{2048}$ (Table~\ref{tab:riccati}). For $n\ge 4$, Step~1 and~\eqref{eq:quant-riccati} give
+\[
+  \omega_E(0)\;\le\;\frac{4}{4+4}\cdot\frac{15}{8}+\frac{5}{2048\cdot 4}\;=\;\frac{15}{16}+\frac{5}{8192}\;=\;\frac{7685}{8192}\;<\;\frac{7820}{8192}\;=\;\frac{1955}{2048}.
+\]
+
+\emph{Step 3: Uniform rate $\omega_E(0)\le\frac{152\log\log d}{\log d}$.} Put $m=n+1\ge 2$. First, since $e<2.75$, $e^4<(11/4)^4=14641/256<64$, so $\log 64>4$. Moreover, $d\ge 2^{96}$ and $\log 2>0.69$ give $\log d\ge 96\log 2>64$, whence $\log\log d>\log 64>4$. Next, since $2^{18}=262144\le 128^3\le (64m)^3$ and $12m+4\le 14m$ for $m\ge 2$,
+\[
+  d\;<\;d_m^{\mathrm{Ric}}\;=\;2^{18}(64m)^{12m+1}\;\le\;(64m)^{12m+4}\;\le\;(64m)^{14m},
+\]
+so $\log d\le 14m\log(64m)$. On the other hand, $d\ge d_n^{\mathrm{Ric}}>(64n)^{12n+1}$ and $\log(64n)\ge\log 64>4$ give
+\[
+  \log d\;>\;4(12n+1)\;=\;48n+4\;\ge\;24(n+1)\;=\;24m,
+\]
+since $48n+4-24(n+1)=24n-20\ge 4$ for $n\ge 1$. Multiplying by $\frac{8}{3}$ gives $64m<\frac{8}{3}\log d<3\log d$. Using $e^{3/5}\ge 1+\frac{3}{5}+\frac{9}{50}=\frac{89}{50}$ gives $e^{6/5}\ge\frac{7921}{2500}>3$, so $\log 3<\frac{6}{5}<\frac{6}{5}\cdot\frac{\log\log d}{4}=\frac{3}{10}\log\log d$. Therefore
+\begin{align*}
+  \log(64m)&\;<\;\log 3+\log\log d\;<\;\frac{13}{10}\log\log d,\\
+  \log d&\;\le\;14m\cdot\frac{13}{10}\log\log d\;=\;\frac{91}{5}\,m\,\log\log d.
+\end{align*}
+Finally, using $\frac{m}{n+4}=\frac{n+1}{n+4}\le 1$, $\frac{m}{n}\le 2$, and Step~1,
+\[
+  m\,\omega_E(0)\;\le\;m\cdot\frac{4}{n+4}\cdot\frac{15}{8}+\frac{5m}{2048n}
+  \;\le\;4\cdot\frac{15}{8}+\frac{10}{2048}\;<\;\frac{15}{2}+\frac{1}{2}\;=\;8.
+\]
+Multiplying by $\log d\le\frac{91}{5}m\log\log d$ and cancelling $m>0$ gives
+\[
+  \omega_E(0)\,\log d\;\le\;8\cdot\frac{91}{5}\,\log\log d\;=\;145.6\,\log\log d\;<\;152\,\log\log d,
+\]
+completing Theorem~\ref{thm:riccati}. Corollary~\ref{cor:vanishing} follows immediately since $\frac{\log\log d}{\log d}\to 0$ as $d\to\infty$.
+\end{proof}
+
+\subsection{The nodewise union-bound regime: proof of Theorem~\ref{thm:union}}\label{sec:union-proof}
+
+We also record the elementary nodewise union-bound argument proving Theorem~\ref{thm:union} without monotone stochastic domination.
+
+\begin{lemma}[Comparison with fair coin tosses]\label{lem:fair}
+In either regime, with $q_n^*(1/2)$ denoting the critical tree survival probability of~\eqref{eq:riccati-seq} at $p=\frac{1}{2}$,
+\[
+  \PP(\cA)\;\le\;q_n^*\!\Bigl(\frac{1}{2}\Bigr)+\frac{|\cW|}{K}.
+\]
+\end{lemma}
+
+\begin{proof}
+Order the nodes $w_1,\dots,w_N$ ($N=|\cW|$) so that $t_{w_1}\le\cdots\le t_{w_N}$, and write $\xi_m=\xi_{w_m}\in\{+1,-1\}$. Fix $1\le m\le N$, let $w=w_m$ have level $i$, and put $s=t_w-h_i>0$. By Lemma~\ref{lem:times}\textup{(T2)}, every earlier node $w'$ of level $i$ has $t_{w'}\le t_w-h_i=s$, while nodes of level $i'\ne i$ use independent coordinates. Hence $\Delta=B_i(t_w)-B_i(s)$ is independent of $(\xi_1,\dots,\xi_{m-1},B_i(s))$, and conditioned on $B_i(s)$, $A_w=\frac{L_i}{\sqrt{t_w}}(B_i(s)+\Delta)$ has law $\gamma_{\mu,v}$ with $v=L_i^2 h_i/t_w=K^2/t_w\ge K^2$. By Lemma~\ref{lem:rare}\textup{(b)}, $|\PP(\xi_1=\sigma_1,\dots,\xi_m=\pm 1)-\frac{1}{2}\PP(\xi_1=\sigma_1,\dots,\xi_{m-1}=\sigma_{m-1})|\le\eta\,\PP(\xi_1=\sigma_1,\dots,\xi_{m-1}=\sigma_{m-1})$ with $\eta=\frac{1}{2K}\le\frac{1}{K}$. Inducting on $m$ shows that for every $G\subset\{\pm 1\}^m$ (splitting $G_\pm=\{\sigma:(\sigma,\pm 1)\in G\}$ and noting that signed errors cancel on $G_+\cap G_-$ and sum to at most $\eta$ elsewhere),
+\[
+  \PP\bigl((\xi_1,\dots,\xi_m)\in G\bigr)\;\le\;\frac{|G|}{2^m}+m\,\eta.
+\]
+Applying this at $m=N$ to the set $G$ of sign assignments admitting an accessible leaf gives $|G|/2^N=q_n^*(1/2)$ and $N\eta\le|\cW|/K$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:union}]
+Fix $n\ge 1$ and $d\ge d_n^{\mathrm{UB}}=2^{40n^2+162n+26}$ in the Union-Bound regime ($\gamma=5$, $K=2^{2n+8}$). Properties~\textup{(i)--(v)} hold as before. Combining Lemma~\ref{lem:inclusion}\textup{(b)}, Lemma~\ref{lem:rare}, and Lemma~\ref{lem:fair} gives
+\[
+  \omega_{E_{n,d}^{\mathrm{UB}}}(0)\;=\;\PP(\cH)\;\le\;q_n^*\!\Bigl(\frac{1}{2}\Bigr)+\frac{1}{8K}+|\cW|\Bigl(\frac{1}{K}+\frac{17}{K}+\frac{1}{K^2}+\frac{8}{K^6}\Bigr).
+\]
+Since $K=2^{2n+8}\ge 1024$ and $|\cW|=2^{n+1}-2<2^{n+1}$, we have $\frac{1}{K^2}\le\frac{1}{K}$, $\frac{8}{K^6}\le\frac{1}{K}$, and
+\[
+  \frac{1}{8K}+|\cW|\cdot\frac{20}{K}\;\le\;\frac{1+20\cdot 2^{n+1}}{K}\;\le\;\frac{21\cdot 2^{n+1}}{2^5\cdot 2^{n+1}\cdot 2^{n+2}}\;=\;\frac{21}{32}\,2^{-n-2}\;<\;2^{-n-2},
+\]
+while Proposition~\ref{prop:riccati-tree} at $p=\frac{1}{2}$ gives $q_n^*(1/2)\le\frac{4}{n+4}$.
+
+Now let $d\ge 2^{228}=d_1^{\mathrm{UB}}$, and choose the unique $n\ge 1$ with $d_n^{\mathrm{UB}}\le d<d_{n+1}^{\mathrm{UB}}$. First, $\frac{4}{n+4}+2^{-n-2}\le\frac{4}{5}+\frac{1}{8}=\frac{37}{40}$. Second, $\log_2 d_{n+1}^{\mathrm{UB}}=40(n+1)^2+162(n+1)+26=40n^2+242n+228<40(n+4)^2$ (as $40(n+4)^2-(40n^2+242n+228)=78n+412>0$), so $\sqrt{\log d}<(n+4)\sqrt{40\log 2}$. Since $n+4\le 2^{n+2}$ for all $n\ge 0$, we obtain
+\[
+  \omega_{E_{n,d}^{\mathrm{UB}}}(0)\;\le\;\frac{4}{n+4}+2^{-n-2}\;\le\;\frac{5}{n+4}\;\le\;\frac{5\sqrt{40\log 2}}{\sqrt{\log d}}\;\le\;\frac{27}{\sqrt{\log d}},
+\]
+using $25\cdot 40\log 2=1000\log 2<693.2<729=27^2$.
+\end{proof}
+
+% =====================================================================
+\section{Variational Optimality for Finite-Cushion Cap-Tree Recursions}\label{sec:optimality}
+% =====================================================================
+
+We now prove Theorem~\ref{thm:optimality} (\lean{HallProjection\allowbreak Conjecture.\allowbreak riccati\_\allowbreak variational\_\allowbreak optimality}), showing that even if one allows completely arbitrary level-dependent scales $(K_0,\dots,K_{n-1})$ across the $n$ levels of the binary tree, the two-sided integer-boundary cushion $p_j\ge\frac{1}{2}+c_0/K_j$ forces $\log d\ge\frac{3c_1}{16\delta}\log\frac{1}{4\delta}$ whenever $q_n=\delta\in(0,\frac{1}{4}]$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:optimality}]
+For $0\le k<n$, put $b_k:=2c_0/K_{n-1-k}$. Since $K_j\ge 4c_0>0$, we have $0<b_k\le\frac{1}{2}$ and $\frac{1+b_k}{2}=\frac{1}{2}+\frac{c_0}{K_{n-1-k}}\le p_{n-1-k}\le 1$.
+
+\emph{Step 1: Positivity and one-step lower bounds.} By induction on $k\in\{0,\dots,n\}$, $0<q_k\le 1$: indeed $q_0=1$, and if $0<q_k\le 1$, then $0<p_{n-1-k}q_k\le 1$, so $q_{k+1}=1-(1-p_{n-1-k}q_k)^2\in(0,1]$. Moreover, because $x\mapsto 1-(1-x)^2=2x-x^2$ is strictly increasing on $[0,1]$:
+\begin{enumerate}[label=(\roman*),itemsep=1pt,topsep=2pt]
+\item using $p_{n-1-k}\ge\frac{1}{2}$, we obtain the \emph{critical lower bound}
+\begin{equation}\label{eq:opt-fair}
+  q_{k+1}\;\ge\;2\cdot\frac{1}{2}q_k-\Bigl(\frac{1}{2}q_k\Bigr)^2\;=\;q_k-\frac{q_k^2}{4};
+\end{equation}
+\item using $p_{n-1-k}\ge p_0:=\frac{1+b_k}{2}\in(\frac{1}{2},\frac{3}{4}]$ and $p_0^2\le 1$, we obtain the \emph{cushioned drift bound}
+\begin{equation}\label{eq:opt-drift}
+  q_{k+1}-q_k\;\ge\;2p_0 q_k-p_0^2 q_k^2-q_k\;\ge\;(1+b_k)q_k-q_k^2-q_k\;=\;b_k q_k-q_k^2.
+\end{equation}
+\end{enumerate}
+
+\emph{Step 2: Isolating the last dyadic crossing window $[\delta,2\delta]$.} Since $q_0=1>\frac{1}{4}\ge\delta$ and $q_n=\delta$, let $n'\in\{1,\dots,n\}$ be the smallest index with $q_{n'}\le\delta$, so that $q_k>\delta$ for all $0\le k<n'$. Next, since $q_0=1\ge\frac{1}{2}\ge 2\delta$, let $k_*\in\{0,\dots,n'-1\}$ be the largest index $<n'$ satisfying $q_{k_*}\ge 2\delta$, so that
+\begin{equation}\label{eq:window}
+  \delta\;<\;q_j\;<\;2\delta\qquad\text{for all } k_*<j<n'.
+\end{equation}
+Observe that $\phi(x)=x-x^2/4$ is increasing on $[0,1]$ (as $\phi'(x)=1-x/2>0$), so applying~\eqref{eq:opt-fair} at $k=k_*$ with $2\delta\le q_{k_*}\le 1$ gives
+\[
+  q_{k_*+1}\;\ge\;q_{k_*}-\frac{q_{k_*}^2}{4}\;\ge\;2\delta-\frac{(2\delta)^2}{4}\;=\;2\delta-\delta^2.
+\]
+Since $0<\delta\le\frac{1}{4}$, we have $2\delta-\delta^2-\delta=\delta(1-\delta)>0$, so $q_{k_*+1}>\delta\ge q_{n'}$, forcing $k_*+2\le n'$. Thus the integer interval $I:=\{k_*+1,\dots,n'-1\}$ is nonempty of cardinality $M:=n'-(k_*+1)\ge 1$.
+
+\emph{Step 3: Telescoping across $I$.} For every $j\in I$, combining~\eqref{eq:opt-drift} with $\delta<q_j<2\delta$ and $b_j>0$ yields the strict inequality
+\[
+  q_{j+1}-q_j\;\ge\;b_j q_j-q_j^2\;>\;\delta\,b_j-4\delta^2.
+\]
+Summing over the $M\ge 1$ indices $j\in I$ gives
+\[
+  \delta\sum_{j\in I} b_j-4\delta^2 M\;<\;\sum_{j=k_*+1}^{n'-1}(q_{j+1}-q_j)\;=\;q_{n'}-q_{k_*+1}
+  \;\le\;\delta-(2\delta-\delta^2)\;=\;-\delta(1-\delta).
+\]
+Dividing by $\delta>0$ and rearranging yields
+\begin{equation}\label{eq:M-bbar}
+  (1-\delta)+\sum_{j\in I} b_j\;<\;4\delta M.
+\end{equation}
+Because $\sum_{j\in I} b_j>0$ and $1-\delta\ge\frac{3}{4}$, \eqref{eq:M-bbar} implies both
+\[
+  M\;>\;\frac{1-\delta}{4\delta}\;\ge\;\frac{3}{16\,\delta}
+  \qquad\text{and}\qquad
+  \bar{b}\;:=\;\frac{1}{M}\sum_{j\in I} b_j\;<\;4\delta.
+\]
+
+\emph{Step 4: Tangent-line convexity and dimension sum.} Applying $\log x\le x-1$ at $x=b_j/\bar{b}>0$ gives $\log(1/\bar{b})-\log(1/b_j)\le b_j/\bar{b}-1$, so $\log(1/b_j)\ge\log(1/\bar{b})+1-b_j/\bar{b}$. Summing over $j\in I$ cancels $\sum_{j\in I}(1-b_j/\bar{b})=M-M=0$ and gives
+\[
+  \sum_{j\in I}\log\frac{1}{b_j}\;\ge\;M\,\log\frac{1}{\bar{b}}\;\ge\;\frac{3}{16\,\delta}\,\log\frac{1}{4\delta},
+\]
+since $\bar{b}<4\delta\le 1$ makes $\log\frac{1}{\bar{b}}>\log\frac{1}{4\delta}\ge 0$. Finally, the map $j\mapsto l=n-1-j$ injects $I\subset\{0,\dots,n-1\}$ into $\{0,\dots,n-1\}$ with $\frac{1}{b_j}=\frac{K_l}{2c_0}$, and every term $\log\frac{K_l}{2c_0}\ge\log 2>0$ is nonnegative because $K_l\ge 4c_0$. Hence
+\[
+  \log d\;\ge\;c_1\sum_{l=0}^{n-1}\log\frac{K_l}{2c_0}\;\ge\;c_1\sum_{j\in I}\log\frac{1}{b_j}\;\ge\;\frac{3c_1}{16\,\delta}\,\log\frac{1}{4\delta}.\qedhere
+\]
+\end{proof}
+
+% =====================================================================
+\section{Remarks and Open Problems}\label{sec:remarks}
+% =====================================================================
+
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=*,itemsep=4pt]
+\item \textbf{The asymptotic order of $\kappa(d)$.}
+Combining the radial projection lower bound~\eqref{eq:hall-proj-thm} with Theorem~\ref{thm:riccati} brackets the extremal projection constant $\kappa(d)$ of~\eqref{eq:kappa-def} between a polynomial in $d^{-1}$ and a logarithmic ratio:
+\[
+  \frac{c}{\sqrt{d}}\;\le\;\kappa(d)\;\le\;\frac{152\,\log\log d}{\log d}\qquad (d\ge 2^{96}).
+\]
+Moreover, Theorem~\ref{thm:optimality} proves that $\Theta(\frac{\log\log d}{\log d})$ is the sharp barrier for any cap-tree construction whose two-sided parity boundaries require an $O(1/K_j)$ safety cushion per level. Bypassing the $\log\log d$ factor within tree-based constructions would require eliminating the positive drift $p_j-\frac{1}{2}\gtrsim 1/K_j$ without sacrificing deterministic phase capture, while on the lower-bound side, replacing the pointwise supremum $\omega_E(0)\ge V(0)/\sup_E V$ of the Martin-kernel potential~\eqref{eq:green-potential} by an energy/second-moment bound analogous to Benjamini, Pemantle, and Peres~\cite[Proposition~1.1]{BPP} suggests a heuristic candidate order $\kappa(d)\asymp 1/\log d$ or $(\log\log d)/\log d$. Determining the true asymptotic decay of $\kappa(d)$ as $d\to\infty$ remains a central open problem.
+
+\item \textbf{Moderate dimensions.}
+Theorem~\ref{thm:riccati} lowers the dimension threshold for $\kappa(d)<1$ by 132 binary orders of magnitude relative to Theorem~\ref{thm:union} (from $2^{228}$ to $2^{96}$, and from $2^{1836}$ to $2^{645}$ for $\kappa(d)<\frac{1}{2}$). Nevertheless, nothing here addresses moderate dimensions such as $d=3$, $d=10$, or $d=10^6$, nor whether $d\mapsto\kappa(d)$ is monotone nonincreasing.
+
+\item \textbf{Restricted geometric classes.}
+Our obstacles $E_{n,d}$ are finite unions of disconnected spherical caps at radii in $(\frac{1}{2},\frac{3}{4})$ meeting typical rays many times. It remains open whether a dimension-free bound $\omega_E(0)\ge c\,\sigma(E^*)$ holds when $E$ is restricted to:
+\begin{enumerate}[label=(\alph*),itemsep=0pt,topsep=1pt]
+\item pieces of level surfaces $\{u=\lambda\}$ of positive harmonic functions in $\ball$ (which would remove the $\sqrt{d}$ factor in Corollary~1 of~\Kn{p.~106});
+\item connected compact sets $E\subset\ball\setminus\{0\}$; or
+\item sets supported in thinner shells $\{1-\varepsilon_d<|x|<1\}$ for scales $1/d\ll\varepsilon_d\ll 1$ intermediate between the dimension-free outer shell $\varepsilon_d=1/d$ of~\Kn{Lemma~4, p.~112} and our interior shell $(\frac{1}{2},\frac{3}{4})$ (see also Knopf~\cite{Knopf1987,Knopf2001} and H.-Q.~Li~\cite{Li2013} for companion spherical maximal and NTA-domain harmonic-measure projection theorems).
+\end{enumerate}
+\end{enumerate}
+
+% =====================================================================
+\appendix
+\section{Theorem-to-Lean Concordance and Verification Guide}\label{app:concordance}
+% =====================================================================
+
+The accompanying folder \texttt{lean/} contains a self-contained Lean~4 (\texttt{v4.36.0}) formalization pinned to \texttt{Mathlib} commit \texttt{fc4f59e577feb1a4956671bc04ac18aaaf8cd842} (142 compiled Lean modules, including 26 unmodified modules in \texttt{lean/BrownianMotion/} vendored under Apache-2.0 from the formalization of Brownian motion by Degenne, Ledvinka, Marion, and Pfaffelhuber~\cite{Degenne} at commit \texttt{8fd8dc52830cdd07cf9cc8eadd533e284425fa6f}, with per-file SHA-256 checksums recorded in \texttt{lean/BrownianMotion/SOURCES.tsv}).
+
+\subsection*{Statement-level purity and formal conventions}
+All twelve exported theorems in \texttt{lean/Statement.lean} are verified by the custom command \texttt{\#statement\_constants} in \texttt{lean/Audit.lean} to mention \emph{exclusively} constants declared in \texttt{Mathlib} and the Lean~4 core (\texttt{Init}), and by \texttt{\#print axioms} to depend only on \texttt{[propext, Classical.choice, Quot.sound]}. Three transparent conventions connect the formal statements in \texttt{Statement.lean} to the prose statements of Section~\ref{sec:results}:
+\begin{enumerate}[label=(\arabic*),itemsep=1pt,topsep=2pt]
+\item \emph{Existential pure-Mathlib packaging.} To keep \texttt{Statement.lean} completely free of project-defined identifiers, the obstacle $E$, domain $D$, harmonic measure $u$, and probability space $(\Omega,P,X)$ are existentially quantified in \texttt{Statement.lean}; the internal modules (\texttt{GridProjection.lean}, \texttt{RiccatiHitBound.lean}, \texttt{HallConjecture.lean}) prove those properties directly for the explicit cap-tree set $E_{n,d}$ of Definition~\ref{def:En}, parameterized by \texttt{HallGrid.ExtraDimensions} (\texttt{extra : $\N$}, \texttt{riccati : Bool}) with no global typeclass instance (checked in \texttt{Audit.lean}).
+\item \emph{Brownian hitting identity.} Whereas Theorem~\ref{thm:riccati}\textup{(v)} holds for every standard $d$-dimensional Brownian motion by law invariance, \texttt{Statement.lean} packages one concrete probability space carrying a process $X:\R_{\ge 0}\to\Omega\to\texttt{EuclideanSpace }\R\texttt{ (Fin }d\texttt{)}$ with independent \texttt{IsBrownianReal} coordinates and continuous sample paths (constructed on a product of Wiener measures in \texttt{ConcreteBrownian.lean} and \texttt{StandardTime.lean}) satisfying $P.\texttt{real }\{\omega\mid\exists t,\ X_t(\omega)\in E\land\forall s\le t,\ \|X_s(\omega)\|<1\}=u(0)$.
+\item \emph{Rim barrier constants and Perron--Kakutani route.} Lemmas~\ref{lem:gram} and~\ref{lem:rim} are formalized in \texttt{RimMagnitudes.lean}--\texttt{CapBarrier.lean} with conservative algebraic constants yielding the same qualitative existence of $(r,-\beta)$; Lemma~\ref{lem:caps}\textup{(C1)} is proved in the non-strict form $0\le R_k^2-t_v\le h_n/4$; and rather than quoting textbook Perron and Kakutani theorems as axioms, \texttt{PerronSolution.lean} and \texttt{DirichletValue.lean} construct the harmonic solution and prove $u(0)=\texttt{wienerHit }n$ from first principles in Lean.
+\end{enumerate}
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.26\textwidth}
+                    >{\raggedright\arraybackslash}p{0.24\textwidth}
+                    >{\raggedright\arraybackslash}p{0.46\textwidth}@{}}
+\toprule
+Paper statement & Lean file(s) & Lean declaration(s)\\
+\midrule
+\endfirsthead
+\toprule
+Paper statement & Lean file(s) & Lean declaration(s)\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Theorem~\ref{thm:riccati} (full Riccati counterexample, $\forall d\ge 2^{96}$, $\le\frac{1955}{2048}$ and $\le\frac{152\log\log d}{\log d}$) &
+  \texttt{Statement.lean} &
+  \texttt{HallProjectionConjecture.\allowbreak hall\_projection\_counterexample\_riccati}\\
+Theorem~\ref{thm:quant-riccati} (depth-$n$ Riccati bound, $\forall d\ge 2^{18}(64n)^{12n+1}$) &
+  \texttt{Statement.lean}; \texttt{RiccatiHitBound.lean} &
+  \texttt{HallProjectionConjecture.\allowbreak quantitative\_every\_dimension\_riccati}; \texttt{HallBrownian.\allowbreak killed\_ball\_hit\_riccati}\\
+Theorem~\ref{thm:optimality} (variational optimality across variable $(K_0,\dots,K_{n-1})$) &
+  \texttt{Statement.lean}; \texttt{RiccatiOptimality.lean} &
+  \texttt{HallProjectionConjecture.\allowbreak riccati\_variational\_optimality}; \texttt{HallScales.\allowbreak riccati\_variational\_optimality}\\
+Theorem~\ref{thm:union} (combined union-bound counterexample, $\forall d\ge 2^{228}$) &
+  \texttt{Statement.lean} &
+  \texttt{HallProjectionConjecture.\allowbreak hall\_projection\_counterexample}\\
+Theorem~\ref{thm:union} (PDE clauses for $\forall d\ge 2^{228}$, $\forall d\ge d_n^{\mathrm{UB}}$, and $d=d_n^{\mathrm{UB}}$) &
+  \texttt{Statement.lean} &
+  \texttt{HallProjectionConjecture.\allowbreak hall\_projection\_conjecture\_fails\_\allowbreak all\_large\_dimensions}, \texttt{quantitative\_every\_dimension}, \texttt{quantitative}\\
+Theorem~\ref{thm:union} (Brownian hitting clause, $\forall d\ge 2^{228}$) &
+  \texttt{Statement.lean} &
+  \texttt{HallProjectionConjecture.\allowbreak hitting\_probability\_all\_large\_\allowbreak dimensions}\\
+Corollary~\ref{cor:vanishing} (per-$c>0$ PDE and Brownian witnesses) &
+  \texttt{Statement.lean} &
+  \texttt{HallProjectionConjecture.\allowbreak hall\_projection\_conjecture\_fails}, \texttt{hitting\_probability\_small}\\
+Normalized sphere area $\sigma(E^*)=1$ and Mathlib harmonicity unfolding &
+  \texttt{Statement.lean}; \texttt{FullSphere.lean} &
+  \texttt{HallProjectionConjecture.\allowbreak normalized\_projection\_area\_eq\_one}, \texttt{harmonicOnNhd\_iff}\\
+\midrule
+Lemma~\ref{lem:doob} and Lemma~\ref{lem:clock} &
+  \texttt{BrownianMaximal.lean}; \texttt{BrownianBall.lean} &
+  \texttt{HallBrownian.brownian\_maximal}, \texttt{ball\_radial\_maximal}\\
+Lemma~\ref{lem:translation} and Lemma~\ref{lem:rare}\textup{(b)} &
+  \texttt{GaussianTranslation.\allowbreak lean}; \texttt{GaussianPhase.lean}; \texttt{PhaseScales.lean} &
+  \texttt{HallBrownian.gaussian\_translation}, \texttt{gaussian\_parity}, \texttt{near\_at\_scale}\\
+Definition~\ref{def:params} and Lemma~\ref{lem:scales} \textup{(P1)--(P4)} &
+  \texttt{GridProjection.lean}; \texttt{PhysicalPhases.lean}; \texttt{CapScales.lean} &
+  \texttt{HallGrid.scaleK}, \texttt{timeGap}, \texttt{frequency}, \texttt{dimension}; \texttt{HallTree.exact\_frequency}; \texttt{HallScales.\allowbreak oscillation\_scale\_riccati}, \texttt{radial\_scale}\\
+Definition~\ref{def:tree}, Lemma~\ref{lem:times}, Definition~\ref{def:En}, Lemma~\ref{lem:caps} &
+  \texttt{TreeWords.lean}; \texttt{NodeTimes.lean}; \texttt{VisitsLocal.lean}; \texttt{ShellSeparation.lean} &
+  \texttt{HallTree.word\_time\_bounds}, \texttt{word\_gap}; \texttt{HallGrid.shell\_sq\_offset}, \texttt{distinct\_shell\_radii}\\
+Proposition~\ref{prop:cover} and Proposition~\ref{prop:top} &
+  \texttt{GridProjection.lean}; \texttt{Connected.lean}; \texttt{ObstacleDomain.lean} &
+  \texttt{HallGrid.\allowbreak constructed\_full\_projection}, \texttt{obstacle\_isCompact}, \texttt{punctured\_ball\_pathConnected}\\
+Lemmas~\ref{lem:comparison}--\ref{lem:rim} and Proposition~\ref{prop:regular} &
+  \texttt{StrictComparison.lean}; \texttt{RimBarrier.lean}; \texttt{CapBarrier.lean}; \texttt{PhysicalRegularity.\allowbreak lean} &
+  \texttt{HallRim.strict\_comparison}, \texttt{local\_cut\_barrier}; \texttt{HallGrid.\allowbreak original\_barrier\_hypothesis}\\
+Proposition~\ref{prop:dirichlet} (Perron existence, uniqueness, Kakutani value) &
+  \texttt{GridExistence.lean}; \texttt{DirichletUniqueness.\allowbreak lean}; \texttt{DirichletValue.lean}; \texttt{StandardTime.lean} &
+  \texttt{HallBrownian.\allowbreak harmonicMeasure\_solution}, \texttt{harmonicMeasure\_unique}, \texttt{dirichlet\_value}, \texttt{standard\_hit\_probability}\\
+Lemma~\ref{lem:rare}\textup{(a)} and Lemma~\ref{lem:inclusion}\textup{(a)} &
+  \texttt{RiccatiHitBound.lean}; \texttt{VisitsLocal.lean} &
+  \texttt{HallTree.probability\_coordMaxBad}, \texttt{hit\_inclusion\_riccati}; \texttt{HallGrid.visit\_phase}\\
+Lemma~\ref{lem:monotone-dom} and Proposition~\ref{prop:riccati-tree} &
+  \texttt{RiccatiTree.lean} &
+  \texttt{HallTree.\allowbreak monotone\_bernoulli\_comparison}, \texttt{observed\_monotone\_comparison}, \texttt{ordered\_open\_riccati}, \texttt{riccati\_survival\_bound}\\
+Proposition~\ref{prop:riccati-phases} &
+  \texttt{RiccatiPhases.lean}; \texttt{Schedule.lean} &
+  \texttt{HallBrownian.\allowbreak indep\_increment\_family}, \texttt{history\_upper}; \texttt{HallTree.riccati\_tree\_phases}, \texttt{fresh\_time}\\
+Dimension selection and $\frac{1955}{2048}$, $\frac{152\log\log d}{\log d}$ bounds &
+  \texttt{RiccatiScales.lean}; \texttt{ConstructedDimensions.\allowbreak lean} &
+  \texttt{HallScales.exists\_depth\_riccati}, \texttt{riccati\_bound\_le\_1955\_div\_2048}, \texttt{riccati\_log\_log\_bound}, \texttt{exists\_depth}\\
+\end{longtable}
+}
+
+\clearpage
+\begin{thebibliography}{99}
+\small
+
+\bibitem{ABR} S.~Axler, P.~Bourdon, and W.~Ramey, \emph{Harmonic Function Theory}, 2nd ed., Graduate Texts in Mathematics 137, Springer, New York, 2001. \href{https://doi.org/10.1007/978-1-4757-8137-3}{doi:10.1007/978-1-4757-8137-3}.
+
+\bibitem{Baernstein} A.~Baernstein~II, \emph{Symmetrization in Analysis}, with D.~Drasin and R.~S.~Laugesen, New Mathematical Monographs 36, Cambridge University Press, Cambridge, 2019. \href{https://doi.org/10.1017/9781139020244}{doi:10.1017/9781139020244}.
+
+\bibitem{BPP} I.~Benjamini, R.~Pemantle, and Y.~Peres, Martin capacity for Markov chains, \emph{Ann.\ Probab.}\ \textbf{23} (1995), 1332--1346. \href{https://doi.org/10.1214/aop/1176988187}{doi:10.1214/aop/1176988187}.
+
+\bibitem{Degenne} R.~Degenne, D.~Ledvinka, E.~Marion, and P.~Pfaffelhuber, Formalization of Brownian motion in Lean, preprint (2025), \href{https://arxiv.org/abs/2511.20118}{arXiv:2511.20118}.
+
+\bibitem{Hall37} T.~Hall, Sur la mesure harmonique de certains ensembles, \emph{Ark.\ Mat.\ Astr.\ Fys.}\ \textbf{25A} (1937), no.~28, 1--8.
+
+\bibitem{HK} W.~K.~Hayman and P.~B.~Kennedy, \emph{Subharmonic Functions}, vol.~I, London Mathematical Society Monographs 9, Academic Press, London, 1976.
+
+\bibitem{Knopf1986} P.~M.~Knopf, A variant of Hall's lemma and maximal functions on the unit $n$-sphere, \emph{Ark.\ Mat.}\ \textbf{24} (1986), no.~1, 103--118. \href{https://doi.org/10.1007/BF02384392}{doi:10.1007/BF02384392}.
+
+\bibitem{Knopf1987} P.~M.~Knopf, Maximal functions on the unit $n$-sphere, \emph{Pacific J.\ Math.}\ \textbf{129} (1987), no.~1, 77--84. \href{https://doi.org/10.2140/pjm.1987.129.77}{doi:10.2140/pjm.1987.129.77}.
+
+\bibitem{Knopf2001} P.~M.~Knopf, Projection theorems for harmonic measure in NTA domains, \emph{Potential Anal.}\ \textbf{14} (2001), no.~2, 107--122. \href{https://doi.org/10.1023/A:1008791022455}{doi:10.1023/A:1008791022455}.
+
+\bibitem{Li2013} H.-Q.~Li, Remark on ``Maximal functions on the unit $n$-sphere'' by Peter M.~Knopf (1987), \emph{Pacific J.\ Math.}\ \textbf{263} (2013), no.~1, 253--256. \href{https://doi.org/10.2140/pjm.2013.263.253}{doi:10.2140/pjm.2013.263.253}.
+
+\bibitem{LMT} T.~J.~Lyons, K.~B.~MacGibbon, and J.~C.~Taylor, Projection theorems for hitting probabilities and a theorem of Littlewood, \emph{J.\ Funct.\ Anal.}\ \textbf{59} (1984), 470--489. \href{https://doi.org/10.1016/0022-1236(84)90061-2}{doi:10.1016/0022-1236(84)90061-2}.
+
+\bibitem{MS89} D.~E.~Marshall and C.~Sundberg, Harmonic measure and radial projection, \emph{Trans.\ Amer.\ Math.\ Soc.}\ \textbf{316} (1989), 81--95. \href{https://doi.org/10.1090/S0002-9947-1989-0948195-5}{doi:10.1090/S0002-9947-1989-0948195-5}.
+
+\bibitem{MS} D.~E.~Marshall and C.~Sundberg, Harmonic measure of curves in the disk, \emph{J.\ Anal.\ Math.}\ \textbf{70} (1996), 175--224. \href{https://doi.org/10.1007/BF02820444}{doi:10.1007/BF02820444}.
+
+\bibitem{MP} P.~M\"orters and Y.~Peres, \emph{Brownian Motion}, Cambridge University Press, Cambridge, 2010. \href{https://doi.org/10.1017/CBO9780511750489}{doi:10.1017/CBO9780511750489}.
+
+\bibitem{Oksendal} B.~{\O}ksendal, Projection estimates for harmonic measure, \emph{Ark.\ Mat.}\ \textbf{21} (1983), 191--203. \href{https://doi.org/10.1007/BF02384309}{doi:10.1007/BF02384309}.
+
+\bibitem{SS} E.~M.~Stein and J.-O.~Str\"omberg, Behavior of maximal functions in $\mathbf{R}^n$ for large $n$, \emph{Ark.\ Mat.}\ \textbf{21} (1983), 259--269. \href{https://doi.org/10.1007/BF02384314}{doi:10.1007/BF02384314}.
+
+\bibitem{Sznitman98} A.-S.~Sznitman, \emph{Brownian Motion, Obstacles and Random Media}, Springer Monographs in Mathematics, Springer, Berlin, 1998. \href{https://doi.org/10.1007/978-3-662-11281-6}{doi:10.1007/978-3-662-11281-6}.
+
+\end{thebibliography}
+
+\end{document}
+

@@ -1,0 +1,701 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\DeclareFontFamily{OMS}{lmsy}{\skewchar\font48 }
+\DeclareFontShape{OMS}{lmsy}{m}{n}{<-> lmsy10}{}
+\DeclareFontShape{OMS}{lmsy}{b}{n}{<-> lmsy10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Dimension-Free Weak-Type (1,1) Bounds for Bakry-Emery Riesz, Hessian, Constant-Drift, Dunkl, and Subordinated Semigroup Operators},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\K}{\mathbb{K}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\erfc}{\operatorname{erfc}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\vspace*{-20pt}
+\begin{center}
+{\Large\bfseries Dimension-Free Weak-Type $(1,1)$ Bounds for\\[2pt]
+Bakry--\'Emery Riesz, Hessian, Constant-Drift,\\[2pt]
+Dunkl, and Subordinated Semigroup Operators\par}
+\vspace{6pt}
+{\normalsize Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{3pt}
+{\small December 2026\par}
+\end{center}
+
+\vspace{2pt}
+\begin{abstract}
+\noindent
+We study sharp dimension-free weak-type $(1,1)$ inequalities across abstract measure spaces, constant-drift Euclidean spaces, Dunkl--Schr\"odinger reflection geometries, spherical-to-Gaussian limits, and Ces\`aro-subordinated maximal operators. On complete Riemannian manifolds and Dirichlet spaces with local calculus (covering weighted manifolds), R.~Chen, R.~Jiang, B.~Li, and H.-Q.~Li~(\texttt{arXiv:2609.23503v1}, Theorems~1.1 and~5.1) proved the real order-1 Riesz weak-type $(1,1)$ bound $\le 2$; under explicit partial-balayage and integrated Bochner hypotheses on arbitrary measure spaces, we isolate this signed-clamping deduction and extend it to the order-2 joint Hessian-gradient modulus $\sqrt{\|\mathrm{Hess}\,u\|^2 + c\|\mathrm{Grad}\,u\|^2}$ ($c \ge 0$). Combining four-quadrant distribution bounds with the $U(1)$ phase-averaging constant $\frac{8}{\pi} \approx 2.54647909 < 2\sqrt{2}$ and probability-space variance refinement $2\|f\|_{L^1(\mu)} - (\int f\,d\mu)^2/\lambda$ of Guti\'errez and Manfredi~(\texttt{arXiv:2610.26478v2}, Remark~5.2 and Corollary~5.5) yields general complex $\frac{8}{\pi}$ upgrades and conditional bounds $\le 2$ (real) and $\le \frac{8}{\pi}$ (complex) on $(\R^n, e^{2\langle v, x\rangle}dx)$, as well as conditional Dunkl--Schr\"odinger bounds $M_k + 2$ (real) and $\frac{4}{\pi}(M_k + 2)$ (complex). Unconditionally in dimension $n = 1$ for every nonzero drift $v \ne 0$, we prove that the exact weak-type $(1,1)$ operator norm of the concrete 1D constant-drift Hessian $\mathcal{H}_v^{(1)}$ over both $\R$ and $\C$ is
+\[
+\bigl\|\mathcal{H}_v^{(1)}\bigr\|_{L^1(\mu_v;\,\R) \to L^{1,\infty}(\mu_v)}
+= \bigl\|\mathcal{H}_v^{(1)}\bigr\|_{L^1(\mu_v;\,\C) \to L^{1,\infty}(\mu_v)}
+= \frac{1}{\log 2} \approx 1.44269504 > \sqrt{2},
+\]
+strictly above the 2D Euclidean Hessian constant $\sqrt{2}$ deduced by Lin~(2026) from Guerra~(2026). Finally, we analyze spherical-to-Ornstein--Uhlenbeck heat/Mehler limits and complex-time Mehler $L^1(\gamma_n)$ blowup, and---building on the $\int_0^\infty s|\varphi'(s)|\,ds$ Ces\`aro integration-by-parts subordination transfer of Stein~(1970) and Junge and Xu~(2007, Corollary~4.6 and Remark~4.7)---prove the closed form and six-decimal bracket
+\[
+C_{1/2} = \int_0^\infty s\,\bigl|\psi_{1/2}'(s)\bigr|\,ds
+= 1 - 2\erfc\bigl(\sqrt{3/2}\bigr) + \sqrt{\frac{6}{\pi}}\,e^{-3/2}
+\in \left(\frac{1{,}141{,}831}{1{,}000{,}000},\, \frac{1{,}141{,}832}{1{,}000{,}000}\right).
+\]
+\end{abstract}
+
+\smallskip
+{\small\noindent\textbf{Methodology and Formal Verification Disclosure.}
+This exposition and its Lean~4 formalization were developed with AI assistance and verified against the Lean~4 kernel (\lean{leanprover/\allowbreak lean4:\allowbreak v4.36.0}, Mathlib4 commit \lean{fc4f59e577\allowbreak feb1a49566\allowbreak 71bc04ac18\allowbreak aaaf8cd842}) with zero \lean{sorry}, zero custom axioms, and zero \lean{native\_decide}; every theorem in \lean{lean/Statement.lean} uses only Mathlib4 and Lean~4 core declarations (\lean{lean/Audit.lean}). \emph{Scope of formalization and explicit hypotheses:} For the concrete 1D operators $T_H$ on $(0, \infty)$ and $\mathcal{H}_v^{(1)}$ on $(\R, e^{2vx}dx)$ ($v \ne 0$) in Theorem~\ref{thm:bellman-log2}, both the operator-level weak-type $(1,1)$ upper bound $\le 1/\log 2$ and matching lower bound $\ge 1/\log 2$ over $\R$ and $\C$ are formalized unconditionally on \lean{MeasureTheory.Integrable}, as are the calculus, symbol, Bellman, Mehler-exponent, and Kummer identities in Theorems~\ref{thm:eight-over-pi}(a), \ref{thm:drift-order2}(a), \ref{thm:bellman-log2}(a)--(b), \ref{thm:poincare}(a),(c), and~\ref{thm:poisson-subord}(a)--(b). By contrast, no manifold Riesz transform, higher-dimensional Hessian, Dunkl--Schr\"odinger operator, spherical Laplacian, or general Markovian semigroup is constructed in Lean: Theorems~\ref{thm:real-two}, \ref{thm:eight-over-pi}(b)--(d), \ref{thm:drift-order2}(b), \ref{thm:dunkl}, \ref{thm:poincare}(b), and~\ref{thm:poisson-subord}(c) take their PDE and operator inputs as explicit hypotheses in \lean{Statement.lean}---namely signed partial-balayage existence and exterior locality (\lean{h\ensuremath{\mu}p\dots hloc}, \lean{hbal\_r/re/im}), $L^2$ contractivity (\lean{hT\_L2}, \lean{hL2}), integrated Bochner and resolvent contractions (\lean{hbochner}, \lean{hres}), four-quadrant bounds (\lean{hquad}, \lean{hquad\_c}), reflected-orbit amplification $\nu_k(\Omega^\sharp) \le (M_k + 1)\nu_k(\Omega)$, exact finite-$n$ eigenmodes (\lean{heig}), and the Hopf--Dunford--Schwartz maximal bound (\lean{hM\_weak}) (with IBP formalized on bounded continuous trajectories and $P_*$ via the Ces\`aro integral). Absent full MathSciNet/zbMATH checks, results are described as \emph{proved here} rather than claimed as priority results.\par}
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Context and Related Literature}
+
+Dimension-free $L^p$ bounds ($1 < p < \infty$) for Riesz transforms go back to Stein~\cite{Stein1983} on $\R^n$, Bakry~\cite{Bakry1987} on weighted Riemannian manifolds with nonnegative Bakry--\'Emery curvature, and Meyer~\cite{Meyer1984} and Pisier~\cite{Pisier1988} on Gaussian and Wiener spaces. At the endpoint $p = 1$, classical Calder\'on--Zygmund decompositions encounter exponential cube-doubling growth in high dimension: while Kolmogorov and Davis~\cite{Davis1974} identified the sharp one-dimensional conjugate-function constant $\frac{1 + 3^{-2} + 5^{-2} + \cdots}{1 - 3^{-2} + 5^{-2} - \cdots} \approx 1.3469$, Euclidean ball weak-type $(1,1)$ constants remain a famous open problem of Stein and Str\"omberg~\cite{SteinStromberg1983}, and Ornstein--Uhlenbeck maximal operators require delicate Mehler-kernel localization~\cite{Sjogren1983,FGS1994,CCS2022}.
+
+Recent variational obstacle-problem (partial-balayage) methods bypass metric doubling for Riesz and Hessian singular integrals:
+\begin{itemize}[leftmargin=2em]
+\item On Euclidean space $\R^n$, Y.~Ouyang, D.~Spector, and C.~B.~Stockdale~\cite{OSS2026} and Y.~Lin~\cite[\S2.3, Corollary~A.1]{Lin2026} introduced partial-balayage principles yielding dimension-free weak-type $(1,1)$ bounds for vector Riesz and second-order Riesz--Hessian operators; in particular, Lin~\cite[Corollary~A.1]{Lin2026} deduced the sharp real weak-type $(1,1)$ constant $\sqrt{2}$ for $\nabla^2(-\Delta)^{-1}$ on $\R^2$ from the Burkholder-quasiconvexity upper and lower bounds of Guerra~\cite[Theorem~1.1 and Corollary~1.2]{Guerra2026}.
+\item On complete Riemannian manifolds and on Dirichlet spaces with local calculus (which includes weighted manifolds), R.~Chen, R.~Jiang, B.~Li, and H.-Q.~Li~\cite[Theorems~1.1, 1.3, and~5.1]{CJLL2026} established the real-scalar order-1 Riesz weak-type $(1,1)$ bound $\le 2$ via shifted $L^{1/2} + \kappa I$ obstacle problems.
+\item On flat Gaussian space $(\R^n, \gamma_n)$, F.~Chen, S.~Chewi, J.~Lu, and M.~S.~Zhang~\cite[Proposition~3.1, Theorem~3.3]{CCLZ2026} proved the real-scalar order-2 Hessian weak-type $(1,1)$ bound $\le 2$, while Guti\'errez and Manfredi~\cite[Theorem~5.1, Remark~5.2, Corollaries~5.4--5.5]{GutierrezManfredi2026} gave an unshifted $L^{1/2}$ obstacle proof for order-1 Gaussian Riesz transforms establishing $\le 2$ on real inputs, the probability-space mean-sensitive refinement $2\|f\|_{L^1(\gamma_n)} - (\int f\,d\gamma_n)^2/\lambda$, and the $U(1)$ phase-averaged constant $\le \frac{8}{\pi}$ on complex inputs.
+\item In asymmetric and reflection settings, Mukherjee proved dimension-free weak-type $(1,1)$ bounds $\le 2$ for the order-1 constant-drift Riesz transform $R_v = \nabla(-\Delta - 2v\cdot\nabla)^{-1/2}$ on $(\R^n, e^{2\langle v, x\rangle}dx)$~\cite[Theorem~1.1]{MukherjeeDrift2026} and bounds $\le M_k + 2$ (respectively $\le 2(M_k + 2)$ for $-\Delta_k + V$ with $V \ge 0$) for Dunkl and Dunkl--Schr\"odinger Riesz transforms~\cite[Theorems~1.1--1.2, Corollary~6.1]{MukherjeeDunkl2026}.
+\item On the unit sphere $S^{n-1}$ and for general symmetric Markovian semigroups, Knopf~\cite[eq.~(1), p.~105; Corollary~1, p.~106]{Knopf1986} and~\cite[Lemma~2, p.~80; Lemma~3, eqs.~(14)--(18), pp.~81--82]{Knopf1987} (see also H.-Q.~Li~\cite{Li2013}) combined radial harmonic extension multipliers $r^k$ and shifted inverse-Gaussian subordination with Ces\`aro ergodic integration by parts~\cite[Ch.~III]{Stein1970}, yielding maximal transfers governed by the variation factor $\int_0^\infty s|\varphi'(s)|\,ds$, as likewise established for subordinated Poisson semigroups by Junge and Xu~\cite[Corollary~4.6, proof p.~408; Remark~4.7, p.~408]{JungeXu2007}.
+\end{itemize}
+
+This work addresses four targeted questions within this framework:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+\item Assuming signed partial-balayage clamping and exterior locality on an arbitrary measure space $(X, \mu)$, how cleanly do the real bound $\le 2$, the order-2 joint Hessian-gradient Bochner bound $\le 2$, the complex $\frac{8}{\pi}$ phase upgrade, and the probability-space mean-sensitive refinement assemble into abstract, reusable Mathlib4 theorems?
+\item On the constant-drift space $(\R^n, e^{2\langle v, x\rangle}dx)$, what symbol identities govern the order-2 Hessian $\mathcal{H}_v = \nabla^2(-L_v)^{-1}$, and in dimension $n = 1$ ($v \ne 0$)---where the concrete integral operator $\mathcal{H}_v^{(1)}$ can be analyzed unconditionally---what is its \emph{exact} weak-type $(1,1)$ norm over $\R$ and $\C$?
+\item Under reflected-orbit balayage hypotheses, how does direct sub-Markovian truncation improve $2(M_k + 2)$ to $M_k + 2$, and how do spherical heat eigenvalues and the integrated $L^1(\gamma_n)$ norm of the complex-time Mehler kernel behave in the Poincar\'e limit?
+\item What is the exact closed-form value and certified six-decimal rational bracket of the L\'evy $\frac{1}{2}$-stable subordination constant $C_{1/2} = \int_0^\infty s|\psi_{1/2}'(s)|\,ds$ in the Junge--Xu Ces\`aro subordination transfer?
+\end{enumerate}
+
+\subsection{Main Theorems}
+
+\begin{theorem}[Abstract Real Partial-Balayage Bound $\le 2$ and Order-2 Bochner Contraction]\label{thm:real-two}
+Let $(X, \mu)$ be an arbitrary measure space and $(H, \|\cdot\|)$ a real seminormed additive group.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Signed clamping and Fatou preservation; \lean{real\_\allowbreak tikhonov\_\allowbreak riesz\_\allowbreak weak\_\allowbreak one\_\allowbreak one\_\allowbreak le\_\allowbreak two}.)} Let $T : (X \to \R) \to (X \to H)$, $f \in L^1(\mu; \R)$, and $\lambda > 0$. Suppose $u_\pm, \mu_\pm : X \to \R$ satisfy $\mu_\pm \in L^1(\mu)$, $0 \le \mu_\pm \le \lambda$ $\mu$-a.e., $\int_X \mu_+\,d\mu \le \int_X f^+\,d\mu$, $\int_X \mu_-\,d\mu \le \int_X f^-\,d\mu$, $\lambda\,\mu(\{u_\pm > 0\}) \le \int_X f^\pm\,d\mu$, $\|T f\| = \|T(\mu_+ - \mu_-)\|$ $\mu$-a.e.\ outside $\{u_+ > 0\} \cup \{u_- > 0\}$, $\|T(\mu_+ - \mu_-)\|^2 \in L^1(\mu)$, and $\int_X \|T(\mu_+ - \mu_-)\|^2\,d\mu \le \int_X (\mu_+ - \mu_-)^2\,d\mu$. Then
+\begin{equation}\label{eq:real-two}
+\lambda\,\mu\bigl(\{x \in X : \|T f(x)\| > \lambda\}\bigr) \le 2\,\|f\|_{L^1(\mu)}.
+\end{equation}
+Moreover, if $(F_k)_{k \in \N}$ is a sequence of $H$-valued maps satisfying $a\,\mu(\{\|F_k\| > a\}) \le 2\|f\|_{L^1(\mu)}$ for all $a > 0$ and $k \in \N$, and $\|F_k(x)\| \to \|F(x)\|$ for $\mu$-a.e.\ $x \in X$, then $a\,\mu(\{\|F\| > a\}) \le 2\|f\|_{L^1(\mu)}$ for every $a > 0$.
+\item \emph{(Order-2 joint Hessian-gradient bound; \lean{bochner\_\allowbreak hessian\_\allowbreak grad\_\allowbreak real\_\allowbreak weak\_\allowbreak one\_\allowbreak one\_\allowbreak le\_\allowbreak two}.)} Let $(M, \mu_\phi)$ be a measure space, $(G_2, \|\cdot\|)$ and $(G_1, \|\cdot\|)$ seminormed additive groups, $c \ge 0$, $\lambda > 0$, and $f \in L^1(\mu_\phi; \R)$. Suppose $u_\pm, \mu_\pm : M \to \R$ satisfy $\mu_\pm \in L^1(\mu_\phi)$, $0 \le \mu_\pm \le \lambda$ $\mu_\phi$-a.e., $\int_M \mu_\pm\,d\mu_\phi \le \int_M f^\pm\,d\mu_\phi$, and $\lambda\,\mu_\phi(\{u_\pm > 0\}) \le \int_M f^\pm\,d\mu_\phi$, and suppose $L_\phi, \mathrm{Res} : (M \to \R) \to (M \to \R)$, $\mathrm{Hess} : (M \to \R) \to (M \to G_2)$, and $\mathrm{Grad} : (M \to \R) \to (M \to G_1)$ satisfy $(\mathrm{Hess},\mathrm{Grad})(\mathrm{Res}\,f) = (\mathrm{Hess},\mathrm{Grad})(\mathrm{Res}(\mu_+ - \mu_-))$ $\mu_\phi$-a.e.\ outside $\{u_+ > 0\} \cup \{u_- > 0\}$, $\|\mathrm{Hess}(\mathrm{Res}\,h)\|^2 + c\|\mathrm{Grad}(\mathrm{Res}\,h)\|^2 \in L^1(\mu_\phi)$, and the integrated Bochner and resolvent contractions
+\[
+\int_M \bigl(\|\mathrm{Hess}(\mathrm{Res}\,h)\|^2 + c\,\|\mathrm{Grad}(\mathrm{Res}\,h)\|^2\bigr)\,d\mu_\phi
+\le \int_M |L_\phi(\mathrm{Res}\,h)|^2\,d\mu_\phi \le \int_M h^2\,d\mu_\phi
+\]
+for $h = \mu_+ - \mu_-$. Then
+\begin{align}
+\lambda\,\mu_\phi\bigl(\{\|\mathrm{Hess}(\mathrm{Res}\,f)\| > \lambda\}\bigr)
+&\le \lambda\,\mu_\phi\Bigl(\bigl\{\sqrt{\|\mathrm{Hess}(\mathrm{Res}\,f)\|^2 + c\,\|\mathrm{Grad}(\mathrm{Res}\,f)\|^2} > \lambda\bigr\}\Bigr) \nonumber\\
+&\le 2\,\|f\|_{L^1(\mu_\phi)}. \label{eq:joint-bochner}
+\end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Priority and Analytic Hypotheses in Theorem~\ref{thm:real-two}]\label{rem:cjll-priority}
+For concrete order-1 Riesz transforms, the dimension-free real weak-type $(1,1)$ bound $\le 2$ was proved on $\R^n$ by Ouyang, Spector, and Stockdale~\cite{OSS2026} and Lin~\cite{Lin2026}, on complete Riemannian manifolds and strongly local Dirichlet spaces with local calculus (which covers weighted Bakry--\'Emery manifolds) by Chen, Jiang, Li, and Li~\cite[Theorems~1.1 and~5.1]{CJLL2026}, and on Gaussian space by Guti\'errez and Manfredi~\cite[Theorem~5.1]{GutierrezManfredi2026} (with the Gaussian order-2 Hessian bound $\le 2$ proved by Chen, Chewi, Lu, and Zhang~\cite[Theorem~3.3]{CCLZ2026}). Theorem~\ref{thm:real-two} does not re-prove elliptic obstacle solvability on manifolds; rather, it formalizes the abstract measure-theoretic deduction (requiring no curvature or spectral-gap assumption once the clamping, locality, and Bochner/resolvent hypotheses hold) and extends the conclusion to the joint Hessian-gradient modulus~\eqref{eq:joint-bochner}.
+\end{remark}
+
+\begin{theorem}[Complexification Constant $\frac{8}{\pi}$ and Mean-Sensitive Refinement]\label{thm:eight-over-pi}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{($U(1)$ phase integral and benchmark hierarchy; \lean{u1\_\allowbreak phase\_\allowbreak integral\_\allowbreak eight\_\allowbreak over\_\allowbreak pi\_\allowbreak identities}.)} For every $\zeta \in \C$,
+\begin{equation}\label{eq:u1-phase}
+\int_0^{2\pi} \bigl(|\cos\theta| + |\sin\theta|\bigr)\,d\theta = 8,
+\qquad
+2 \cdot \frac{1}{2\pi}\int_0^{2\pi} \bigl(\lvert\operatorname{Re}(e^{i\theta}\zeta)\rvert + \lvert\operatorname{Im}(e^{i\theta}\zeta)\rvert\bigr)\,d\theta = \frac{8}{\pi}\,|\zeta|,
+\end{equation}
+and the complex ($\frac{2}{\sqrt{\pi}}$) and real ($\sqrt{\frac{\pi}{2}}$) Gaussian linear-test lower-bound benchmarks of~\cite[Corollary~5.4 and eq.~(5.17)]{GutierrezManfredi2026} and partial-balayage constants satisfy
+\[
+\frac{2}{\sqrt{\pi}} < \sqrt{\frac{\pi}{2}} < \frac{8}{\pi} < 2\sqrt{2} < 4.
+\]
+\item \emph{(Abstract complex $\frac{8}{\pi}$ upgrade, cf.~\cite[Remark~5.2]{GutierrezManfredi2026}; \lean{universal\_\allowbreak complex\_\allowbreak eight\_\allowbreak over\_\allowbreak pi\_\allowbreak weak\_\allowbreak bound}.)} On any measure space $(X, \mu)$ ($\mu(X) \in [0, \infty]$), if $N_T : (X \to \C) \to (X \to \R)$ satisfies $U(1)$ phase invariance $N_T(e^{i\theta}f) = N_T(f)$ ($\forall\,\theta \in \R$) and the four-quadrant distribution estimate $\lambda\,\mu(\{N_T(e^{i\theta}f) > \lambda\}) \le 2\int_X (|\operatorname{Re}(e^{i\theta}f)| + |\operatorname{Im}(e^{i\theta}f)|)\,d\mu$ ($\forall\,\theta \in \R$) at $f \in L^1(\mu; \C)$ and $\lambda > 0$, then
+\begin{equation}\label{eq:complex-eight-pi}
+\lambda\,\mu\bigl(\{x \in X : N_T f(x) > \lambda\}\bigr) \le \frac{8}{\pi}\,\|f\|_{L^1(\mu;\,\C)}.
+\end{equation}
+\item \emph{(Conditional complex order-2 joint Hessian-gradient bound; \lean{bochner\_\allowbreak hessian\_\allowbreak grad\_\allowbreak complex\_\allowbreak eight\_\allowbreak over\_\allowbreak pi}.)} Let $(X, \mu)$ be a measure space, $(H_1, \langle\cdot,\cdot\rangle)$ and $(H_2, \langle\cdot,\cdot\rangle)$ real inner product spaces, $c \ge 0$, and $H_\phi : (X \to \R) \to (X \to H_1)$ and $G_\phi : (X \to \R) \to (X \to H_2)$ real-linear maps. For $g : X \to \C$, set
+\[
+J_c(g) := \sqrt{\|H_\phi(\operatorname{Re} g)\|^2 + \|H_\phi(\operatorname{Im} g)\|^2 + c\|G_\phi(\operatorname{Re} g)\|^2 + c\|G_\phi(\operatorname{Im} g)\|^2}.
+\]
+If $f = f_1 + i f_2 \in L^1(\mu; \C)$ and $\lambda > 0$ satisfy the four-quadrant estimate $\lambda\,\mu(\{J_c(e^{i\theta}f) > \lambda\}) \le 2\int_X (|\operatorname{Re}(e^{i\theta}f)| + |\operatorname{Im}(e^{i\theta}f)|)\,d\mu$ for all $\theta \in \R$, then both $\sqrt{\|H_\phi f_1\|^2 + \|H_\phi f_2\|^2}$ and $J_c(f)$ satisfy $\lambda\,\mu(\{\,\cdot\, > \lambda\}) \le \frac{8}{\pi}\|f\|_{L^1(\mu;\,\C)}$.
+\item \emph{(Conditional mean-sensitive probability-space refinement, cf.~\cite[Corollary~5.5]{GutierrezManfredi2026}; \lean{mean\_\allowbreak sensitive\_\allowbreak probability\_\allowbreak weak\_\allowbreak one\_\allowbreak one}.)} Let $(X, \mu)$ be a probability space, $T : (X \to \R) \to (X \to H)$, $f \in L^1(\mu; \R)$, and $\lambda > \int_X |f|\,d\mu$. Suppose $\mu_\pm \in L^1(\mu)$ satisfy $0 \le \mu_\pm(x) \le \lambda$ for all $x \in X$ and $\int_X \mu_\pm\,d\mu = \int_X f^\pm\,d\mu$, $\Omega \subseteq X$ satisfies $\lambda\,\mu(\Omega) \le \int_X |f|\,d\mu$ and $\|T f(x)\| \le \|T(\mu_+ - \mu_-)(x)\|$ for $\mu$-a.e.\ $x \notin \Omega$, $\|T(\mu_+ - \mu_-)\|^2 \in L^1(\mu)$, and $\int_X \|T(\mu_+ - \mu_-)\|^2\,d\mu \le \int_X \bigl((\mu_+ - \mu_-) - \int_X (\mu_+ - \mu_-)\,d\mu\bigr)^2\,d\mu$. Then
+\begin{equation}\label{eq:mean-sensitive}
+\lambda\,\mu\bigl(\{x \in X : \|T f(x)\| > \lambda\}\bigr) \le 2\int_X |f|\,d\mu - \frac{1}{\lambda}\left(\int_X f\,d\mu\right)^2.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Constant-Drift Calculus Identities and Conditional Order-2 Hessian Bounds]\label{thm:drift-order2}
+For $n \ge 1$ and $v \in \R^n$, equip $\R^n$ with the drift measure $d\mu_v(x) = e^{2\langle v, x\rangle}\,dx$ and drift operator $L_v u = \Delta u + 2\langle v, \nabla u\rangle$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Unconditional flatness, ground-state conjugation, and Blaschke symbol; \lean{constant\_\allowbreak drift\_\allowbreak hessian\_\allowbreak flatness\_\allowbreak and\_\allowbreak isometry\_\allowbreak symbol}.)} The affine potential $\phi_v(x) = -2\langle v, x\rangle$ satisfies $\nabla^2(2\langle v, x\rangle) \equiv 0$, $\frac{\|\xi\|^4}{\|\xi\|^4 + 4\langle v, \xi\rangle^2} \le 1$, and for twice-differentiable $h : \R^n \to \R$,
+\[
+-e^{\langle v, x\rangle}\,L_v\bigl(e^{-\langle v, \cdot\rangle} h\bigr)(x) = (-\Delta + \|v\|^2) h(x),
+\qquad
+\sum_{j,k=1}^n \bigl|(i\xi_j - v_j)(i\xi_k - v_k)\bigr|^2 = \bigl(\|\xi\|^2 + \|v\|^2\bigr)^2,
+\]
+while for $n = 1$ and $v_1 \ne 0$, the 1D multiplier satisfies
+\begin{equation}\label{eq:blaschke}
+m_{v_1}(\xi_1) = -1 + \frac{2v_1}{v_1 + i\xi_1} = \frac{v_1 - i\xi_1}{v_1 + i\xi_1}, \qquad |m_{v_1}(\xi_1)| = 1 \quad (\xi_1 \in \R).
+\end{equation}
+\item \emph{(Conditional dimension- and drift-free weak-$(1,1)$ bounds; \lean{constant\_\allowbreak drift\_\allowbreak order2\_\allowbreak real\_\allowbreak and\_\allowbreak complex\_\allowbreak weak\_\allowbreak bounds}.)} Let $H$ be a real inner product space and $H_v : (\R^n \to \R) \to (\R^n \to H)$ a real-linear map such that $\|H_v h\|_{L^2(\mu_v)} \le \|h\|_{L^2(\mu_v)}$ for every $\mu_v$-a.e.\ strongly measurable $h \in L^2(\mu_v; \R)$. Suppose that at threshold $\lambda > 0$, signed partial-balayage tuples $(u_+, u_-, \mu_+, \mu_-)$ satisfying the clamping, mass, active-set, and exterior locality conditions $\|H_v g\| = \|H_v(\mu_+ - \mu_-)\|$ $\mu_v$-a.e.\ outside $\{u_+ > 0\} \cup \{u_- > 0\}$ exist on $(\R^n, \mu_v)$ for $g = f_{\mathrm{real}} \in L^1(\mu_v; \R)$ and for $g = \operatorname{Re}(e^{i\theta}f_{\mathrm{cplx}}), \operatorname{Im}(e^{i\theta}f_{\mathrm{cplx}})$ ($\theta \in \R$, $f_{\mathrm{cplx}} \in L^1(\mu_v; \C)$). Then
+\[
+\lambda\,\mu_v\bigl(\{\|H_v f_{\mathrm{real}}\| > \lambda\}\bigr) \le 2\,\|f_{\mathrm{real}}\|_{L^1(\mu_v;\,\R)},
+\]
+\[
+\lambda\,\mu_v\Bigl(\bigl\{\sqrt{\|H_v(\operatorname{Re} f_{\mathrm{cplx}})\|^2 + \|H_v(\operatorname{Im} f_{\mathrm{cplx}})\|^2} > \lambda\bigr\}\Bigr) \le \frac{8}{\pi}\,\|f_{\mathrm{cplx}}\|_{L^1(\mu_v;\,\C)}.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Hypotheses and Real-Linearity Interface in Theorems~\ref{thm:eight-over-pi}(c), \ref{thm:drift-order2}(b), and~\ref{thm:dunkl}]\label{rem:drift-hypotheses}
+Two points regarding Theorem~\ref{thm:drift-order2}(b) (and similarly Theorems~\ref{thm:eight-over-pi}(c) and~\ref{thm:dunkl}) deserve emphasis. First, PDE existence and exterior Hessian locality of the order-2 obstacle problem on infinite-volume $(\R^n, \mu_v)$ are assumed explicitly in Theorem~\ref{thm:drift-order2}(b) (\lean{hbal\_r}, \lean{hbal\_re}, \lean{hbal\_im}) rather than proved in this paper (whereas in dimension $n = 1$, Theorem~\ref{thm:bellman-log2} establishes the sharp constant $\frac{1}{\log 2}$ unconditionally without balayage hypotheses). Second, in \lean{Statement.lean} the real-linearity hypotheses quantify over all functions $X \to \R$ while $L^2$ contractivity (\lean{hL2}) restricts to a.e.\ strongly measurable functions in $L^2$: any linear operator $T_0$ defined on $L^1(\mu) + L^2(\mu)$ equivalence classes realizes this interface by choosing one measurable representative on each equivalence class in $L^1 + L^2$, picking a representative output on that subspace, and extending $\R$-linearly to all of $\R^X$ across a Hamel basis complement.
+\end{remark}
+
+\begin{theorem}[Unconditional Exact Constant $\frac{1}{\log 2}$ for the 1D Constant-Drift Hessian]\label{thm:bellman-log2}
+For any nonzero drift $v \in \R \setminus \{0\}$ on $(\R, d\mu_v = e^{2vx}\,dx)$ and $\K \in \{\R, \C\}$, define the concrete one-dimensional constant-drift Hessian $\mathcal{H}_v^{(1)}$ on $L^1(\mu_v; \K)$ and the Hardy-minus-identity operator $T_H$ on $L^1((0, \infty); \K)$ by
+\begin{align}\label{eq:hv-1d}
+\bigl(\mathcal{H}_v^{(1)} f\bigr)(x) &:= -f(x) + 2|v|\,e^{-2vx}\begin{cases}
+\displaystyle\int_{-\infty}^x f(y)\,e^{2vy}\,dy, & v > 0,\\[8pt]
+\displaystyle\int_x^\infty f(y)\,e^{2vy}\,dy, & v < 0,
+\end{cases} \nonumber\\
+(T_H h)(u) &:= -h(u) + \frac{1}{u}\int_0^u h(s)\,ds,
+\end{align}
+and define the radial Bellman function $\psi : \R \to \R$ by
+\begin{equation}\label{eq:bellman-psi}
+\psi(r) := \begin{cases}
+0, & r \le 1 - \log 2,\\[3pt]
+\dfrac{2 e^{r-1} - r}{\log 2} - 1, & 1 - \log 2 < r < 1,\\[6pt]
+\dfrac{r}{\log 2} - 1, & r \ge 1.
+\end{cases}
+\end{equation}
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Global $C^1$ regularity, derivative bounds, 2D/complex Bellman inequality, and strict jump above $\sqrt{2}$; \lean{drift\_\allowbreak bellman\_\allowbreak pointwise\_\allowbreak and\_\allowbreak sqrt\_\allowbreak two\_\allowbreak lt\_\allowbreak inv\_\allowbreak log\_\allowbreak two}.)} One has $\sqrt{2} < \frac{10}{7} < \frac{1}{\log 2}$ and $1.44269504 < \frac{1}{\log 2} < 1.44269505$, $\psi \in C^1(\R)$ with $\psi(r) \ge 0$ and $0 \le \psi'(r) \le \frac{1}{\log 2}$ for all $r \in \R$, and for all $r \ge 0$ and $s_\parallel, s_\perp \in \R$,
+\begin{equation}\label{eq:bellman-pointwise}
+\mathbf{1}_{\{s_\parallel^2 + s_\perp^2 \ge 1\}} + \psi(r) + \psi'(r)\,s_\parallel
+\le \frac{1}{\log 2}\sqrt{(r + s_\parallel)^2 + s_\perp^2}.
+\end{equation}
+\item \emph{(Integral Bellman upper bound over $\R$ and $\C$; \lean{drift\_\allowbreak bellman\_\allowbreak integral\_\allowbreak real\_\allowbreak and\_\allowbreak complex\_\allowbreak upper\_\allowbreak bound}.)} For every $C^1$ profile $m : \R \to \K$ ($\K \in \{\R, \C\}$) and $a \le b$ with $m(a) = 0$,
+\begin{equation}\label{eq:bellman-integral}
+\int_a^b \mathbf{1}_{\{\|m'(t)\| \ge 1\}}\,e^t\,dt \le \frac{1}{\log 2}\int_a^b \bigl\|m(t) + m'(t)\bigr\|\,e^t\,dt.
+\end{equation}
+\item \emph{(Unconditional operator-level weak-$(1,1)$ upper bounds $\le \frac{1}{\log 2}$; \lean{hardy\_\allowbreak minus\_\allowbreak id\_\allowbreak and\_\allowbreak drift\_\allowbreak hessian\_\allowbreak weak\_\allowbreak upper\_\allowbreak bound\_\allowbreak inv\_\allowbreak log\_\allowbreak two}.)} For every $v \ne 0$, $\K \in \{\R, \C\}$, $h \in L^1((0, \infty); \K)$, $f \in L^1(\mu_v; \K)$, and $\lambda > 0$,
+\begin{align}\label{eq:hv-weak-upper}
+\lambda\,\bigl|\{u > 0 : \|(T_H h)(u)\| > \lambda\}\bigr| &\le \frac{1}{\log 2}\,\|h\|_{L^1((0,\infty);\,\K)}, \nonumber\\
+\lambda\,\mu_v\bigl(\{x \in \R : \|(\mathcal{H}_v^{(1)} f)(x)\| > \lambda\}\bigr) &\le \frac{1}{\log 2}\,\|f\|_{L^1(\mu_v;\,\K)}.
+\end{align}
+\item \emph{(Unconditional matching lower bounds $\ge \frac{1}{\log 2}$ over $\R$ and $\C$; \lean{hardy\_\allowbreak minus\_\allowbreak id\_\allowbreak and\_\allowbreak drift\_\allowbreak hessian\_\allowbreak weak\_\allowbreak lower\_\allowbreak bound\_\allowbreak inv\_\allowbreak log\_\allowbreak two}.)} For every $v \ne 0$ and $\K \in \{\R, \C\}$, every universal weak-type $(1,1)$ constant $C_{H,\K}$ for $T_H$ on $L^1((0, \infty); \K)$ and every universal weak-type $(1,1)$ constant $C_{v,\K}$ for $\mathcal{H}_v^{(1)}$ on $L^1(\mu_v; \K)$ satisfies
+\[
+\frac{1}{\log 2} \le C_{H,\K}, \qquad \sqrt{2} < \frac{1}{\log 2} \le C_{v,\K}.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Conditional Dunkl--Schr\"odinger Obstacle Halving]\label{thm:dunkl}
+\emph{(\lean{dunkl\_\allowbreak schrodinger\_\allowbreak real\_\allowbreak and\_\allowbreak complex\_\allowbreak halving}.)} Let $(X, \nu_k)$ be a measure space, $M_k \ge 0$, $H$ a real inner product space, and $T : (X \to \R) \to (X \to H)$ a real-linear map such that $\|T h\|_{L^2(\nu_k)} \le \|h\|_{L^2(\nu_k)}$ for every $\nu_k$-a.e.\ strongly measurable $h \in L^2(\nu_k; \R)$.
+\begin{itemize}[leftmargin=2em]
+\item Suppose $f_r \in L^1(\nu_k; \R)$ admits, for every $\lambda > 0$, a reflected-orbit signed balayage tuple $(u_+, u_-, \mu_+, \mu_-, \Omega^\sharp)$ with $\mu_\pm \in L^1(\nu_k)$, $0 \le \mu_\pm \le \lambda$ $\nu_k$-a.e., $\int_X \mu_\pm\,d\nu_k \le \int_X f_r^\pm\,d\nu_k$, $\lambda\,\nu_k(\{u_\pm > 0\}) \le \int_X f_r^\pm\,d\nu_k$, $\nu_k(\Omega^\sharp) \le (M_k + 1)\nu_k(\{u_+ > 0\} \cup \{u_- > 0\})$, and $T f_r = T(\mu_+ - \mu_-)$ $\nu_k$-a.e.\ outside $\Omega^\sharp$.
+\item Suppose $f_c \in L^1(\nu_k; \C)$ satisfies, for every $\lambda > 0$ and $\theta \in \R$, the four-quadrant reflected bound
+\begin{align*}
+&\lambda\,\nu_k\Bigl(\bigl\{\sqrt{\|T(\operatorname{Re}(e^{i\theta}f_c))\|^2 + \|T(\operatorname{Im}(e^{i\theta}f_c))\|^2} > \lambda\bigr\}\Bigr) \\
+&\qquad \le (M_k + 2)\int_X \bigl(|\operatorname{Re}(e^{i\theta}f_c)| + |\operatorname{Im}(e^{i\theta}f_c)|\bigr)\,d\nu_k.
+\end{align*}
+\end{itemize}
+Then $M_k + 2 < 2(M_k + 2)$, and for every $\lambda > 0$,
+\begin{align}\label{eq:dunkl-bounds}
+\lambda\,\nu_k\bigl(\{\|T f_r\| > \lambda\}\bigr) &\le (M_k + 2)\,\|f_r\|_{L^1(\nu_k;\,\R)}, \nonumber\\
+\lambda\,\nu_k\Bigl(\bigl\{\sqrt{\|T(\operatorname{Re} f_c)\|^2 + \|T(\operatorname{Im} f_c)\|^2} > \lambda\bigr\}\Bigr) &\le \frac{4}{\pi}(M_k + 2)\,\|f_c\|_{L^1(\nu_k;\,\C)}.
+\end{align}
+\end{theorem}
+
+\begin{theorem}[Spherical-to-OU Scalar Limits, Abstract Chaos Approximation, and Mehler $L^1(\gamma_n)$ Blowup]\label{thm:poincare}
+\emph{(\lean{poincare\_\allowbreak spherical\_\allowbreak mehler\_\allowbreak and\_\allowbreak ou\_\allowbreak chaos\_\allowbreak bridge}.)}
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Rescaled spherical heat multiplier limit.)} For every degree $k \in \N$ and $t \in \R$, as $n \to \infty$ the rescaled spherical Laplacian eigenvalue $\lambda_{k,n} = \frac{k(n - 2 + k)}{n}$ on $S^{n-1}(\sqrt{n})$ converges to $k$, so the rescaled spherical heat multiplier $e^{-t\lambda_{k,n}}$ converges to the Ornstein--Uhlenbeck heat/Mehler multiplier $e^{-tk}$ (coinciding at $r = e^{-t}$ with the classical radial harmonic extension factor $r^k$ on degree-$k$ spherical harmonics).
+\item \emph{(Abstract finite-chaos approximation and geometric/arithmetic checks.)} Let $(E_n)_{n \in \N}$ be real seminormed spaces and $P_n : E_n \to E_n$ linear contractions ($\|P_n v\| \le \|v\|$). Under the exact eigenmode hypothesis $P_n Q_{j,n} = e^{-tj} Q_{j,n}$ ($t \ge 0$, $0 \le j \le K$) with $\|f_{j,n} - Q_{j,n}\| \le \mathrm{err}_{j,n} \to 0$, one has $\|P_n(\sum_{j=0}^K f_{j,n}) - \sum_{j=0}^K e^{-tj} f_{j,n}\| \to 0$ as $n \to \infty$. Furthermore, the Gauss--Weingarten normal-component quantity $\frac{n-1}{n^2}\langle x, \nabla g\rangle^2 \to 0$ as $n \to \infty$, and at degree $k = 1$, Arcozzi's radial/ball Riesz multiplier $\bigl(\frac{n - 2 + k}{k}\bigr)^{1/2} = \sqrt{n - 1}$~\cite[eq.~(36), p.~214]{Arcozzi1998} satisfies the elementary arithmetic inequality $2\sqrt{2} + 1 < \sqrt{n - 1}$ for all $n \ge 16$.
+\item \emph{(Holomorphy angle collapse and integrated Mehler $L^1(\gamma_n)$ blowup.)} At $p = 1$, Epperson's~\cite{Epperson1989,GMMST2003} holomorphy half-angle $\varphi_p = \arccos|\frac{2}{p} - 1|$ vanishes ($\varphi_1 = 0$). Relative to standard Gaussian measure $d\gamma_n(x) = (2\pi)^{-n/2} e^{-\|x\|^2/2}\,dx$, the holomorphic Ornstein--Uhlenbeck Mehler kernel at $z = \sigma + i\tau$ ($\sigma > 0$) has integrated $L^1(\gamma_n)$ norm
+\begin{align}\label{eq:mehler-l1}
+\int_{\R^n} \bigl|K_{\sigma + i\tau}^{\mathrm{OU}}(x, y)\bigr|\,d\gamma_n(x)
+&= \left(\frac{\lvert 1 - e^{-2(\sigma + i\tau)}\rvert}{1 - e^{-2\sigma}\cos(2\tau)}\right)^{n/2}
+\exp\!\Bigl(c_{\sigma,\tau}\,\|y\|^2\Bigr), \nonumber\\
+c_{\sigma,\tau} &:= \frac{e^{-2\sigma}\sin^2\tau}{2\bigl(1 - e^{-2\sigma}\cos(2\tau)\bigr)},
+\end{align}
+where completion of the square in $x$ cancels $D = 1 - 2e^{-2\sigma}\cos(2\tau) + e^{-4\sigma}$ via
+\begin{equation}\label{eq:mehler-num-id}
+e^{-2\sigma}\cos^2\tau\,(1 - e^{-2\sigma})^2 - \bigl(e^{-2\sigma}\cos(2\tau) - e^{-4\sigma}\bigr)\bigl(1 - e^{-2\sigma}\cos(2\tau)\bigr)
+= e^{-2\sigma}\sin^2\tau \cdot D,
+\end{equation}
+so whenever $\sin\tau \ne 0$, $c_{\sigma,\tau} > 0$ and $y \mapsto \exp(c_{\sigma,\tau} y^2) \to +\infty$ as $y \to +\infty$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Subordinated Poisson Semigroup Variation Constant $C_{1/2}$]\label{thm:poisson-subord}
+\emph{(\lean{subordinated\_\allowbreak poisson\_\allowbreak variation\_\allowbreak and\_\allowbreak weak\_\allowbreak one\_\allowbreak one}.)} Let $\psi_{1/2}(s) := \frac{1}{2\sqrt{\pi}} s^{-3/2} e^{-1/(4s)}$ ($s > 0$) be the L\'evy $\frac{1}{2}$-stable subordinator density.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Derivative, unit mass, and closed-form variation.)} For all $s > 0$, $\psi_{1/2}'(s) = \frac{1 - 6s}{4s^2}\psi_{1/2}(s)$ (changing sign uniquely at $s_* = \frac{1}{6}$), $\int_0^\infty \psi_{1/2}(s)\,ds = 1$, and the variation integral in the Stein~\cite[Ch.~III]{Stein1970} and Junge--Xu~\cite[Corollary~4.6, p.~408; Remark~4.7, p.~408]{JungeXu2007} maximal transfer evaluates in closed form to
+\begin{equation}\label{eq:c-half-closed}
+C_{1/2} := \int_0^\infty s\,\bigl|\psi_{1/2}'(s)\bigr|\,ds
+= 1 - \frac{4}{\sqrt{\pi}}\int_{\sqrt{3/2}}^\infty e^{-u^2}\,du + \sqrt{\frac{6}{\pi}}\,e^{-3/2}.
+\end{equation}
+\item \emph{(Certified six-decimal rational bracket.)} $C_{1/2}$ satisfies
+\begin{equation}\label{eq:c-half-bounds}
+\frac{1{,}141{,}831}{1{,}000{,}000} < C_{1/2} < \frac{1{,}141{,}832}{1{,}000{,}000}
+\qquad \bigl(C_{1/2} \approx 1.1418316262804377\bigr).
+\end{equation}
+\item \emph{(Improper integration by parts on bounded continuous trajectories and Ces\`aro maximal bound.)} For every continuous $g : \R \to \R$ satisfying $|g(u)| \le B$ on $[0, \infty)$ and every $t_0 > 0$,
+\begin{equation}\label{eq:ergodic-ibp}
+\int_0^\infty \psi_{1/2}(s)\,g(t_0^2 s)\,ds
+= \int_0^\infty \bigl(-s\,\psi_{1/2}'(s)\bigr)\left(\frac{1}{t_0^2 s}\int_0^{t_0^2 s} g(u)\,du\right)ds.
+\end{equation}
+On any measure space $(X, \mu)$, if $(M_r)_{r > 0}$ satisfies $a\,\mu(\{\sup_{r > 0}|M_r f| > a\}) \le \|f\|_{L^1(\mu)}$ for all $a > 0$, then the Ces\`aro-subordinated maximal operator
+\[
+P_* f(x) := \sup_{t > 0}\left|\int_0^\infty \bigl(-s\,\psi_{1/2}'(s)\bigr)\,M_{t^2 s} f(x)\,ds\right|
+\]
+satisfies, for every $\lambda > 0$,
+\begin{equation}\label{eq:poisson-weak}
+\lambda\,\mu\bigl(\{x \in X : P_* f(x) > \lambda\}\bigr)
+\le C_{1/2}\,\|f\|_{L^1(\mu)}
+< \frac{1{,}141{,}832}{1{,}000{,}000}\,\|f\|_{L^1(\mu)}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\section{Abstract Partial Balayage and the Real Constant \texorpdfstring{$\le 2$}{<= 2}}\label{sec:real-two}
+
+\subsection{Analytic Intuition: Why Signed Clamping Saves a Factor of Two}
+
+Suppose an operator $T$ is $L^2(\mu)$-contractive ($\|T h\|_{L^2(\mu)} \le \|h\|_{L^2(\mu)}$) and admits, for each nonnegative source $g \ge 0$ and threshold $\lambda > 0$, a partial-balayage pair $(u, \nu)$ solving an obstacle problem $(L + \varepsilon)u + \nu = g$ with $u \ge 0$, $0 \le \nu \le \lambda$, $\int \nu\,d\mu \le \int g\,d\mu$, $\lambda\,\mu(\{u > 0\}) \le \int g\,d\mu$, and $T g = T\nu$ outside $\Omega = \{u > 0\}$. For nonnegative $g \ge 0$, Chebyshev's inequality outside $\Omega$ gives
+\[
+\mu(\{\|T g\| > \lambda\}) \le \mu(\Omega) + \frac{1}{\lambda^2}\int_X \|T\nu\|^2\,d\mu
+\le \frac{1}{\lambda}\int_X g\,d\mu + \frac{1}{\lambda^2}\int_X \nu^2\,d\mu \le \frac{2}{\lambda}\|g\|_{L^1(\mu)}.
+\]
+Decomposing a \emph{signed} input $f = f^+ - f^-$ naively at threshold $\lambda/2$ doubles the constant from $2$ to $4$. Instead, clamping $f^+$ and $f^-$ separately at the \emph{full} height $\lambda$ (as in~\cite{OSS2026,Lin2026,CJLL2026,GutierrezManfredi2026}) produces densities $0 \le \mu_\pm \le \lambda$ whose cross-term $-2\mu_+\mu_- \le 0$ drops out of the square:
+\[
+(\mu_+ - \mu_-)^2 = \mu_+^2 - 2\mu_+\mu_- + \mu_-^2 \le \mu_+^2 + \mu_-^2 \le \lambda(\mu_+ + \mu_-),
+\]
+preserving $1 + 1 = 2$ with zero loss. In concrete PDE realizations (Remark~\ref{rem:cjll-priority}), a Tikhonov shift $L_\phi + \varepsilon I$ ($\varepsilon > 0$) provides $L^2$ coercivity on infinite-volume spaces before passing to $\varepsilon_k \downarrow 0$ via the Fatou clause of Theorem~\ref{thm:real-two}(a).
+
+\subsection{Proof of Theorem~\ref{thm:real-two}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:real-two}]
+\emph{(a)} Let $\Omega := \{x \in X : u_+(x) > 0\} \cup \{x \in X : u_-(x) > 0\}$ and $\mu_{\mathrm{bal}} := \mu_+ - \mu_-$. By subadditivity and the active-set bounds for $u_\pm$,
+\begin{equation}\label{eq:omega-union}
+\lambda\,\mu(\Omega) \le \lambda\,\mu(\{u_+ > 0\}) + \lambda\,\mu(\{u_- > 0\})
+\le \int_X f^+\,d\mu + \int_X f^-\,d\mu = \|f\|_{L^1(\mu)}.
+\end{equation}
+For $\mu$-a.e.\ $x \in X$, $0 \le \mu_+(x) \le \lambda$ and $0 \le \mu_-(x) \le \lambda$, so $\mu_+(x)\mu_-(x) \ge 0$ and $\mu_\pm(x)^2 \le \lambda\,\mu_\pm(x)$. Thus, $\mu$-a.e.,
+\begin{equation}\label{eq:signed-clamp}
+\mu_{\mathrm{bal}}(x)^2 = \bigl(\mu_+(x) - \mu_-(x)\bigr)^2 = \mu_+(x)^2 - 2\mu_+(x)\mu_-(x) + \mu_-(x)^2
+\le \lambda\bigl(\mu_+(x) + \mu_-(x)\bigr).
+\end{equation}
+Since $\mu_+, \mu_- \in L^1(\mu)$ and $\mu_{\mathrm{bal}}^2$ is measurable and dominated by $\lambda(\mu_+ + \mu_-) \in L^1(\mu)$, we have $\mu_{\mathrm{bal}} \in L^2(\mu)$ and
+\[
+\int_X \mu_{\mathrm{bal}}^2\,d\mu \le \lambda\int_X (\mu_+ + \mu_-)\,d\mu
+\le \lambda\left(\int_X f^+\,d\mu + \int_X f^-\,d\mu\right) = \lambda\,\|f\|_{L^1(\mu)}.
+\]
+By the $L^2(\mu)$ contractivity hypothesis and Markov's inequality on $\{\|T\mu_{\mathrm{bal}}\| \ge \lambda\}$,
+\begin{equation}\label{eq:cheb-bal}
+\lambda^2\,\mu\bigl(\{\|T\mu_{\mathrm{bal}}\| \ge \lambda\}\bigr)
+\le \int_X \|T\mu_{\mathrm{bal}}\|^2\,d\mu
+\le \int_X \mu_{\mathrm{bal}}^2\,d\mu \le \lambda\,\|f\|_{L^1(\mu)},
+\end{equation}
+so $\lambda\,\mu(\{\|T\mu_{\mathrm{bal}}\| \ge \lambda\}) \le \|f\|_{L^1(\mu)}$. Since $\|T f(x)\| = \|T\mu_{\mathrm{bal}}(x)\|$ for $\mu$-a.e.\ $x \notin \Omega$, $\{x : \|T f(x)\| > \lambda\}$ is contained up to a $\mu$-null set in $\Omega \cup \{x : \|T\mu_{\mathrm{bal}}\| \ge \lambda\}$. Combining~\eqref{eq:omega-union} and~\eqref{eq:cheb-bal} yields~\eqref{eq:real-two}.
+
+For the Fatou limit preservation, fix $a > 0$ and let $M_k$ be a measurable hull of $A_k := \{x : \|F_k(x)\| > a\}$ with $\mu(M_k) = \mu(A_k)$ (avoiding measurability assumptions on $F_k$). Whenever $\|F_k(x)\| \to \|F(x)\|$ and $\|F(x)\| > a$, there exists $N \in \N$ such that $\|F_k(x)\| > a$ (hence $x \in M_k$) for all $k \ge N$. Thus $\{x : \|F(x)\| > a\}$ is contained up to a $\mu$-null set in the measurable set $L := \bigcup_{N=0}^\infty \bigcap_{k \ge N} M_k$, whose indicator satisfies $\mathbf{1}_L(x) \le \liminf_{k \to \infty} \mathbf{1}_{M_k}(x)$ everywhere. By Fatou's lemma,
+\begin{align*}
+a\,\mu\bigl(\{\|F\| > a\}\bigr)
+&\le a\int_X \mathbf{1}_L\,d\mu
+\le a\int_X \liminf_{k \to \infty} \mathbf{1}_{M_k}\,d\mu \\
+&\le \liminf_{k \to \infty} a\,\mu(M_k)
+= \liminf_{k \to \infty} a\,\mu(A_k) \le 2\,\|f\|_{L^1(\mu)}.
+\end{align*}
+
+\emph{(b)} Equip $G_2 \times G_1$ with the Hilbert-sum seminorm $\|(v_2, v_1)\|_c := \sqrt{\|v_2\|^2 + c\|v_1\|^2}$ ($c \ge 0$, with the triangle inequality verified by Cauchy--Schwarz) and set $T g(x) := (\mathrm{Hess}(\mathrm{Res}\,g)(x), \mathrm{Grad}(\mathrm{Res}\,g)(x))$. Since $c \ge 0$, $\|\mathrm{Hess}(\mathrm{Res}\,f)(x)\| \le \|T f(x)\|_c$ pointwise, giving the first inequality in~\eqref{eq:joint-bochner}. Moreover, $\|T(\mu_+ - \mu_-)(x)\|_c^2 = \|\mathrm{Hess}(\mathrm{Res}(\mu_+ - \mu_-))(x)\|^2 + c\|\mathrm{Grad}(\mathrm{Res}(\mu_+ - \mu_-))(x)\|^2$, whose $\mu_\phi$-integral is bounded by $\int_M |L_\phi(\mathrm{Res}(\mu_+ - \mu_-))|^2\,d\mu_\phi \le \int_M (\mu_+ - \mu_-)^2\,d\mu_\phi$. Applying part~(a) to $T$ yields~\eqref{eq:joint-bochner}.
+\end{proof}
+
+\section{Angular Projection Averaging, the Constant \texorpdfstring{$\frac{8}{\pi}$}{8/pi}, and Mean Sensitivity}\label{sec:complex}
+
+\subsection{Geometric Intuition: Simultaneous Clamping vs.\ Coordinate Splitting}
+
+Extending a real-linear operator $T$ componentwise via $T(f_1 + i f_2) = T f_1 + i T f_2$ into a real inner product space gives the complex modulus $\|T f(x)\|_\C = \sqrt{\|T f_1(x)\|^2 + \|T f_2(x)\|^2}$. Applying Theorem~\ref{thm:real-two} separately to $f_1$ and $f_2$ at threshold $\lambda/\sqrt{2}$ loses $\sqrt{2}$ from the threshold and $\sqrt{2}$ from $|f_1| + |f_2| \le \sqrt{2}|f|$, giving $4$. Clamping all four nonnegative parts $f_1^+, f_1^-, f_2^+, f_2^-$ simultaneously at the \emph{full} threshold $\lambda$ yields the four-quadrant estimate
+\begin{equation}\label{eq:four-quad}
+\lambda\,\mu\bigl(\{\|T f\|_\C > \lambda\}\bigr) \le 2\int_X \bigl(|\operatorname{Re} f| + |\operatorname{Im} f|\bigr)\,d\mu \le 2\sqrt{2}\,\|f\|_{L^1(\mu;\,\C)}.
+\end{equation}
+As observed by Guti\'errez and Manfredi~\cite[Remark~5.2]{GutierrezManfredi2026}, the left-hand side of~\eqref{eq:four-quad} is invariant under global phase rotations $f \mapsto e^{i\theta} f$ ($\theta \in [0, 2\pi]$), whereas averaging $|\operatorname{Re}(e^{i\theta}\zeta)| + |\operatorname{Im}(e^{i\theta}\zeta)|$ over $\theta \in [0, 2\pi]$ replaces the worst-case $\sqrt{2}$ by $\frac{1}{2\pi}\int_0^{2\pi}(|\cos\theta| + |\sin\theta|)\,d\theta = \frac{4}{\pi}$, sharpening $2\sqrt{2}$ to $\frac{8}{\pi}$.
+
+\subsection{Proof of Theorem~\ref{thm:eight-over-pi}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:eight-over-pi}]
+\emph{(a)} Splitting $[0, 2\pi]$ into the four quadrants $[0, \frac{\pi}{2}]$, $[\frac{\pi}{2}, \pi]$, $[\pi, \frac{3\pi}{2}]$, and $[\frac{3\pi}{2}, 2\pi]$, on each quadrant $|\cos\theta|$ and $|\sin\theta|$ have constant sign and integrate to $1 + 1 = 2$, so $\int_0^{2\pi} (|\cos\theta| + |\sin\theta|)\,d\theta = 4 \times 2 = 8$. For $\zeta = |\zeta| e^{i\alpha} \in \C$, $e^{i\theta}\zeta = |\zeta| e^{i(\theta + \alpha)}$, so by $2\pi$-periodicity of $u \mapsto |\cos u| + |\sin u|$,
+\[
+2 \cdot \frac{1}{2\pi}\int_0^{2\pi} \bigl(|\operatorname{Re}(e^{i\theta}\zeta)| + |\operatorname{Im}(e^{i\theta}\zeta)|\bigr)\,d\theta
+= \frac{|\zeta|}{\pi}\int_0^{2\pi} \bigl(|\cos(\theta + \alpha)| + |\sin(\theta + \alpha)|\bigr)\,d\theta = \frac{8}{\pi}\,|\zeta|.
+\]
+For the numerical hierarchy: squaring $\frac{2}{\sqrt{\pi}} < \sqrt{\frac{\pi}{2}}$ reduces to $8 < \pi^2$ ($\pi > 3 \implies \pi^2 > 9 > 8$); squaring $\sqrt{\frac{\pi}{2}} < \frac{8}{\pi}$ reduces to $\pi^3 < 128$ ($\pi < 4 \implies \pi^3 < 64 < 128$); $\frac{8}{\pi} < 2\sqrt{2}$ reduces to $8 < \pi^2$; and $2\sqrt{2} < 4$ reduces to $8 < 16$. (On Gaussian space $(\R^n, \gamma_n)$, testing the complex linear function $f(x) = x_1 + i x_2$ yields the complex Rayleigh lower bound $\frac{2}{\sqrt{\pi}}$, while testing the real linear function $f(x) = x_1$ yields the real lower bound $\sqrt{\frac{\pi}{2}}$; see Guti\'errez and Manfredi~\cite[Corollary~5.4 and eq.~(5.17)]{GutierrezManfredi2026}.)
+
+\emph{(b)} Let $f \in L^1(\mu; \C)$ and $\lambda > 0$. Setting $\theta = 0$ in the four-quadrant hypothesis gives $\lambda\,\mu(\{N_T f > \lambda\}) \le 2\int_X (|\operatorname{Re} f| + |\operatorname{Im} f|)\,d\mu < \infty$, so $\mu(\{N_T f > \lambda\}) < \infty$. To apply Fubini's theorem without assuming that $(X, \mu)$ is $\sigma$-finite, let $f_0$ be a strongly measurable representative of $f$ and set $S := \{x \in X : f_0(x) \ne 0\} = \bigcup_{m=1}^\infty \{x \in X : \|f_0(x)\| \ge \frac{1}{m}\}$. By Markov's inequality, $\frac{1}{m}\mu(\{\|f_0\| \ge \frac{1}{m}\}) \le \|f\|_{L^1(\mu)} < \infty$, so $\mu|_S$ is $\sigma$-finite and $f = 0$ $\mu$-a.e.\ outside $S$. Applying Tonelli/Fubini on $[0, 2\pi] \times (S, \mu|_S)$ and part~(a),
+\begin{align*}
+2\pi \cdot \lambda\,\mu\bigl(\{N_T f > \lambda\}\bigr)
+&= \int_0^{2\pi} \lambda\,\mu\bigl(\{N_T(e^{i\theta}f) > \lambda\}\bigr)\,d\theta \\
+&\le 2\int_S \left(\int_0^{2\pi} \bigl(|\operatorname{Re}(e^{i\theta}f(x))| + |\operatorname{Im}(e^{i\theta}f(x))|\bigr)\,d\theta\right)d\mu(x)
+= 16\,\|f\|_{L^1(\mu;\,\C)}.
+\end{align*}
+Dividing by $2\pi > 0$ yields~\eqref{eq:complex-eight-pi}.
+
+\emph{(c)} For $g = e^{i\theta}f$, real-linearity of $H_\phi$ and $G_\phi$ gives $H_\phi(\operatorname{Re} g) = (\cos\theta) H_\phi f_1 - (\sin\theta) H_\phi f_2$ and $H_\phi(\operatorname{Im} g) = (\sin\theta) H_\phi f_1 + (\cos\theta) H_\phi f_2$, and similarly for $G_\phi$. In any real inner product space,
+\[
+\|(\cos\theta) u - (\sin\theta) w\|^2 + \|(\sin\theta) u + (\cos\theta) w\|^2
+= (\cos^2\theta + \sin^2\theta)(\|u\|^2 + \|w\|^2) = \|u\|^2 + \|w\|^2,
+\]
+since $-2\cos\theta\sin\theta\langle u, w\rangle + 2\sin\theta\cos\theta\langle u, w\rangle = 0$. Hence $J_c(e^{i\theta}f) = J_c(f)$ pointwise. Combined with the assumed four-quadrant estimate on $J_c(e^{i\theta}f)$, part~(b) gives $\lambda\,\mu(\{J_c(f) > \lambda\}) \le \frac{8}{\pi}\|f\|_{L^1(\mu;\,\C)}$, and $\sqrt{\|H_\phi f_1\|^2 + \|H_\phi f_2\|^2} \le J_c(f)$ since $c \ge 0$.
+
+\emph{(d)} On a probability space $(X, \mu)$ ($\mu(X) = 1$), exact mass conservation $\int_X \mu_\pm\,d\mu = \int_X f^\pm\,d\mu$ gives $\bar{\mu}_{\mathrm{bal}} := \int_X (\mu_+ - \mu_-)\,d\mu = \int_X f\,d\mu$. Using $0 \le \mu_\pm \le \lambda$ and~\eqref{eq:signed-clamp},
+\[
+\int_X \bigl(\mu_{\mathrm{bal}}(x) - \bar{\mu}_{\mathrm{bal}}\bigr)^2\,d\mu(x)
+= \int_X \mu_{\mathrm{bal}}(x)^2\,d\mu(x) - \bar{\mu}_{\mathrm{bal}}^2
+\le \lambda\int_X |f|\,d\mu - \left(\int_X f\,d\mu\right)^2,
+\]
+which is nonnegative since $\lambda > \int_X |f|\,d\mu \ge |\int_X f\,d\mu|$. Markov's inequality on $\{\|T\mu_{\mathrm{bal}}\| \ge \lambda\}$ with the variance contraction hypothesis gives $\lambda\,\mu(\{\|T\mu_{\mathrm{bal}}\| \ge \lambda\}) \le \int_X |f|\,d\mu - \frac{1}{\lambda}(\int_X f\,d\mu)^2$. Since $\|T f\| \le \|T\mu_{\mathrm{bal}}\|$ $\mu$-a.e.\ outside $\Omega$ and $\lambda\,\mu(\Omega) \le \int_X |f|\,d\mu$, subadditivity yields~\eqref{eq:mean-sensitive}.
+\end{proof}
+
+\section{Constant-Drift Order-2 Hessians on \texorpdfstring{$(\R^n, e^{2\langle v, x\rangle}dx)$}{(R\^{}n, exp(2<v,x>)dx)}}\label{sec:drift-order2}
+
+\subsection{Geometric Intuition: Flat Curvature with Infinite Drift Measure}
+
+Consider the constant-drift diffusion operator $L_v u = \Delta u + 2\langle v, \nabla u\rangle$ ($v \in \R^n$) on $\R^n$. Whenever $v \ne 0$, $L_v$ is non-symmetric with respect to unweighted Lebesgue measure $dx$, whereas relative to the exponential weight $d\mu_v(x) = e^{2\langle v, x\rangle}dx = e^{-\phi_v(x)}dx$ ($\phi_v(x) = -2\langle v, x\rangle$), integration by parts makes $-L_v$ symmetric and nonnegative: $\int_{\R^n} (-L_v u)w\,d\mu_v = \int_{\R^n} \langle \nabla u, \nabla w\rangle\,d\mu_v$. Although $(\R^n, \mu_v)$ has infinite total volume and exponential volume growth in the half-space $\langle v, x\rangle > 0$, the affine potential satisfies $\nabla^2 \phi_v \equiv 0$ ($\operatorname{Ric}_{\phi_v} \equiv 0$), and unitary ground-state conjugation by $e^{-\langle v, x\rangle}$ intertwines $-L_v$ on $L^2(\mu_v)$ with $-\Delta + \|v\|^2$ on $L^2(\R^n, dx)$, making the conjugated symbol of $\nabla^2(-L_v)^{-1}$ an exact Hilbert--Schmidt isometry.
+
+\subsection{Proof of Theorem~\ref{thm:drift-order2}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:drift-order2}]
+\emph{(a)} For fixed $v \in \R^n$, $y \mapsto 2\langle v, y\rangle$ is continuous and $\R$-linear, so its first Fr\'echet derivative at every $x \in \R^n$ is the constant linear functional $w \mapsto 2\langle v, w\rangle$, and its second Fr\'echet derivative vanishes identically: $D^2(2\langle v, \cdot\rangle)(x) = 0$. Moreover, $4\langle v, \xi\rangle^2 \ge 0$ implies $\frac{\|\xi\|^4}{\|\xi\|^4 + 4\langle v, \xi\rangle^2} \le 1$.
+
+For twice-differentiable $h : \R^n \to \R$, differentiating $(U_v h)(z) = e^{-\langle v, z\rangle} h(z)$ along the standard basis $e_i$ gives $\partial_i(U_v h) = e^{-\langle v, \cdot\rangle}(\partial_i h - v_i h)$ and $\partial_{ii}(U_v h) = e^{-\langle v, \cdot\rangle}(\partial_{ii} h - 2v_i \partial_i h + v_i^2 h)$. Summing over $i = 1, \dots, n$ and adding $2\langle v, \nabla(U_v h)\rangle = e^{-\langle v, \cdot\rangle}(2\langle v, \nabla h\rangle - 2\|v\|^2 h)$ cancels the first-order drift terms, leaving $-e^{\langle v, x\rangle}\,L_v(U_v h)(x) = -\Delta h(x) + \|v\|^2 h(x)$. Under $U_v : L^2(\R^n, dx) \to L^2(\mu_v)$, the conjugated Hessian operator $(\nabla - v)^{\otimes 2}(-\Delta + \|v\|^2)^{-1}$ has matrix Fourier symbol $\frac{(i\xi_j - v_j)(i\xi_k - v_k)}{\|\xi\|^2 + \|v\|^2}$; since $|i\xi_j - v_j|^2 = \xi_j^2 + v_j^2$, summing over $j, k$ gives $\sum_{j,k=1}^n |(i\xi_j - v_j)(i\xi_k - v_k)|^2 = (\|\xi\|^2 + \|v\|^2)^2$. In dimension $n = 1$ with $v_1 \ne 0$, $-1 + \frac{2v_1}{v_1 + i\xi_1} = \frac{v_1 - i\xi_1}{v_1 + i\xi_1}$, whose numerator and denominator have equal nonzero modulus $\sqrt{v_1^2 + \xi_1^2}$, so $|m_{v_1}(\xi_1)| = 1$.
+
+\emph{(b)} For $f_{\mathrm{real}} \in L^1(\mu_v; \R)$, the assumed balayage densities $\mu_\pm \in L^1(\mu_v)$ satisfy $0 \le \mu_\pm \le \lambda$ $\mu_v$-a.e., hence $\mu_{\mathrm{bal}} := \mu_+ - \mu_-$ is $\mu_v$-a.e.\ strongly measurable and $\mu_{\mathrm{bal}} \in L^2(\mu_v)$. Applying the $L^2(\mu_v)$ contractivity hypothesis to $\mu_{\mathrm{bal}}$ and invoking Theorem~\ref{thm:real-two}(a) yields $\lambda\,\mu_v(\{\|H_v f_{\mathrm{real}}\| > \lambda\}) \le 2\|f_{\mathrm{real}}\|_{L^1(\mu_v)}$. For $f_{\mathrm{cplx}} \in L^1(\mu_v; \C)$ and $\theta \in \R$, set $g_\theta := e^{i\theta} f_{\mathrm{cplx}} = g_{\theta,1} + i g_{\theta,2}$. Let $(u_{j,\pm}, \mu_{j,\pm})$ ($j \in \{1, 2\}$) be the assumed balayage pairs for $g_{\theta,j}$ at height $\lambda$, and set $\Omega_\theta := \{u_{1,+} > 0\} \cup \{u_{1,-} > 0\} \cup \{u_{2,+} > 0\} \cup \{u_{2,-} > 0\}$. Then $\lambda\,\mu_v(\Omega_\theta) \le \int_{\R^n} (|g_{\theta,1}| + |g_{\theta,2}|)\,d\mu_v$, while $\mu_v$-a.e.\ outside $\Omega_\theta$ one has $\|H_v g_{\theta,1}\|^2 + \|H_v g_{\theta,2}\|^2 = \|H_v(\mu_{1,+} - \mu_{1,-})\|^2 + \|H_v(\mu_{2,+} - \mu_{2,-})\|^2$, whose $\mu_v$-integral is at most $\lambda\int_{\R^n}(|g_{\theta,1}| + |g_{\theta,2}|)\,d\mu_v$. Markov's inequality gives the four-quadrant bound~\eqref{eq:four-quad} for every $\theta \in \R$, so Theorem~\ref{thm:eight-over-pi}(c) (with $c = 0$, $G_\phi = 0$) yields $\frac{8}{\pi}$.
+\end{proof}
+
+\section{The Unconditional \texorpdfstring{$\frac{1}{\log 2}$}{1/log 2} Theorem for the 1D Constant-Drift Hessian}\label{sec:bellman}
+
+\subsection{Scale Reduction, Reflection for \texorpdfstring{$v < 0$}{v < 0}, and Free Boundaries}
+
+In dimension $n = 1$ with zero drift ($v = 0$), $\frac{d^2}{dx^2}(-\frac{d^2}{dx^2})^{-1} = -\mathrm{Id}$ has weak-type $(1,1)$ norm $1$. For $v \ne 0$, solving $-L_v u = -u'' - 2vu' = f$ via $(e^{2vx} u'(x))' = -e^{2vx} f(x)$ with $u \in \dot{H}^1(\mu_v)$ ($e^{vx} u' \in L^2(\R)$) forces the boundary flux $e^{2vx} u'(x)$ to vanish at $-\infty$ when $v > 0$ and at $+\infty$ when $v < 0$:
+\begin{itemize}[leftmargin=2em]
+\item When $v > 0$, $u'(x) = -e^{-2vx}\int_{-\infty}^x f(y)e^{2vy}\,dy$, so $u''(x) = -f(x) + 2v e^{-2vx}\int_{-\infty}^x f(y)e^{2vy}\,dy$.
+\item When $v < 0$, set $w := -v = |v| > 0$; vanishing at $+\infty$ gives $u'(x) = e^{-2vx}\int_x^\infty f(y)e^{2vy}\,dy$, so $u''(x) = -f(x) + 2|v|e^{-2vx}\int_x^\infty f(y)e^{2vy}\,dy$. Under reflection $(R f)(y) := f(-y)$, changing variables $y = -z$ maps $(x, \infty)$ to $(-\infty, -x)$ and $d\mu_v$ to $d\mu_w$, giving $(\mathcal{H}_v^{(1)} f)(x) = (\mathcal{H}_w^{(1)}(R f))(-x)$!
+\end{itemize}
+For $v > 0$, the exponential change of variables $u = e^{2vx} \in (0, \infty)$ ($du = 2v\,d\mu_v(x)$, $f(x) = 2v\,h(e^{2vx})$) conjugates $\mathcal{H}_v^{(1)}$ to $(T_H h)(u) = -h(u) + \frac{1}{u}\int_0^u h(s)\,ds$ on $L^1(0, \infty)$. On smooth functions $h$ vanishing near $0$, passing to logarithmic coordinates $u = e^t$ and setting $m(t) := e^{-t}\int_0^{e^t} h(s)\,ds$ gives $m'(t) = -(T_H h)(e^t)$ and $h(e^t) = m(t) + m'(t)$, motivating the finite-interval Bellman inequality~\eqref{eq:bellman-integral}. Along the backward contact ray $s_\parallel = -1, s_\perp = 0$ on $(r_0, 1)$, requiring zero Bellman slack $1 + \psi(r) - \psi'(r) = C(1 - r)$ with $C^1$ pasting $\psi(r_0) = \psi'(r_0) = 0$ and $\psi(1) = C - 1$, $\psi'(1) = C$ uniquely forces $r_0 = 1 - \log 2$ and $C = \frac{1}{\log 2}$. Passing from~\eqref{eq:bellman-integral} to the unconditional operator bound~\eqref{eq:hv-weak-upper} on all of $L^1$ then proceeds by compact-support continuous approximation cut off near $0$, monotone exhaustion $B \to \infty$, and $L^1$-subsequence convergence.
+
+\subsection{Proof of Theorem~\ref{thm:bellman-log2}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bellman-log2}]
+\emph{(a) Numerical separation, derivative bounds, and pointwise Bellman inequality.} Using $0.6931471803 < \log 2 < 0.6931471808$, we have $(\sqrt{2})^2 = 2 < \frac{100}{49} = (\frac{10}{7})^2$, so $\sqrt{2} < \frac{10}{7}$; $10\log 2 < 6.93148 < 7$ gives $\frac{10}{7} < \frac{1}{\log 2}$; and direct division gives $1.44269504 < \frac{1}{\log 2} < 1.44269505$.
+
+Set $r_0 := 1 - \log 2 > 0$. Differentiating~\eqref{eq:bellman-psi} on each piece gives
+\[
+\psi'(r) = \begin{cases}
+0, & r \le r_0,\\[2pt]
+\dfrac{2 e^{r-1} - 1}{\log 2}, & r_0 < r < 1,\\[5pt]
+\dfrac{1}{\log 2}, & r \ge 1.
+\end{cases}
+\]
+Since $2e^{r_0 - 1} = 2e^{-\log 2} = 1$ and $2e^{1-1} = 2$, both $\psi$ and $\psi'$ match continuously at $r = r_0$ and $r = 1$, so $\psi \in C^1(\R)$. On $(r_0, 1)$, $1 < 2e^{r-1} < 2$, proving $0 \le \psi'(r) \le \frac{1}{\log 2}$ for all $r \in \R$, and $\psi(r) \ge 0$ follows from $\psi(r_0) = 0$ and $\psi' \ge 0$.
+
+Set $C := \frac{1}{\log 2}$ and fix $r \ge 0$. Three 1D boundary inequalities hold:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+\item \emph{$\psi(r) - r\psi'(r) \le 0$:} Trivial for $r \le r_0$ ($0 \le 0$) and $r \ge 1$ ($-1 < 0$). For $r_0 < r < 1$, let $\delta := r - r_0 \in (0, \log 2)$, so $2e^{r-1} = e^\delta$; then $1 - r = \log 2 - \delta \le (\log 2)(1 - \delta) \le (\log 2)e^{-\delta}$, giving $(1 - r)e^\delta \le \log 2$ and $\psi(r) - r\psi'(r) = \frac{(1 - r)e^\delta - \log 2}{\log 2} \le 0$.
+\item \emph{$1 + \psi(r) - \psi'(r) \le C|r - 1|$:} For $r \le r_0$, $1 \le \frac{1 - r}{\log 2}$ since $\log 2 \le 1 - r$. For $r_0 < r < 1$, $1 + \psi(r) - \psi'(r) = \frac{1 - r}{\log 2} = C|r - 1|$, and for $r \ge 1$, $1 + \psi(r) - \psi'(r) = C(r - 1) = C|r - 1|$.
+\item \emph{$1 + \psi(r) + \psi'(r) \le C(r + 1)$:} Clear for $r \le r_0$ ($1 < C \le C(r + 1)$) and $r \ge 1$ (equality). For $r_0 < r < 1$, convexity of $\exp$ on $[-\log 2, 0]$ with $\theta := \frac{r - r_0}{\log 2} \in (0, 1)$ gives $2e^{r-1} \le 1 + \theta < 1 + r$ (as $r - \theta = (1 - \theta)(1 - \log 2) > 0$), so $1 + \psi(r) + \psi'(r) = \frac{4e^{r-1} - r - 1}{\log 2} \le C(r + 1)$.
+\end{enumerate}
+For arbitrary $(s_\parallel, s_\perp) \in \R^2$: if $s_\parallel^2 + s_\perp^2 < 1$, (i) and $0 \le \psi'(r) \le C$ give $\psi(r) + \psi'(r)s_\parallel \le C|r + s_\parallel| \le C\sqrt{(r + s_\parallel)^2 + s_\perp^2}$; if $s_\parallel < -1$, (ii) and $\psi' \ge 0$ give $1 + \psi(r) + \psi'(r)s_\parallel \le C|r + s_\parallel|$; if $s_\parallel > 1$, (iii) and $\psi' \le C$ give $1 + \psi(r) + \psi'(r)s_\parallel \le C(r + s_\parallel)$; and if $s_\parallel \in [-1, 1]$ with $s_\parallel^2 + s_\perp^2 \ge 1$, taking $\alpha := \frac{1 - s_\parallel}{2}, \beta := \frac{1 + s_\parallel}{2} \ge 0$ gives $1 + \psi(r) + \psi'(r)s_\parallel \le C(\alpha|r - 1| + \beta(r + 1))$ while Jensen's inequality yields $(\alpha|r - 1| + \beta(r + 1))^2 \le \alpha(r - 1)^2 + \beta(r + 1)^2 = r^2 + 2rs_\parallel + 1 \le (r + s_\parallel)^2 + s_\perp^2$, proving~\eqref{eq:bellman-pointwise}.
+
+\emph{(b) Integral Bellman bound.} Let $m : \R \to \C$ be $C^1$ with $m(a) = 0$ ($a \le b$; the real case embeds via $\R \hookrightarrow \C$). Since $\psi = 0$ on $[0, r_0]$ with $r_0 > 0$, $F(t) := e^t \psi(\|m(t)\|)$ is everywhere differentiable with continuous derivative $F'(t) = e^t(\psi(\|m(t)\|) + \psi'(\|m(t)\|)s_\parallel(t))$, where $s_\parallel(t) = \operatorname{Re}(\overline{m(t)}m'(t))/\|m(t)\|$ if $m(t) \ne 0$ and $0$ otherwise, and $s_\perp(t) := \operatorname{Im}(\overline{m(t)}m'(t))/\|m(t)\|$ if $m(t) \ne 0$ and $\|m'(t)\|$ otherwise. Since $s_\parallel^2 + s_\perp^2 = \|m'\|^2$ and $(\|m\| + s_\parallel)^2 + s_\perp^2 = \|m + m'\|^2$, multiplying~\eqref{eq:bellman-pointwise} by $e^t$, integrating over $[a, b]$, and using $F(a) = 0 \le F(b)$ gives~\eqref{eq:bellman-integral}.
+
+\emph{(c) Unconditional operator-level upper bounds on $L^1$.} It suffices to prove the complex $T_H$ bound in~\eqref{eq:hv-weak-upper} (the real case follows via $\R \hookrightarrow \C$).
+\begin{enumerate}[label=\emph{Step~\arabic*:},leftmargin=3.6em]
+\item \emph{Continuous profiles vanishing near $0$.} Suppose $g : \R \to \C$ is continuous, $g|_{(0,\infty)} \in L^1(0, \infty)$, and $g(u) = 0$ for all $u \le \delta$ ($\delta > 0$). Fix $\lambda > 0$, set $g_1 := \lambda^{-1} g$, $G_1(u) := \int_0^u g_1(s)\,ds$, and $m(t) := e^{-t} G_1(e^t)$. Then $m \in C^1(\R)$, $m(\log\delta) = 0$, $\|m'(t)\| = \lambda^{-1}\|(T_H g)(e^t)\|$, and $\|m(t) + m'(t)\| = \lambda^{-1}\|g(e^t)\|$. Since $(T_H g)(u) = 0$ on $(0, \delta]$, for any $B > \delta$ the set $S_B := \{u \in (0, B] : \|(T_H g)(u)\| > \lambda\}$ lies in $(\delta, B]$ and satisfies
+\begin{align*}
+|S_B| &= \int_{\log\delta}^{\log B} \mathbf{1}_{S_B}(e^t)\,e^t\,dt
+\le \int_{\log\delta}^{\log B} \mathbf{1}_{\{\|m'(t)\| \ge 1\}}\,e^t\,dt \\
+&\le \frac{1}{\log 2}\int_{\log\delta}^{\log B} \|m(t) + m'(t)\|\,e^t\,dt
+\le \frac{1}{\lambda\log 2}\int_0^\infty \|g(u)\|\,du
+\end{align*}
+by~\eqref{eq:bellman-integral} and the substitution $u = e^t$. Monotone exhaustion $(0, \infty) = \bigcup_{N=1}^\infty (0, \delta + N]$ sends $B \to \infty$, giving $\lambda\,|\{u > 0 : \|(T_H g)(u)\| > \lambda\}| \le \frac{1}{\log 2}\|g\|_{L^1(0,\infty)}$.
+\item \emph{Density passage to general $h \in L^1((0, \infty); \C)$.} Extend $h$ by $0$ on $(-\infty, 0]$ to $h_0 \in L^1(\R; \C)$. For $\delta_k := \frac{1}{k+2} \downarrow 0$, choose $\varphi_k \in C_c(\R; \C)$ with $\|h_0 - \varphi_k\|_{L^1(\R)} \le \delta_k$, and multiply by the continuous ramp $\chi_k(u) := \max(0, \min(1, \frac{u - \delta_k}{\delta_k}))$ (which vanishes on $(-\infty, \delta_k]$ and equals $1$ on $[2\delta_k, \infty)$) to form $g_k := \chi_k \varphi_k$. Then $\|g_k - h_0\|_{L^1(\R)} \le \int_0^{2\delta_k} \|h_0(u)\|\,du + \delta_k \to 0$ by dominated convergence. Extracting an a.e.-convergent subsequence $g_{k_j} \to h$ on $(0, \infty)$, for every $u > 0$ we also have $\bigl\|\int_0^u g_{k_j}(s)\,ds - \int_0^u h(s)\,ds\bigr\| \le \|g_{k_j} - h_0\|_{L^1(\R)} \to 0$, hence $(T_H g_{k_j})(u) \to (T_H h)(u)$ for a.e.\ $u > 0$. Since $\|g_{k_j}\|_{L^1(0,\infty)} \to \|h\|_{L^1(0,\infty)}$, applying Step~1 to $g_{k_j}$ and Fatou's lemma (as in Theorem~\ref{thm:real-two}(a) with $\eta$-room) proves $\lambda\,|\{u > 0 : \|(T_H h)(u)\| > \lambda\}| \le \frac{1}{\log 2}\|h\|_{L^1(0,\infty)}$.
+\item \emph{Exponential pushforward ($v > 0$) and reflection ($v < 0$).} For $v > 0$ and $f \in L^1(\mu_v; \C)$, set $h(u) := \frac{1}{2v} f(\frac{\log u}{2v})$ ($u > 0$). By the 1D Jacobian formula for $\varphi(x) = e^{2vx}$, $\|h\|_{L^1(0,\infty)} = \|f\|_{L^1(\mu_v)}$, $\|(\mathcal{H}_v^{(1)} f)(x)\| = 2v\,\|(T_H h)(e^{2vx})\|$, and $2v\,\mu_v(\{\|\mathcal{H}_v^{(1)} f\| > \lambda\}) = |\{u > 0 : \|(T_H h)(u)\| > \frac{\lambda}{2v}\}|$, so Step~2 at threshold $\frac{\lambda}{2v}$ yields~\eqref{eq:hv-weak-upper}. For $v < 0$, setting $w := -v > 0$ and $g(y) := f(-y) \in L^1(\mu_w; \C)$, measure-preserving reflection $x \mapsto -x$ gives $\|g\|_{L^1(\mu_w)} = \|f\|_{L^1(\mu_v)}$ and $\mu_v(\{\|\mathcal{H}_v^{(1)} f\| > \lambda\}) = \mu_w(\{\|\mathcal{H}_w^{(1)} g\| > \lambda\})$, reducing to $w > 0$.
+\end{enumerate}
+
+\emph{(d) Matching extremal lower bounds over $\R$ and $\C$ for all $v \ne 0$.} For $M > 1$ and $0 < \varepsilon < 1$, set $u_0 := e^{M-1} > 1$, $B := 2u_0 = 2e^{M-1}$, and define $h_{M,\varepsilon} : (0, \infty) \to \R$ by
+\[
+h_{M,\varepsilon}(u) := \frac{M}{\varepsilon}\,\mathbf{1}_{(0, \varepsilon)}(u) + (M - 1 - \log u)\,\mathbf{1}_{(1, B)}(u).
+\]
+Using $\frac{d}{du}(u(M - \log u)) = M - 1 - \log u$, $\int_0^\infty |h_{M,\varepsilon}(u)|\,du = M + (u_0 - M) + (B\log 2 - u_0) = B\log 2$. On $E := (\varepsilon, 1) \cup (1, B)$ of measure $B - \varepsilon$: for $u \in (\varepsilon, 1)$, $|(T_H h_{M,\varepsilon})(u)| = \frac{M}{u} > 1$; for $u \in (1, B)$, $\int_0^u h_{M,\varepsilon}(s)\,ds = u(M - \log u)$ and $(T_H h_{M,\varepsilon})(u) = -(M - 1 - \log u) + (M - \log u) = 1$. If $C_{H,\R} < \frac{1}{\log 2}$ were a valid real weak-$(1,1)$ constant (necessarily $C_{H,\R} > 0$), setting $\eta := 1 - C_{H,\R}\log 2 > 0$, $\delta := \min(\frac{1}{2}, \frac{\eta}{3})$, $M := 2$, $\varepsilon := \min(\frac{1}{2}, \delta B)$, and $\lambda := 1 - \delta$ would give $(1 - 2\delta) \le (1 - \delta)(1 - \frac{\varepsilon}{B}) \le C_{H,\R}\log 2 = 1 - \eta < 1 - 2\delta$, a contradiction. Thus $C_{H,\R} \ge \frac{1}{\log 2}$. Testing the complex-valued profile $1 \cdot h_{M,\varepsilon} : (0, \infty) \to \C$ gives identical norm and exceedance set, so $C_{H,\C} \ge \frac{1}{\log 2}$. For $v > 0$, testing $f(x) := 2v\,h_{M,\varepsilon}(e^{2vx})$ on $E_x := (\frac{\log\varepsilon}{2v}, 0) \cup (0, \frac{\log B}{2v})$ ($\mu_v(E_x) = \frac{B - \varepsilon}{2v}$) gives $C_{v,\R}, C_{v,\C} \ge \frac{1}{\log 2} > \sqrt{2}$, and for $v < 0$ ($w = -v > 0$), testing $x \mapsto f(-x)$ transfers the same lower bound via $x \mapsto -x$ reflection.
+\end{proof}
+
+\section{Dunkl--Schr\"odinger Halving and the Spherical-to-OU Bridge}\label{sec:dunkl-poincare}
+
+\subsection{Analytic Context: Normal Contractions, Eigenvalue Limits, and \texorpdfstring{\lean{heig}}{heig}}
+
+For a root system $R \subset \R^n \setminus \{0\}$ with reflection group $W$, multiplicity $k \ge 0$, and weight $d\nu_k(x) = \prod_{\alpha \in R_+} |\langle \alpha, x\rangle|^{2k(\alpha)}\,dx$, every normal contraction $\Phi : \R \to \R$ ($\Phi(0) = 0$, $|\Phi(a) - \Phi(b)| \le |a - b|$) decreases both the nonlocal reflection difference $|\Phi(u(x)) - \Phi(u(\sigma_\alpha x))|^2 \le |u(x) - u(\sigma_\alpha x)|^2$ and $V(x)\Phi(u(x))^2 \le V(x)u(x)^2$ ($V \ge 0$) pointwise (verified algebraically in \lean{DunklOrnsteinUhlenbeckAndPoincareLimit.lean}). This motivates replacing the Duhamel splitting bound $2(M_k + 2)$ of~\cite[Corollary~6.1]{MukherjeeDunkl2026} by direct obstacle truncation under the explicit reflected-orbit balayage and four-quadrant hypotheses of Theorem~\ref{thm:dunkl}.
+
+On $S^{n-1}(\sqrt{n})$, degree-$k$ spherical harmonics have rescaled Laplace--Beltrami eigenvalue $\lambda_{k,n} = \frac{k(n - 2 + k)}{n} \to k$, so the rescaled spherical heat multiplier $e^{-t\lambda_{k,n}}$ converges to the Ornstein--Uhlenbeck heat/Mehler multiplier $e^{-tk}$. Note carefully how Theorem~\ref{thm:poincare}(b) interfaces with geometry: its hypothesis \lean{heig} ($P_n Q_{j,n} = e^{-tj} Q_{j,n}$) holds literally when $P_n$ is radial harmonic extension to radius $r = e^{-t}$ inside the ball (as in Knopf~\cite[eq.~(1), p.~105]{Knopf1986}), which multiplies degree-$j$ spherical harmonics by $r^j = e^{-tj}$ at every $n$; for the spherical heat operator $e^{t\Delta_{S_n}}$ itself, the finite-$n$ eigenvalue is $e^{-t\lambda_{j,n}}$ rather than $e^{-tj}$, so passing to $e^{-tj}$ combines Theorem~\ref{thm:poincare}(b) with the scalar limit $e^{-t\lambda_{j,n}} - e^{-tj} \to 0$ of Theorem~\ref{thm:poincare}(a).
+
+\subsection{Proofs of Theorems~\ref{thm:dunkl} and~\ref{thm:poincare}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:dunkl}]
+Since $M_k \ge 0$, $M_k + 2 > 0$, hence $M_k + 2 < 2(M_k + 2)$. Let $f_r \in L^1(\nu_k; \R)$ and $\lambda > 0$, and let $(u_+, u_-, \mu_+, \mu_-, \Omega^\sharp)$ be the assumed reflected-orbit signed balayage tuple at height $\lambda$, with $\Omega := \{u_+ > 0\} \cup \{u_- > 0\}$. By~\eqref{eq:omega-union} and $\nu_k(\Omega^\sharp) \le (M_k + 1)\nu_k(\Omega)$, we have $\lambda\,\nu_k(\Omega^\sharp) \le (M_k + 1)\|f_r\|_{L^1(\nu_k)}$. Meanwhile, $\mu_{\mathrm{bal}} := \mu_+ - \mu_-$ is $\nu_k$-a.e.\ strongly measurable and lies in $L^2(\nu_k)$, so~\eqref{eq:signed-clamp}, the $L^2(\nu_k)$ contractivity hypothesis, and Markov's inequality give $\lambda\,\nu_k(\{\|T\mu_{\mathrm{bal}}\| \ge \lambda\}) \le \|f_r\|_{L^1(\nu_k)}$. Since $T f_r = T\mu_{\mathrm{bal}}$ $\nu_k$-a.e.\ outside $\Omega^\sharp$, subadditivity yields $\lambda\,\nu_k(\{\|T f_r\| > \lambda\}) \le (M_k + 2)\|f_r\|_{L^1(\nu_k)}$.
+
+For $f_c \in L^1(\nu_k; \C)$, real-linearity of $T$ into the real inner product space $H$ implies (as in the proof of Theorem~\ref{thm:eight-over-pi}(c)) that $N_T(g) := \sqrt{\|T(\operatorname{Re} g)\|^2 + \|T(\operatorname{Im} g)\|^2}$ satisfies $N_T(e^{i\theta}f_c) = N_T(f_c)$ for all $\theta \in \R$. Averaging the assumed four-quadrant reflected inequality $\lambda\,\nu_k(\{N_T(e^{i\theta}f_c) > \lambda\}) \le (M_k + 2)\int_X (|\operatorname{Re}(e^{i\theta}f_c)| + |\operatorname{Im}(e^{i\theta}f_c)|)\,d\nu_k$ over $\theta \in [0, 2\pi]$ on the $\sigma$-finite support of $f_c$ multiplies $M_k + 2$ by $\frac{1}{2\pi}\cdot 8 = \frac{4}{\pi}$, establishing~\eqref{eq:dunkl-bounds}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:poincare}]
+\emph{(a)} For $n \ge 1$, $\frac{k(n - 2 + k)}{n} = k + \frac{k(k - 2)}{n} \to k$ as $n \to \infty$, so continuity of $\exp$ gives $e^{-t\lambda_{k,n}} - e^{-tk} \to 0$.
+
+\emph{(b)} Using $P_n Q_{j,n} = e^{-tj} Q_{j,n}$, linearity, $\|P_n v\| \le \|v\|$, and $0 < e^{-tj} \le 1$ ($t \ge 0$),
+\[
+\left\|P_n\left(\sum_{j=0}^K f_{j,n}\right) - \sum_{j=0}^K e^{-tj} f_{j,n}\right\|
+\le \sum_{j=0}^K \Bigl(\|P_n(f_{j,n} - Q_{j,n})\| + e^{-tj}\|Q_{j,n} - f_{j,n}\|\Bigr)
+\le 2\sum_{j=0}^K \mathrm{err}_{j,n} \longrightarrow 0.
+\]
+Next, $0 \le \frac{n-1}{n^2}\langle x, \nabla g\rangle^2 \le \frac{1}{n}\langle x, \nabla g\rangle^2 \to 0$ as $n \to \infty$. At $k = 1$, $\frac{\sqrt{k(n - 2 + k)}}{k} = \sqrt{n - 1}$; since $4\sqrt{2} < 6$ ($32 < 36$), $(2\sqrt{2} + 1)^2 = 9 + 4\sqrt{2} < 15 \le n - 1$ for all $n \ge 16$, giving $2\sqrt{2} + 1 < \sqrt{n - 1}$.
+
+\emph{(c)} At $p = 1$, $\arccos|\frac{2}{1} - 1| = \arccos 1 = 0$. For $z = \sigma + i\tau$ with $\sigma > 0$, relative to $d\gamma_n(x) = (2\pi)^{-n/2} e^{-\|x\|^2/2}\,dx$, the holomorphic Ornstein--Uhlenbeck Mehler kernel is
+\[
+K_z^{\mathrm{OU}}(x, y) = \bigl(1 - e^{-2z}\bigr)^{-n/2}\exp\!\left(-\frac{e^{-2z}(\|x\|^2 + \|y\|^2) - 2 e^{-z}\langle x, y\rangle}{2(1 - e^{-2z})}\right).
+\]
+Set $D := |1 - e^{-2z}|^2 = 1 - 2e^{-2\sigma}\cos(2\tau) + e^{-4\sigma} > 0$. Since $\operatorname{Re}\!\bigl(\frac{e^{-2z}}{1 - e^{-2z}}\bigr) = \frac{e^{-2\sigma}\cos(2\tau) - e^{-4\sigma}}{D}$, combining the kernel modulus with $e^{-\|x\|^2/2}$ gives the quadratic $x$-coefficient $A := 1 + \frac{e^{-2\sigma}\cos(2\tau) - e^{-4\sigma}}{D} = \frac{1 - e^{-2\sigma}\cos(2\tau)}{D} > 0$ (as $e^{-2\sigma} < 1$) and linear coupling $b := \operatorname{Re}\!\bigl(\frac{e^{-z}}{1 - e^{-2z}}\bigr) = \frac{e^{-\sigma}\cos\tau\,(1 - e^{-2\sigma})}{D}$. Completing the square in $x \in \R^n$ via $\int_{\R^n} e^{-\frac{A}{2}\|x\|^2 + b\langle x, y\rangle}\frac{dx}{(2\pi)^{n/2}} = A^{-n/2} e^{\frac{b^2}{2A}\|y\|^2}$ produces the prefactor $(D^{-1/4} A^{-1/2})^n = \bigl(\frac{|1 - e^{-2z}|}{1 - e^{-2\sigma}\cos(2\tau)}\bigr)^{n/2}$ and adds $+\frac{b^2}{2A}\|y\|^2$ to the $\|y\|^2$ exponent, yielding net coefficient
+\[
+\frac{b^2}{2A} - \frac{e^{-2\sigma}\cos(2\tau) - e^{-4\sigma}}{2D}
+= \frac{e^{-2\sigma}\cos^2\tau\,(1 - e^{-2\sigma})^2 - \bigl(e^{-2\sigma}\cos(2\tau) - e^{-4\sigma}\bigr)\bigl(1 - e^{-2\sigma}\cos(2\tau)\bigr)}{2 D\bigl(1 - e^{-2\sigma}\cos(2\tau)\bigr)}.
+\]
+Writing $\cos^2\tau = 1 - \sin^2\tau$ and $\cos(2\tau) = 1 - 2\sin^2\tau$ expands the numerator directly to $e^{-2\sigma}\sin^2\tau\,(1 - 2e^{-2\sigma}\cos(2\tau) + e^{-4\sigma}) = e^{-2\sigma}\sin^2\tau \cdot D$, proving~\eqref{eq:mehler-num-id} and cancelling $D$ to yield~\eqref{eq:mehler-l1}. (Note that the cross-term gain $+\frac{b^2}{2A}$ from integrating over $x$ is what makes $c_{\sigma,\tau} > 0$ whenever $\sin\tau \ne 0$, even when the un-integrated exponent at $x = 0$, $-\frac{e^{-2\sigma}\cos(2\tau) - e^{-4\sigma}}{2D}$, is negative.) When $\sin\tau \ne 0$, $c_{\sigma,\tau} > 0$, so $\exp(c_{\sigma,\tau} y^2) \to +\infty$ as $y \to +\infty$.
+\end{proof}
+
+\section{The Subordinated Poisson Semigroup Variation Constant \texorpdfstring{$C_{1/2}$}{C\_\{1/2\}}}\label{sec:poisson}
+
+\subsection{Historical Credit and Analytic Setup}
+
+Integrating a subordinated semigroup against Ces\`aro ergodic averages $M_r f = \frac{1}{r}\int_0^r T_u f\,du$ by parts so that the maximal bound scales by the variation integral $\int_0^\infty s|\varphi'(s)|\,ds$ builds on Stein's Littlewood--Paley semigroup subordination~\cite[Ch.~III]{Stein1970} and was developed for radial/spherical heat subordination by Knopf~\cite[Lemma~2, p.~80; Lemma~3, eqs.~(14)--(18), pp.~81--82]{Knopf1987} and for Bochner-subordinated semigroups by Junge and Xu~\cite[Corollary~4.6, proof p.~408; Remark~4.7, p.~408]{JungeXu2007}. Specifically, for the L\'evy $\frac{1}{2}$-stable subordinator density $\psi_{1/2}(s) = \frac{1}{2\sqrt{\pi}} s^{-3/2} e^{-1/(4s)}$, $\psi_{1/2}'(s)$ changes sign once at $s_* = \frac{1}{6}$, so $\int_0^\infty s|\psi_{1/2}'(s)|\,ds = C_{1/2} > 1$. What is proved here is the exact closed-form identity~\eqref{eq:c-half-closed} and its six-decimal rational enclosure~\eqref{eq:c-half-bounds} via degree-$12$ Kummer polynomials, alongside the Lean~4 formalization of the improper integration by parts~\eqref{eq:ergodic-ibp} on bounded continuous trajectories and the weak-$(1,1)$ bound~\eqref{eq:poisson-weak} for the Ces\`aro-defined maximal operator $P_* f$ under \lean{hM\_weak}. (In the classical operator setting of a strongly continuous $L^1$--$L^\infty$ contraction semigroup $(T_u)_{u \ge 0}$ on a $\sigma$-finite space, if $f \in L^1 \cap L^\infty$, Fubini's theorem identifies $\int_0^\infty \psi_{1/2}(s) T_{t^2 s} f\,ds$ a.e.\ with $\int_0^\infty (-s\psi_{1/2}'(s)) M_{t^2 s} f\,ds$, and $L^1$ density of $L^1 \cap L^\infty$ extends the maximal inequality to $f \in L^1$; in Lean, we work directly with the Ces\`aro integral $P_* f$ in~\eqref{eq:poisson-weak}.)
+
+\subsection{Proof of Theorem~\ref{thm:poisson-subord}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:poisson-subord}]
+\emph{(a) Derivative, unit mass, and closed-form variation.} For $s > 0$, differentiating $\psi_{1/2}(s) = \frac{1}{2\sqrt{\pi}} s^{-3/2} e^{-1/(4s)}$ gives $\psi_{1/2}'(s) = \frac{1 - 6s}{4s^2}\,\psi_{1/2}(s)$, which is positive on $(0, \frac{1}{6})$, zero at $s_* = \frac{1}{6}$, and negative on $(\frac{1}{6}, \infty)$. With $\operatorname{erf}(u) := \frac{2}{\sqrt{\pi}}\int_0^u e^{-t^2}\,dt$, $F_0(s) := -\operatorname{erf}(\frac{1}{2\sqrt{s}})$ has $F_0'(s) = \psi_{1/2}(s)$, $\lim_{s \downarrow 0} F_0(s) = -1$, and $\lim_{s \to +\infty} F_0(s) = 0$, so $\int_0^\infty \psi_{1/2}(s)\,ds = 1$.
+
+Next, $(s\,\psi_{1/2}(s) - F_0(s))' = s\,\psi_{1/2}'(s)$ on $(0, \infty)$, and $s\,\psi_{1/2}(s) \to 0$ as $s \downarrow 0$ and as $s \to +\infty$. Splitting $(0, \infty) = (0, \frac{1}{6}] \cup (\frac{1}{6}, \infty)$ at $s_* = \frac{1}{6}$ (where $\frac{1}{2\sqrt{1/6}} = \sqrt{\frac{3}{2}}$ and $\frac{1}{6}\psi_{1/2}(\frac{1}{6}) = \frac{1}{2}\sqrt{\frac{6}{\pi}}\,e^{-3/2}$) gives
+\begin{align*}
+C_{1/2}
+&= \Bigl[s\,\psi_{1/2}(s) - F_0(s)\Bigr]_{0^+}^{1/6} + \Bigl[-s\,\psi_{1/2}(s) + F_0(s)\Bigr]_{1/6}^{+\infty} \\
+&= \sqrt{\frac{6}{\pi}}\,e^{-3/2} + \frac{4}{\sqrt{\pi}}\int_0^{\sqrt{3/2}} e^{-u^2}\,du - 1,
+\end{align*}
+and $\frac{4}{\sqrt{\pi}}\int_0^{\sqrt{3/2}} e^{-u^2}\,du = 2 - \frac{4}{\sqrt{\pi}}\int_{\sqrt{3/2}}^\infty e^{-u^2}\,du$ yields~\eqref{eq:c-half-closed}.
+
+\emph{(b) Certified six-decimal Kummer polynomial bracket.} Define $c_0 := 1$ and $c_{k+1} := \frac{2}{2k+3}c_k$ ($k \ge 0$). By induction on $K \ge 0$, $P_K(x) := \sum_{k=0}^K c_k x^{2k+1}$ satisfies
+\begin{equation}\label{eq:kummer-deriv}
+\frac{d}{dx}\Bigl(e^{-x^2} P_K(x)\Bigr) = e^{-x^2}\bigl(1 - 2 c_K x^{2K+2}\bigr).
+\end{equation}
+Integrating~\eqref{eq:kummer-deriv} over $[0, u_0]$ ($u_0 := \sqrt{\frac{3}{2}}$) at $K = 12$ gives $\int_0^{u_0} e^{-x^2}\,dx = e^{-3/2} u_0 \sum_{k=0}^{12} c_k (\frac{3}{2})^k + 2 c_{12} R_{12}$ with $0 \le R_{12} = \int_0^{u_0} x^{26} e^{-x^2}\,dx \le \frac{u_0^{27}}{27} = \frac{(3/2)^{13} u_0}{27}$. Setting $S_{12} := 1 + 2\sum_{k=0}^{12} c_k (\frac{3}{2})^k \in \Q$, part~(a) yields
+\[
+\sqrt{\frac{6}{\pi e^3}}\,S_{12} - 1
+\;\le\; C_{1/2}
+\;\le\; \sqrt{\frac{6}{\pi e^3}}\,S_{12} - 1 + \sqrt{\frac{6}{\pi}}\,\frac{4 c_{12} (3/2)^{13}}{27}.
+\]
+Using $3.1415926535 < \pi < 3.1415926536$ and $2.7182818283 < e < 2.7182818286$, exact rational arithmetic verifies
+\begin{align*}
+\left(\frac{2{,}141{,}831}{1{,}000{,}000}\right)^2 &< \frac{6}{3.1415926536 \times 2.7182818286^3}\,S_{12}^2 < \frac{6}{\pi e^3}\,S_{12}^2,\\
+\frac{6}{\pi e^3}\,S_{12}^2 &< \frac{6}{3.1415926535 \times 2.7182818283^3}\,S_{12}^2 < \left(\frac{2{,}141{,}831{,}630}{10^9}\right)^2,\\
+\frac{6}{\pi}\left(\frac{4 c_{12} (3/2)^{13}}{27}\right)^2 &< \frac{6}{3.1415926535}\left(\frac{4 c_{12} (3/2)^{13}}{27}\right)^2 < \left(\frac{370}{10^9}\right)^2.
+\end{align*}
+Taking square roots gives $1.141831 < C_{1/2} < 1.141831630 + 0.000000370 = 1.141832$, proving~\eqref{eq:c-half-bounds}.
+
+\emph{(c) Improper integration by parts and Ces\`aro maximal bound.} For continuous $g : \R \to \R$ with $|g(u)| \le B$ on $[0, \infty)$ and $t_0 > 0$, $v(s) := \frac{1}{t_0^2}\int_0^{t_0^2 s} g(u)\,du$ satisfies $v'(s) = g(t_0^2 s)$ and $|v(s)| \le B s$, so $|\psi_{1/2} v'| \le B\psi_{1/2} \in L^1(0, \infty)$, $|\psi_{1/2}' v| \le B s|\psi_{1/2}'| \in L^1(0, \infty)$, and $|\psi_{1/2}(s) v(s)| \le B s\psi_{1/2}(s) \to 0$ at $0^+$ and $+\infty$. Improper integration by parts yields~\eqref{eq:ergodic-ibp}. Finally, with $M_* f(x) := \sup_{r > 0}|M_r f(x)|$, whenever $P_* f(x) > \lambda > 0$, either $M_* f(x) = \infty > \lambda / C_{1/2}$ or $\lambda < M_* f(x)\int_0^\infty s|\psi_{1/2}'(s)|\,ds = C_{1/2} M_* f(x)$, so $\{P_* f > \lambda\} \subseteq \{M_* f > \lambda / C_{1/2}\}$. Applying the weak-$(1,1)$ hypothesis on $M_*$ at $a = \lambda / C_{1/2}$ and~\eqref{eq:c-half-bounds} gives~\eqref{eq:poisson-weak}.
+\end{proof}
+
+\appendix
+\section{Theorem-to-Lean Concordance}\label{app:concordance}
+
+Every headline theorem in \lean{lean/Statement.lean} uses only Mathlib4 and Lean~4 core declarations (\lean{\#statement\_constants} in \lean{lean/Audit.lean}) and depends solely on \lean{[propext,\allowbreak\ Classical.choice,\allowbreak\ Quot.sound]}. The fourth column records whether each Lean theorem is completely unconditional or takes explicit operator/balayage interface hypotheses.
+
+\begin{center}
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.41\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}@{}}
+\toprule
+\textbf{Paper} & \textbf{Lean~4 Declaration (\lean{Statement.lean})} & \textbf{Module} & \textbf{Scope} \\
+\midrule
+\endhead
+Thm~\ref{thm:real-two}(a) &
+\lean{RieszHessianStatements.\allowbreak real\_\allowbreak tikhonov\_\allowbreak riesz\_\allowbreak weak\_\allowbreak one\_\allowbreak one\_\allowbreak le\_\allowbreak two} &
+\lean{ObstacleWeak\allowbreak OneOne} &
+Explicit hyp. \\[4pt]
+Thm~\ref{thm:real-two}(b) &
+\lean{RieszHessianStatements.\allowbreak bochner\_\allowbreak hessian\_\allowbreak grad\_\allowbreak real\_\allowbreak weak\_\allowbreak one\_\allowbreak one\_\allowbreak le\_\allowbreak two} &
+\lean{ObstacleWeak\allowbreak OneOne} &
+Explicit hyp. \\[4pt]
+Thm~\ref{thm:eight-over-pi}(a) &
+\lean{RieszHessianStatements.\allowbreak u1\_\allowbreak phase\_\allowbreak integral\_\allowbreak eight\_\allowbreak over\_\allowbreak pi\_\allowbreak identities} &
+\lean{ComplexEight\allowbreak OverPi} &
+Unconditional \\[4pt]
+Thm~\ref{thm:eight-over-pi}(b) &
+\lean{RieszHessianStatements.\allowbreak universal\_\allowbreak complex\_\allowbreak eight\_\allowbreak over\_\allowbreak pi\_\allowbreak weak\_\allowbreak bound} &
+\lean{ComplexEight\allowbreak OverPi} &
+Explicit hyp. \\[4pt]
+Thm~\ref{thm:eight-over-pi}(c) &
+\lean{RieszHessianStatements.\allowbreak bochner\_\allowbreak hessian\_\allowbreak grad\_\allowbreak complex\_\allowbreak eight\_\allowbreak over\_\allowbreak pi} &
+\lean{ComplexEight\allowbreak OverPi} &
+Explicit hyp. \\[4pt]
+Thm~\ref{thm:eight-over-pi}(d) &
+\lean{RieszHessianStatements.\allowbreak mean\_\allowbreak sensitive\_\allowbreak probability\_\allowbreak weak\_\allowbreak one\_\allowbreak one} &
+\lean{ComplexEight\allowbreak OverPi} &
+Explicit hyp. \\[4pt]
+Thm~\ref{thm:drift-order2}(a) &
+\lean{RieszHessianStatements.\allowbreak constant\_\allowbreak drift\_\allowbreak hessian\_\allowbreak flatness\_\allowbreak and\_\allowbreak isometry\_\allowbreak symbol} &
+\lean{ConstantDrift\allowbreak Order2Hessian} &
+Unconditional \\[4pt]
+Thm~\ref{thm:drift-order2}(b) &
+\lean{RieszHessianStatements.\allowbreak constant\_\allowbreak drift\_\allowbreak order2\_\allowbreak real\_\allowbreak and\_\allowbreak complex\_\allowbreak weak\_\allowbreak bounds} &
+\lean{ConstantDrift\allowbreak Order2Hessian} &
+Explicit hyp. \\[4pt]
+Thm~\ref{thm:bellman-log2}(a) &
+\lean{RieszHessianStatements.\allowbreak drift\_\allowbreak bellman\_\allowbreak pointwise\_\allowbreak and\_\allowbreak sqrt\_\allowbreak two\_\allowbreak lt\_\allowbreak inv\_\allowbreak log\_\allowbreak two} &
+\lean{DriftBellman\allowbreak AndSubordinated\allowbreak Poisson} &
+Unconditional \\[4pt]
+Thm~\ref{thm:bellman-log2}(b) &
+\lean{RieszHessianStatements.\allowbreak drift\_\allowbreak bellman\_\allowbreak integral\_\allowbreak real\_\allowbreak and\_\allowbreak complex\_\allowbreak upper\_\allowbreak bound} &
+\lean{DriftBellman\allowbreak AndSubordinated\allowbreak Poisson} &
+Unconditional \\[4pt]
+Thm~\ref{thm:bellman-log2}(c) &
+\lean{RieszHessianStatements.\allowbreak hardy\_\allowbreak minus\_\allowbreak id\_\allowbreak and\_\allowbreak drift\_\allowbreak hessian\_\allowbreak weak\_\allowbreak upper\_\allowbreak bound\_\allowbreak inv\_\allowbreak log\_\allowbreak two} &
+\lean{DriftBellman\allowbreak AndSubordinated\allowbreak Poisson} &
+Unconditional \\[4pt]
+Thm~\ref{thm:bellman-log2}(d) &
+\lean{RieszHessianStatements.\allowbreak hardy\_\allowbreak minus\_\allowbreak id\_\allowbreak and\_\allowbreak drift\_\allowbreak hessian\_\allowbreak weak\_\allowbreak lower\_\allowbreak bound\_\allowbreak inv\_\allowbreak log\_\allowbreak two} &
+\lean{DriftBellman\allowbreak AndSubordinated\allowbreak Poisson} &
+Unconditional \\[4pt]
+Thm~\ref{thm:dunkl} &
+\lean{RieszHessianStatements.\allowbreak dunkl\_\allowbreak schrodinger\_\allowbreak real\_\allowbreak and\_\allowbreak complex\_\allowbreak halving} &
+\lean{DunklOrnstein\allowbreak UhlenbeckAnd\allowbreak PoincareLimit} &
+Explicit hyp. \\[4pt]
+Thm~\ref{thm:poincare} &
+\lean{RieszHessianStatements.\allowbreak poincare\_\allowbreak spherical\_\allowbreak mehler\_\allowbreak and\_\allowbreak ou\_\allowbreak chaos\_\allowbreak bridge} &
+\lean{DunklOrnstein\allowbreak UhlenbeckAnd\allowbreak PoincareLimit} &
+(a),(c) uncond.; (b) \lean{heig} \\[4pt]
+Thm~\ref{thm:poisson-subord} &
+\lean{RieszHessianStatements.\allowbreak subordinated\_\allowbreak poisson\_\allowbreak variation\_\allowbreak and\_\allowbreak weak\_\allowbreak one\_\allowbreak one} &
+\lean{DriftBellman\allowbreak AndSubordinated\allowbreak Poisson} &
+(a)--(b) uncond.; (c) \lean{hM\_weak} \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{Arcozzi1998}
+N.~Arcozzi, \emph{Riesz transforms on compact Lie groups, spheres and Gauss space}, Ark.\ Mat.\ \textbf{36} (1998), no.~2, 201--231, \texttt{doi:10.1007/BF02384766}.
+
+\bibitem{Bakry1987}
+D.~Bakry, \emph{\'Etude des transformations de Riesz dans les vari\'et\'es riemanniennes \`a courbure de Ricci minor\'ee}, S\'eminaire de Probabilit\'es XXI, Lecture Notes in Math., vol.~1247, Springer, Berlin, 1987, pp.~137--172.
+
+\bibitem{CCS2022}
+V.~Casarino, P.~Ciatti, and P.~Sj\"ogren, \emph{On the maximal operator of a general Ornstein--Uhlenbeck semigroup}, Math.\ Z.\ \textbf{301} (2022), 2393--2413; see also \emph{Riesz transforms of a general Ornstein--Uhlenbeck semigroup}, Calc.\ Var.\ Partial Differential Equations \textbf{60} (2021), Paper No.~135.
+
+\bibitem{CCLZ2026}
+F.~Chen, S.~Chewi, J.~Lu, and M.~S. Zhang, \emph{Sharp Gaussian Divergence and Bernstein--Markov Inequalities}, preprint (2026), \texttt{arXiv:2609.32851v1}.
+
+\bibitem{CJLL2026}
+R.~Chen, R.~Jiang, B.~Li, and H.-Q. Li, \emph{The Coulhon--Duong conjecture for the Riesz transform on complete Riemannian manifolds}, preprint (2026), \texttt{arXiv:2609.23503v1}.
+
+\bibitem{Davis1974}
+B.~Davis, \emph{On the weak type $(1,1)$ inequality for conjugate functions}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{44} (1974), 307--311, \texttt{doi:10.1090/S0002-9939-1974-0348381-6}.
+
+\bibitem{Epperson1989}
+J.~B. Epperson, \emph{The hypercontractive approach to exactly bounding an operator with complex Gaussian kernel}, J.\ Funct.\ Anal.\ \textbf{87} (1989), no.~1, 1--30.
+
+\bibitem{FGS1994}
+E.~B. Fabes, C.~E. Guti\'errez, and R.~Scotto, \emph{Weak-type estimates for the Riesz transforms associated with the Gaussian measure}, Rev.\ Mat.\ Iberoamericana \textbf{10} (1994), no.~2, 229--281.
+
+\bibitem{GMMST2003}
+J.~Garc\'ia-Cuerva, G.~Mauceri, S.~Meda, P.~Sj\"ogren, and J.~L. Torrea, \emph{Maximal operators for the holomorphic Ornstein--Uhlenbeck semigroup}, J.\ London Math.\ Soc.\ (2) \textbf{67} (2003), no.~1, 219--234.
+
+\bibitem{Guerra2026}
+A.~Guerra, \emph{Quasiconvexity of the Burkholder function on symmetric matrices}, preprint (2026), \texttt{arXiv:2608.23388v1}.
+
+\bibitem{GutierrezManfredi2026}
+C.~E. Guti\'errez and J.~Manfredi, \emph{A direct obstacle proof of a dimension-free weak-type $(1,1)$ bound for the Gaussian Riesz transforms}, preprint (2026), \texttt{arXiv:2610.26478v2}.
+
+\bibitem{JungeXu2007}
+M.~Junge and Q.~Xu, \emph{Noncommutative maximal ergodic theorems}, J.\ Amer.\ Math.\ Soc.\ \textbf{20} (2007), no.~2, 385--439, \texttt{doi:10.1090/S0894-0347-06-00533-9}.
+
+\bibitem{Knopf1986}
+P.~M. Knopf, \emph{A variant of Hall's lemma and maximal functions on the unit $n$-sphere}, Ark.\ Mat.\ \textbf{24} (1986), no.~1, 103--118, \texttt{doi:10.1007/BF02384392}.
+
+\bibitem{Knopf1987}
+P.~M. Knopf, \emph{Maximal functions on the unit $n$-sphere}, Pacific J.\ Math.\ \textbf{129} (1987), no.~1, 77--84, \texttt{doi:10.2140/pjm.1987.129.77}.
+
+\bibitem{Li2013}
+H.-Q. Li, \emph{Remark on ``Maximal functions on the unit $n$-sphere'' by Peter M. Knopf (1987)}, Pacific J.\ Math.\ \textbf{263} (2013), no.~1, 253--256, \texttt{doi:10.2140/pjm.2013.263.253}.
+
+\bibitem{Lin2026}
+Y.~Lin, \emph{Two partial balayage principles for weak-type estimates}, preprint (2026), \S2.3 and Corollary~A.1.
+
+\bibitem{Meyer1984}
+P.-A. Meyer, \emph{Transformations de Riesz pour les lois gaussiennes}, S\'eminaire de Probabilit\'es XVIII, Lecture Notes in Math., vol.~1059, Springer, Berlin, 1984, pp.~179--193.
+
+\bibitem{MukherjeeDrift2026}
+S.~Mukherjee, \emph{Dimension-free weak $(1,1)$ estimates for Riesz transforms with constant drift}, preprint (2026), \texttt{arXiv:2609.21458v2}.
+
+\bibitem{MukherjeeDunkl2026}
+S.~Mukherjee, \emph{Dimension free weak-type endpoint estimates for the vectors of the Dunkl--Riesz transform}, preprint (2026), \texttt{arXiv:2609.08492v1}.
+
+\bibitem{OSS2026}
+Y.~Ouyang, D.~Spector, and C.~B. Stockdale, \emph{A dimension-free weak-type $(1,1)$ bound for the vector Riesz transform on $\R^n$}, preprint (2026), \texttt{arXiv:2608.18068v1}.
+
+\bibitem{Pisier1988}
+G.~Pisier, \emph{Riesz transforms: a simpler analytic proof of P.-A. Meyer's inequality}, S\'eminaire de Probabilit\'es XXII, Lecture Notes in Math., vol.~1321, Springer, Berlin, 1988, pp.~485--501.
+
+\bibitem{Sjogren1983}
+P.~Sj\"ogren, \emph{On the maximal function for the Mehler kernel}, Harmonic Analysis (Cortona, 1982), Lecture Notes in Math., vol.~992, Springer, Berlin, 1983, pp.~73--82.
+
+\bibitem{Stein1970}
+E.~M. Stein, \emph{Topics in Harmonic Analysis Related to the Littlewood--Paley Theory}, Annals of Mathematics Studies, no.~63, Princeton Univ.\ Press, Princeton, NJ, 1970.
+
+\bibitem{Stein1983}
+E.~M. Stein, \emph{Some results in harmonic analysis in $\R^n$, for $n \to \infty$}, Bull.\ Amer.\ Math.\ Soc.\ (N.S.) \textbf{9} (1983), no.~1, 71--73.
+
+\bibitem{SteinStromberg1983}
+E.~M. Stein and J.-O. Str\"omberg, \emph{Behavior of maximal functions in $\R^n$ for large $n$}, Ark.\ Mat.\ \textbf{21} (1983), no.~2, 259--269, \texttt{doi:10.1007/BF02384314}.
+
+\end{thebibliography}
+
+\end{document}

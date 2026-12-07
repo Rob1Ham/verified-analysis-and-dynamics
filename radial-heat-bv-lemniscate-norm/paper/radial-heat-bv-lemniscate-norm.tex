@@ -1,0 +1,657 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={High-Dimensional Radial Total Variation Asymptotics and the Exact Gauss-Lemniscate Norm of the Euclidean Heat Maximal Operator},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Hmax}{\mathcal{H}_*}
+\newcommand{\Mmax}{\mathcal{M}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\BV}{\mathrm{BV}}
+\newcommand{\erfc}{\operatorname{erfc}}
+\newcommand{\erf}{\operatorname{erf}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries High-Dimensional Radial Total Variation Asymptotics\\[4pt]
+and the Exact Gauss--Lemniscate Norm of the\\[4pt]
+Euclidean Heat Maximal Operator\par}
+\vspace{6pt}
+{\large Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{4pt}
+{\normalsize December 2026\par}
+\end{center}
+
+\vspace{2pt}
+\begin{abstract}
+\noindent
+For the centered Euclidean-ball Hardy--Littlewood maximal operator $\Mmax^{(d)}$ on $\R^d$, Carneiro and Weigt (2026, \texttt{arXiv:2610.18544v1}) proved that $\Var_{\R^d}(\Mmax^{(d)}\mathbf{1}_{B_1})/\allowbreak\Var_{\R^d}(\mathbf{1}_{B_1}) \asymp \sqrt{d}\log d$ for all $d \ge 2$, and deduced $O(\sqrt{d}\log d)$ radial variation bounds for radially decreasing convolution kernels via subordination $\mathrm{M}_\varphi f \le \Mmax^{(d)} f$. For the Euclidean Gaussian heat maximal operator $\Hmax^{(d)} f(x) = \sup_{t > 0} |(e^{t\Delta} f)(x)|$, we prove that smooth saddle-phase cancellation eliminates the $\log d$ factor completely, yielding the two-term Gauss--lemniscate asymptotic
+\[
+\mathcal{V}_d(\Hmax) := \frac{\Var_{\R^d}(\Hmax^{(d)}\mathbf{1}_{B_1})}{\Var_{\R^d}(\mathbf{1}_{B_1})}
+= c_*\sqrt{d} + \frac{1}{2} + O(d^{-1/2}), \qquad
+c_* := \frac{\Gamma(1/4)^2}{4\pi\sqrt{2}} \approx 0.73966878.
+\]
+Moreover, for every integer $d \ge 2$ and every (possibly sign-changing and oscillatory) radial function $f \in \BV_{\mathrm{rad}}(\R^d)$, both $\Hmax^{(d)} f$ and the inside-modulus operator $\mathrm{M}_\varphi f = \Hmax^{(d)}|f|$ satisfy
+\[
+\Var_{\R^d}\bigl(\Hmax^{(d)} f\bigr) \le \max\bigl(2,\, \mathcal{V}_d(\Hmax)\bigr)\,\Var_{\R^d}(f),
+\]
+with $\mathcal{V}_4(\Hmax) \approx 1.86029 < 2 < \mathcal{V}_5(\Hmax) \approx 2.04772$, identifying the exact operator norm on $\BV_{\mathrm{rad}}(\R^d)$ as $\mathcal{V}_d(\Hmax)$ for every $d \ge 5$. Every theorem in this paper is given a complete written mathematical proof; Theorems~\ref{thm:lemniscate}--\ref{thm:signed-bv} are mechanically verified in Lean~4 (\lean{v4.36.0} / Mathlib4).
+\end{abstract}
+
+\smallskip
+{\small
+\noindent\textbf{Methodology and Formal Verification Scope Disclosure.}
+This exposition and its accompanying Lean~4 formalization were developed with AI assistance and verified mechanically against the Lean~4 kernel (\lean{leanprover/\allowbreak lean4:v4.36.0}, pinned Mathlib4 commit \lean{fc4f59e577feb1a49566\allowbreak 71bc04ac18aaaf8cd842}) with zero \lean{sorry} placeholders, zero custom axioms, and zero \lean{native\_\allowbreak decide} calls. All twelve headline theorems in \lean{lean/\allowbreak Statement.lean} state propositions exclusively in Mathlib4 and Lean core types (verified mechanically in \lean{lean/\allowbreak Audit.lean}). Specifically:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt,topsep=2pt]
+\item Theorems~\ref{thm:lemniscate}(a,b), \ref{thm:coarea-ibp}(a,b), \ref{thm:amos-funk-hecke}(a,b,c), \ref{thm:olver-asymptotic}(a,b), and~\ref{thm:signed-bv}(a,b)---covering Euler reflection, the improper Gauss--lemniscate integral, radial layer-cake and improper integration-by-parts identities, unconditional compact-$[0,\pi]$ Funk--Hecke Bessel-ratio monotonicity and Amos's critical-time sandwich $\frac{r^2-1}{2d} < t_*(r) < \frac{r^2-1}{2(d-1)}$, exact Olver phase and derivative cancellation $\Phi_r(z_0) = \Phi_r'(z_0) = 0$ with uniform $O(1/\nu)$ Taylor enclosure across Amos's bracket, upward radial variation contractivity, and the signed $\max(2, V_d)$ synthesis---are proved unconditionally in Lean~4.
+\item In Theorem~\ref{thm:olver-asymptotic}(c) (\lean{radial\_heat\_bv\_lemniscate\_asymptotic}), because Mathlib4 at revision \lean{v4.36.0} does not yet include Olver's differential-equation remainder theorem for modified Bessel functions $I_\nu(\nu z)$, the uniform Olver envelope error bound~\eqref{eq:olver-hyp} on $g_d$ is stated as an explicit pure-Mathlib hypothesis; likewise, the full distributional coarea/viscosity bridge on $\BV_{\mathrm{rad}}(\R^d)$ and the threshold $\mathcal{V}_d(\Hmax) > 2$ for $d \ge 5$ (Theorem~\ref{thm:analytic-full}) are established by complete written proofs in Sections~\ref{sec:coarea}--\ref{sec:signed-bv} and verified numerically in \lean{checks/verify\_radial\_heat\_bv.py}.
+\end{itemize}
+Following scholarly practice when MathSciNet and zbMATH bibliographic checks have not yet been carried out, results established here are described as \emph{proved here} rather than claimed as priority results.\par}
+
+\section{Introduction, Geometric Intuition, and Main Results}\label{sec:intro}
+
+\subsection{Background and Literature Context}
+
+Let $d \ge 1$ be an integer, let $B_R := \{x \in \R^d : |x| < R\}$ ($B_1 := B_1(0)$) have Lebesgue volume $\omega_d = \pi^{d/2}/\Gamma(\frac{d}{2} + 1)$ and boundary $(d-1)$-dimensional Hausdorff area $\sigma_{d-1} := \mathcal{H}^{d-1}(\partial B_1) = d\,\omega_d = 2\pi^{d/2}/\Gamma(\frac{d}{2})$. For $t > 0$ and a locally integrable function $f \in L^1_{\mathrm{loc}}(\R^d)$ of tempered growth, the Euclidean Gaussian heat semigroup and unaveraged heat maximal operator are defined by
+\begin{align}\label{eq:def-heat}
+h_t^{(d)}(z) &:= (4\pi t)^{-d/2}\exp\!\left(-\frac{|z|^2}{4t}\right), \nonumber\\
+\bigl(e^{t\Delta} f\bigr)(x) &:= \int_{\R^d} h_t^{(d)}(x - y) f(y)\,dy, \qquad
+\bigl(\Hmax^{(d)} f\bigr)(x) := \sup_{t > 0} \bigl|(e^{t\Delta} f)(x)\bigr|.
+\end{align}
+Setting $\varphi(x) := h_1^{(d)}(x) = (4\pi)^{-d/2} e^{-|x|^2/4}$ and $\varphi_\tau(x) := \tau^{-d}\varphi(x/\tau) = h_{\tau^2}^{(d)}(x)$, the inside-modulus convolution maximal operator studied by Carneiro and Weigt~\cite[p.~5]{CarneiroWeigt2026} is $\mathrm{M}_\varphi f(x) := \sup_{\tau > 0}(|f| * \varphi_\tau)(x) = \bigl(\Hmax^{(d)}|f|\bigr)(x)$.
+
+High-dimensional maximal inequalities connecting Gaussian and Poisson semigroups with Euclidean ball and spherical cap geometry trace back to Stein and Str\"omberg~\cite[Theorems~3 and~4, pp.~264--266]{SteinStromberg1983}, who established $O(d)$ weak-type $(1,1)$ bounds via ergodic Ces\`aro heat domination alongside the pointwise unaveraged comparison $\Mmax^{(d)} f \le \Gamma(\frac{d}{2}+1)(2e/d)^{d/2}\Hmax^{(d)}|f|$, and Knopf~\cite{Knopf1986,Knopf1987} (see also H.-Q.~Li~\cite{Li2013}), who developed spherical Poisson, heat-subordination, and tangent-hyperplane comparison methods on $S^{d-1}$.
+
+In parallel with Lebesgue weak-type $(1,1)$ bounds, an extensive regularity theory asks how maximal operators transform the distributional total variation
+\begin{equation}\label{eq:def-var}
+\Var_{\R^d}(u) := \sup\left\{ \int_{\R^d} u(x)\,\operatorname{div}\Phi(x)\,dx : \Phi \in C_c^1(\R^d; \R^d),\; \|\Phi\|_{L^\infty(\R^d)} \le 1 \right\} \in [0, \infty]
+\end{equation}
+on $\BV(\R^d) := \{u \in L^1_{\mathrm{loc}}(\R^d) : \Var_{\R^d}(u) < \infty\}$ (adopted without requiring $u \in L^1(\R^d)$, matching Carneiro and Weigt~\cite[Definition~A.1, p.~27]{CarneiroWeigt2026}, so constant functions satisfy $\Var_{\R^d}(c) = 0$ and $\Var_{\R^d}(\mathbf{1}_{B_1}) = \sigma_{d-1}$). In dimension $d = 1$, Carneiro and Svaiter~\cite[Theorem~1]{CarneiroSvaiter2013} proved that the heat maximal operator is a strict total-variation contraction: $\Var_\R(\Hmax^{(1)} f) \le \Var_\R(f)$ with sharp constant~$1$.
+
+In October 2026, Carneiro and Weigt~\cite[Theorem~1.4, p.~3, and Corollary~1.5, p.~4]{CarneiroWeigt2026} discovered that in high dimensions, the centered Euclidean-ball Hardy--Littlewood maximal operator $\Mmax^{(d)} f(x) = \sup_{r > 0} |B_r|^{-1}\int_{B(x,r)}|f(y)|\,dy$ amplifies the variation of the unit ball $\mathbf{1}_{B_1}$ at the two-sided rate $\sqrt{d}\log d$:
+\begin{equation}\label{eq:cw-hl}
+\frac{\Var_{\R^d}(\Mmax^{(d)}\mathbf{1}_{B_1})}{\Var_{\R^d}(\mathbf{1}_{B_1})}
+\asymp \sqrt{d}\log d \qquad (d \ge 2).
+\end{equation}
+For general radially decreasing probability kernels $\varphi \ge 0$ on $\R^d$, Carneiro and Weigt deduced $O(\sqrt{d}\log d)$ bounds on radially decreasing functions~\cite[Corollary~1.7]{CarneiroWeigt2026} and radial characteristic functions~\cite[Theorem~1.8]{CarneiroWeigt2026} via the pointwise domination $\mathrm{M}_\varphi f \le \Mmax^{(d)} f$, and explicitly left the sharp kernel-dependent constants $C_{d,\varphi}$ open~\cite[p.~5]{CarneiroWeigt2026}.
+
+\subsection{Why $\sqrt{d}$ Survives While $\log d$ Cancels Identically}
+
+Let $u_d(r, t) := (e^{t\Delta}\mathbf{1}_{B_1})(r e_1)$ and $g_d(r) := (\Hmax^{(d)}\mathbf{1}_{B_1})(r e_1) = \sup_{t > 0} u_d(r, t)$. Comparing $\Mmax^{(d)}\mathbf{1}_{B_1}$ and $\Hmax^{(d)}\mathbf{1}_{B_1}$ for $r = |x| > 1$ exposes two distinct geometric mechanisms:
+\begin{enumerate}[label=\arabic*.,leftmargin=1.8em,itemsep=2pt]
+\item \textbf{Why $\sqrt{d}$ growth is unavoidable on radial shells.} At radius $r > 1$, the radial coarea weight is $r^{d-1}$, while $(d-1)$-dimensional transverse Gaussian diffusion at optimal time $t_*(r) \asymp \frac{r^2 - 1}{2d}$ concentrates near the north-pole cap $\omega_1 \approx 1/r$ on $S^{d-1}$ of angular radius $O(d^{-1/2})$. In the radial derivative weight $r^{d-1}(-g_d'(r))$, the $(d-1)$ factors of radial area growth cancel the $(d-1)/2$-dimensional heat decay up to a $\sqrt{d}$ factor.
+\item \textbf{Why sharp balls produce $\log d$ while the Gaussian heat kernel kills $\log d$.} For the sharp ball operator $\Mmax^{(d)}\mathbf{1}_{B_1}(r e_1)$, across the tangent-cap regime $2 \le r \le 2\sqrt{d}$ the optimal ball $B(r e_1, R)$ slices $B_1$ cleanly through its equator/cap with hard boundary cutoff, producing $\Mmax^{(d)}\mathbf{1}_{B_1}(r e_1) \asymp \frac{r^{1-d}}{\sqrt{d}}$ and hence $r^{d-2}\Mmax^{(d)}\mathbf{1}_{B_1}(r e_1) \asymp \frac{1}{\sqrt{d}\,r}$, whose integral over $r \in [2, 2\sqrt{d}]$ grows logarithmically of order $\log d$. For the smooth Gaussian heat kernel, by contrast, expressing $-g_d'(r)$ via the modified Bessel function $I_\nu(\beta_*(r))$ ($\nu = \frac{d}{2} - 1$) puts the exponential growth in Olver's saddle phase
+\[
+\Phi_r(z) = \sqrt{1 + z^2} - \log\frac{1 + \sqrt{1 + z^2}}{z} - \frac{r^2 + 1}{2r}\,z + \log r.
+\]
+At the critical saddle $z_0(r) = \frac{2r}{r^2 - 1}$, \emph{both} $\Phi_r'(z_0(r)) = 0$ and $\Phi_r(z_0(r)) = 0$ vanish identically for every $r > 1$, and Amos's Bessel-ratio sandwich pins $z_*(r) = \beta_*(r)/\nu$ within $O(1/\nu)$ of $z_0(r)$, forcing $|\nu\Phi_r(z_*(r))| < \frac{1}{2\nu}$ globally on $(1, \infty)$. Meanwhile, radial curvature of the spherical tilt supplies $(1 + z_0(r)^2)^{-1/4}\,z_0(r)/r = \frac{2}{\sqrt{r^4 - 1}}$, replacing Carneiro--Weigt's non-integrable $1/r$ tail by Euler's integrable lemniscate differential $(r^4 - 1)^{-1/2}\,dr$!
+\item \textbf{Why upward variation contracts ($\le 1$) on signed radial $\BV$.} On any open detachment interval $(a_k, b_k)$ where $g(r) := (\Hmax^{(d)} f)(r e_1) > |f(r e_1)|$ and $g(r) > |c_\infty|$, the time supremum is attained at an interior $t_0 \in (0, \infty)$ where $\partial_t(\epsilon_0 e^{t\Delta} f)|_{t_0} = 0$, hence $\Delta(\epsilon_0 e^{t_0\Delta} f) = 0$. Supporting $g$ from below by radial harmonic functions makes $g$ convex in the harmonic radial coordinate $s(r)$ ($\log r$ for $d = 2$, $-r^{-(d-2)}$ for $d \ge 3$), so $r^{d-1} g'(r)$ is non-decreasing on $(a_k, b_k)$ and integration by parts against the running maximum $M_k(r) = \max_{[c_k, r]}|f|$ contracts all upward variation with factor~$1$.
+\end{enumerate}
+
+\subsection{Statements of Main Theorems}
+
+Let $\BV_{\mathrm{rad}}(\R^d) := \{f \in \BV(\R^d) : f(Rx) = f(x) \text{ a.e.\ } \forall R \in O(d)\}$, and let $\BV_{\mathrm{rad},+}^\downarrow(\R^d)$ denote the cone of nonnegative radially non-increasing functions in $\BV_{\mathrm{rad}}(\R^d)$ vanishing at infinity. Set $\mathcal{V}_d(\Hmax) := \Var_{\R^d}(\Hmax^{(d)}\mathbf{1}_{B_1})/\sigma_{d-1}$.
+
+First, we state the five theorem groups formalized directly in \lean{lean/Statement.lean} using pure Mathlib4 types:
+
+\begin{theorem}[Euler Reflection and Exact Gauss--Lemniscate Improper Integral]\label{thm:lemniscate}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(\lean{euler\_reflection\_one\_quarter}.)} $\Gamma(\frac{1}{4})\,\Gamma(\frac{3}{4}) = \pi\sqrt{2}$.
+\item \emph{(\lean{lemniscate\_improper\_integral}.)} The function $r \mapsto (r^4 - 1)^{-1/2}$ is Lebesgue integrable on $(1, \infty)$ and satisfies
+\begin{equation}\label{eq:lemniscate-id}
+\int_1^\infty \frac{dr}{\sqrt{r^4 - 1}} = \frac{\Gamma(1/4)^2}{4\sqrt{2\pi}}, \qquad
+\frac{1}{\sqrt{\pi}} \int_1^\infty \frac{dr}{\sqrt{r^4 - 1}} = c_* := \frac{\Gamma(1/4)^2}{4\pi\sqrt{2}} \approx 0.739668779797.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Radial Coarea Layer-Cake and Improper Integration-by-Parts Identities]\label{thm:coarea-ibp}
+Let $d \ge 2$ be an integer and $g : \R \to \R$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(\lean{radial\_coarea\_layer\_cake\_identity}.)} If $g$ is measurable with $0 \le g(r) \le \frac{1}{2}$ for all $r > 1$ and $r \mapsto r^{d-2} g(r)$ is integrable on $(1, \infty)$, then both the $\R_{\ge 0}^\infty$ Tonelli identity and the Bochner layer-cake identity hold:
+\begin{equation}\label{eq:layer-cake}
+(d - 1)\int_1^\infty r^{d-2} g(r)\,dr
+= \int_0^{1/2} \left(\int_{\{r > 1 : g(r) > \lambda\}} (d - 1) r^{d-2}\,dr\right) d\lambda.
+\end{equation}
+\item \emph{(\lean{radial\_improper\_ibp\_identity}.)} If $g$ is differentiable on $(1, \infty)$, $r \mapsto r^{d-2} g(r)$ and $r \mapsto r^{d-1}(-g'(r))$ are integrable on $(1, \infty)$, $\lim_{\varepsilon \downarrow 0} g(1 + \varepsilon) = \frac{1}{2}$, and $\lim_{M \to \infty} M^{d-1} g(M) = 0$, then
+\begin{equation}\label{eq:improper-ibp}
+1 + (d - 1)\int_1^\infty r^{d-2} g(r)\,dr
+= \frac{1}{2} + \int_1^\infty r^{d-1}\bigl(-g'(r)\bigr)\,dr.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Amos Bessel-Ratio Sandwich and Unconditional Funk--Hecke Critical Time]\label{thm:amos-funk-hecke}
+Let $d \ge 2$ be an integer and set $\nu := \frac{d}{2} - 1 \ge 0$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Riccati and recurrence implication; \lean{amos\_bessel\_riccati\_\allowbreak and\_time\_sandwich}.)} For any $\beta > 0$ and $R_\nu, R_{\nu+1} > 0$ satisfying $R_\mu^2 + \frac{2\mu + 1}{\beta} R_\mu - 1 < 0$ for $\mu \in \{\nu, \nu + 1\}$ and $R_\nu = \frac{\beta}{2(\nu + 1) + \beta R_{\nu + 1}}$, one has
+\begin{equation}\label{eq:amos-sandwich}
+\frac{\beta}{\frac{d}{2} + \sqrt{\left(\frac{d}{2}\right)^2 + \beta^2}}
+< R_\nu
+< \frac{\beta}{\frac{d - 1}{2} + \sqrt{\left(\frac{d - 1}{2}\right)^2 + \beta^2}};
+\end{equation}
+moreover, for any $r > 1$ and $t_* \in \R$ with $R_\nu = \frac{1}{r}$ and $t_* = \frac{r}{2\beta}$, one has $\frac{r^2 - 1}{2d} < t_* < \frac{r^2 - 1}{2(d - 1)}$.
+\item \emph{(Unconditional Funk--Hecke bounds, \lean{funk\_\allowbreak hecke\_\allowbreak spherical\_\allowbreak bessel\_\allowbreak ratio\_\allowbreak sandwich}.)} Define the compact-interval Funk--Hecke ratio on $\R$ by
+\begin{equation}\label{eq:def-md}
+m_d(\beta) := \frac{\int_0^\pi \cos\theta\,e^{\beta\cos\theta}(\sin\theta)^{d-2}\,d\theta}{\int_0^\pi e^{\beta\cos\theta}(\sin\theta)^{d-2}\,d\theta}
+\qquad \left(= \frac{I_{d/2}(\beta)}{I_{d/2 - 1}(\beta)}\right).
+\end{equation}
+Then $m_d$ is continuous and strictly increasing on $\R$, and for every $\beta > 0$, $m_d(\beta) > 0$ satisfies both inequalities of~\eqref{eq:amos-sandwich} unconditionally.
+\item \emph{(Unconditional critical-time sandwich; \lean{funk\_hecke\_critical\_\allowbreak time\_exists\_unique}.)} For every $r > 1$, there exists a unique $\beta_*(r) \in \R$ solving $m_d(\beta_*(r)) = \frac{1}{r}$ on all of $\R$; moreover $\beta_*(r) > 0$,
+\begin{equation}\label{eq:time-sandwich}
+\frac{(d - 1)r}{r^2 - 1} < \beta_*(r) < \frac{d\,r}{r^2 - 1}, \qquad
+\frac{r^2 - 1}{2d} < t_*(r) := \frac{r}{2\beta_*(r)} < \frac{r^2 - 1}{2(d - 1)}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Exact Olver Saddle Phase Cancellation and Two-Term Lemniscate Asymptotics]\label{thm:olver-asymptotic}
+For $r > 1$ and $z > 0$, define
+\begin{equation}\label{eq:def-olver-phase}
+\eta(z) := \sqrt{1 + z^2} - \log\frac{1 + \sqrt{1 + z^2}}{z}, \quad
+\Phi_r(z) := \eta(z) - \frac{r^2 + 1}{2r}\,z + \log r, \quad
+z_0(r) := \frac{2r}{r^2 - 1}.
+\end{equation}
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Phase and derivative vanishing, \lean{olver\_\allowbreak saddle\_\allowbreak phase\_\allowbreak cancellation\_\allowbreak and\_\allowbreak prefactor}.)} For all $d \ge 2$ and $r > 1$,
+\[
+\Phi_r\bigl(z_0(r)\bigr) = 0, \qquad
+\Phi_r'\bigl(z_0(r)\bigr) = 0, \qquad
+\frac{\sqrt{\frac{d}{2} - 1}\,z_0(r)}{\sqrt{2\pi}\,r\,\bigl(1 + z_0(r)^2\bigr)^{1/4}}
+= \sqrt{\frac{d - 2}{\pi}}\,\frac{1}{\sqrt{r^4 - 1}}.
+\]
+\item \emph{(Uniform $O(1/\nu)$ enclosure on Amos's bracket; \lean{olver\_\allowbreak saddle\_\allowbreak exponent\_\allowbreak amos\_\allowbreak bracket\_\allowbreak bound}.)} For every $r > 1$, $\nu > 0$, and $z \in [z_0(r),\, (1 + 1/\nu) z_0(r)]$,
+\begin{equation}\label{eq:olver-bracket}
+-\frac{1}{2\nu} < -\frac{1}{2\nu\sqrt{1 + z_0(r)^2}} \le \nu\,\Phi_r(z) \le 0.
+\end{equation}
+\item \emph{(Two-term Gauss--lemniscate synthesis; \lean{radial\_heat\_bv\_\allowbreak lemniscate\_asymptotic}.)} For any sequence of profiles $g_d : \N \to \R \to \R$ and $V_d : \N \to \R$ with $V_d(d) = \frac{1}{2} + \int_1^\infty r^{d-1}(-g_d'(r))\,dr$ satisfying the uniform Olver saddle remainder bound
+\begin{equation}\label{eq:olver-hyp}
+\left|r^{d-1}\bigl(-g_d'(r)\bigr) - \sqrt{\frac{d - 2}{\pi}}\,\frac{1}{\sqrt{r^4 - 1}}\right|
+\le \frac{C_0}{\sqrt{d}}\,\frac{1}{\sqrt{r^4 - 1}} \qquad (\forall d \ge 4,\; \forall r > 1),
+\end{equation}
+there exists $C_1 > 0$ such that $|V_d(d) - (c_*\sqrt{d} + \frac{1}{2})| \le C_1/\sqrt{d}$ for all $d \ge 4$, $\lim_{d \to \infty}(V_d(d) - \frac{1}{2})/\sqrt{d} = c_*$, and there exists $D_0 \in \N$ such that $V_d(d) > 2$ and $\max(2, V_d(d)) = V_d(d)$ for all $d \ge D_0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Upward Radial Variation Contractivity and Signed $\max(2, V_d)$ Synthesis]\label{thm:signed-bv}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(\lean{radial\_upward\_variation\_\allowbreak contractivity}.)} For $d \ge 2$, $0 \le c_k \le b_k$, and $g, M_k \in C^1(\R)$ satisfying $M_k(c_k) \le g(c_k)$, $g(b_k) \le M_k(b_k)$, and $M_k(r) \le g(r)$ for all $r \in [c_k, b_k]$,
+\begin{equation}\label{eq:upward-ibp}
+\int_{c_k}^{b_k} r^{d-1} g'(r)\,dr \le \int_{c_k}^{b_k} r^{d-1} M_k'(r)\,dr.
+\end{equation}
+\item \emph{(\lean{signed\_radial\_bv\_\allowbreak max\_two\_norm\_bound}.)} For any integer $d \ge 1$, $V_d \in \R$, and measurable $g', h' : \R \to \R$ with $r^{d-1}|g'(r)|$ and $r^{d-1}|h'(r)|$ integrable on $(0, \infty)$, suppose
+\begin{align*}
+\int_0^\infty r^{d-1}\max\bigl(g'(r), 0\bigr)\,dr &\le \int_0^\infty r^{d-1}\max\bigl(h'(r), 0\bigr)\,dr, \\
+-\int_0^\infty r^{d-1} g'(r)\,dr &\le V_d \int_0^\infty r^{d-1}\max\bigl(-h'(r), 0\bigr)\,dr.
+\end{align*}
+Then
+\begin{equation}\label{eq:signed-synthesis}
+\int_0^\infty r^{d-1}\bigl|g'(r)\bigr|\,dr
+\le \max(2, V_d)\int_0^\infty r^{d-1}\bigl|h'(r)\bigr|\,dr,
+\end{equation}
+with right-hand side equal to $V_d\int_0^\infty r^{d-1}|h'(r)|\,dr$ whenever $2 \le V_d$.
+\end{enumerate}
+\end{theorem}
+
+Combining Theorems~\ref{thm:lemniscate}--\ref{thm:signed-bv} with the PDE, Bessel-envelope, all-regime asymptotic, and viscosity-subharmonicity proofs carried out in Sections~\ref{sec:coarea}--\ref{sec:signed-bv} yields the complete analytical result on $\BV_{\mathrm{rad}}(\R^d)$:
+
+\begin{theorem}[Complete $\BV_{\mathrm{rad}}(\R^d)$ Norm, Uniform Profile Formula, and $d \ge 5$ Cutoff]\label{thm:analytic-full}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Envelope formula and Olver bound.)} For every $d \ge 2$ and $r > 1$, $t \mapsto u_d(r, t)$ is strictly unimodal on $(0, \infty)$ with unique maximizer $t_*(r) = \frac{r}{2\beta_*(r)}$ from Theorem~\ref{thm:amos-funk-hecke}(c),
+\begin{equation}\label{eq:envelope-bessel}
+-g_d'(r) = \beta_*(r)\,r^{-\left(\frac{d}{2} + 1\right)}\exp\!\left(-\frac{r^2 + 1}{2r}\beta_*(r)\right) I_{\frac{d}{2} - 1}\bigl(\beta_*(r)\bigr),
+\end{equation}
+$\mathcal{V}_1(\Hmax) = 1$, $\mathcal{V}_d(\Hmax) = 1 + (d - 1)\int_1^\infty r^{d-2} g_d(r)\,dr = \frac{1}{2} + \int_1^\infty r^{d-1}(-g_d'(r))\,dr$ for $d \ge 2$, and $g_d$ satisfies~\eqref{eq:olver-hyp}, so $\mathcal{V}_d(\Hmax) = c_*\sqrt{d} + \frac{1}{2} + O(d^{-1/2})$ as $d \to \infty$.
+\item \emph{(All-regime uniform profile formula.)} For $d \ge 2$: $g_d \equiv 1$ on $[0, 1)$, $g_d(1) = g_d(1^+) = \frac{1}{2}$, $g_d(1 + \frac{u}{d}) = \frac{1}{2}\erfc(\sqrt{u})\bigl(1 + O(\frac{1 + u^2}{d})\bigr)$ uniformly on $0 < u \le d^{1/3}$, $g_d(r) = \frac{1}{\sqrt{\pi d}}\frac{r^{2-d}}{\sqrt{r^4 - 1}}\bigl(1 + O(\frac{1}{d\min(r-1, 1)})\bigr)$ whenever $d(r - 1) \to \infty$, and with $G_d^{\mathrm{unif}}(r) := \erfc(\sqrt{d\log r})\frac{r^2\sqrt{\log r}}{\sqrt{r^4 - 1}}$, one has $g_d(r) = G_d^{\mathrm{unif}}(r)\bigl(1 + O(d^{-1})\bigr)$ uniformly across all $r \in (1, \infty)$.
+\item \emph{(Sharp $\BV_{\mathrm{rad}}(\R^d)$ operator norm and exact $d \ge 5$ regime.)} For every $d \ge 1$ and every $f \in \BV_{\mathrm{rad},+}^\downarrow(\R^d)$, $\Var_{\R^d}(\Hmax^{(d)} f) \le \mathcal{V}_d(\Hmax)\Var_{\R^d}(f)$. For every $d \ge 2$ and every signed radial function $f \in \BV_{\mathrm{rad}}(\R^d)$, both $\Hmax^{(d)} f$ and $\mathrm{M}_\varphi f = \Hmax^{(d)}|f|$ obey the bound $\le \max(2, \mathcal{V}_d(\Hmax))\Var_{\R^d}(f)$. Moreover, $\mathcal{V}_4(\Hmax) < 2 < \mathcal{V}_d(\Hmax)$ for every integer $d \ge 5$, so for every $d \ge 5$,
+\begin{equation}\label{eq:exact-op-norm}
+\sup_{\substack{f \in \BV_{\mathrm{rad}}(\R^d) \\ \Var_{\R^d}(f) > 0}} \frac{\Var_{\R^d}(\Hmax^{(d)} f)}{\Var_{\R^d}(f)}
+= \sup_{\substack{f \in \BV_{\mathrm{rad}}(\R^d) \\ \Var_{\R^d}(f) > 0}} \frac{\Var_{\R^d}(\mathrm{M}_\varphi f)}{\Var_{\R^d}(f)}
+= \mathcal{V}_d(\Hmax).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\section{Gauss--Lemniscate Integral, 1D Heat Profile, and Coarea Identities}\label{sec:coarea}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lemniscate}]
+(a) Specializing Euler's reflection formula $\Gamma(s)\Gamma(1 - s) = \frac{\pi}{\sin(\pi s)}$ at $s = \frac{1}{4}$ gives $\Gamma(\frac{1}{4})\Gamma(\frac{3}{4}) = \frac{\pi}{\sin(\pi/4)} = \frac{\pi}{\sqrt{2}/2} = \pi\sqrt{2}$.
+
+(b) Define the strictly decreasing $C^\infty$ diffeomorphism $f : (1, \infty) \to (0, 1)$ by $f(r) := r^{-4}$, with derivative $f'(r) = -4 r^{-5}$. For $r > 1$ and $w = r^{-4} \in (0, 1)$, we have $r^3 = w^{-3/4}$, $r^4 - 1 = r^4(1 - w)$, and $\sqrt{r^4 - 1} = r^2(1 - w)^{1/2}$, whence the pointwise Jacobian identity holds:
+\[
+\bigl(-f'(r)\bigr)\cdot \frac{1}{4}\,w^{-3/4}(1 - w)^{-1/2}
+= r^{-5}\cdot r^3\,(1 - r^{-4})^{-1/2}
+= \frac{1}{r^2\sqrt{1 - r^{-4}}}
+= \frac{1}{\sqrt{r^4 - 1}}.
+\]
+On $(0, 1)$, $w^{-3/4}(1 - w)^{-1/2} = w^{\frac{1}{4} - 1}(1 - w)^{\frac{1}{2} - 1}$ is the Euler Beta integrand at $(u, v) = (\frac{1}{4}, \frac{1}{2})$ ($u, v > 0$), which is Lebesgue integrable on $(0, 1)$ with value
+\[
+\int_0^1 w^{-3/4}(1 - w)^{-1/2}\,dw = B\!\left(\frac{1}{4}, \frac{1}{2}\right) = \frac{\Gamma(1/4)\,\Gamma(1/2)}{\Gamma(3/4)} = \frac{\Gamma(1/4)\sqrt{\pi}}{\Gamma(3/4)}.
+\]
+By the one-dimensional monotone change-of-variables formula on $(1, \infty)$, $(r^4 - 1)^{-1/2}$ is integrable on $(1, \infty)$ and
+\[
+\int_1^\infty \frac{dr}{\sqrt{r^4 - 1}}
+= \frac{1}{4}\frac{\Gamma(1/4)\sqrt{\pi}}{\Gamma(3/4)}
+= \frac{\Gamma(1/4)^2\sqrt{\pi}}{4\,\Gamma(1/4)\Gamma(3/4)}
+= \frac{\Gamma(1/4)^2\sqrt{\pi}}{4\pi\sqrt{2}}
+= \frac{\Gamma(1/4)^2}{4\sqrt{2\pi}},
+\]
+where the penultimate equality uses part~(a). Multiplying by $\pi^{-1/2}$ gives~\eqref{eq:lemniscate-id}.
+\end{proof}
+
+Next we record the 1D incomplete-Gamma representation and boundary behavior of $u_d(r, t)$ and $g_d(r)$, and prove Theorem~\ref{thm:coarea-ibp}.
+
+\begin{lemma}[1D Incomplete-Gamma Formula and Boundary Jump at $r = 1$]\label{lem:1d-profile}
+Let $P(a, x) := \frac{1}{\Gamma(a)}\int_0^x w^{a-1} e^{-w}\,dw$ for $a > 0$ and $x \ge 0$.
+\begin{enumerate}[label=(\alph*)]
+\item For every $d \ge 2$, $r \ge 0$, and $t > 0$,
+\begin{align}
+u_d(r, t)
+&= (4\pi t)^{-1/2}\int_{-1}^1 e^{-\frac{(r - y_1)^2}{4t}}\,P\!\left(\frac{d - 1}{2},\, \frac{1 - y_1^2}{4t}\right) dy_1 \nonumber\\
+&= (4\pi t)^{-1/2}\int_{-\pi/2}^{\pi/2} e^{-\frac{(r - \sin\theta)^2}{4t}}\,P\!\left(\frac{d - 1}{2},\, \frac{\cos^2\theta}{4t}\right)\cos\theta\,d\theta. \label{eq:1d-incgamma}
+\end{align}
+\item $g_d(r) = 1$ for $0 \le r < 1$; $g_d(1) = \lim_{r \downarrow 1} g_d(r) = \frac{1}{2}$; $g_d$ is non-increasing on $[0, \infty)$ and strictly decreasing on $(1, \infty)$ with $g_d(r) \sim \frac{(d/(2e))^{d/2}}{\Gamma(d/2 + 1)}\,r^{-d}$ as $r \to \infty$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Write $y = (y_1, y') \in (-1, 1) \times B_{\R^{d-1}}(0, \sqrt{1 - y_1^2})$ for $y \in B_1 \subset \R^d$ and factor $h_t^{(d)}(r e_1 - y) = (4\pi t)^{-1/2} e^{-(r - y_1)^2/(4t)}\cdot (4\pi t)^{-(d-1)/2} e^{-|y'|^2/(4t)}$. Integrating $y'$ in polar coordinates on $\R^{d-1}$ with $w = |y'|^2/(4t)$ gives
+\[
+(4\pi t)^{-(d-1)/2}\int_{|y'| < \sqrt{1 - y_1^2}} e^{-\frac{|y'|^2}{4t}}\,dy'
+= \frac{\sigma_{d-2}}{2\,\pi^{(d-1)/2}}\int_0^{\frac{1 - y_1^2}{4t}} w^{\frac{d-3}{2}} e^{-w}\,dw
+= P\!\left(\frac{d - 1}{2},\, \frac{1 - y_1^2}{4t}\right).
+\]
+Substituting $y_1 = \sin\theta$ on $[-\pi/2, \pi/2]$ gives the second formula in~\eqref{eq:1d-incgamma}.
+
+(b) For $0 \le r < 1$, $r e_1$ lies in the open set $B_1$, so $\lim_{t \downarrow 0} u_d(r, t) = 1$ while $u_d(r, t) < \int_{\R^d} h_t^{(d)}(r e_1 - y)\,dy = 1$ for all $t > 0$; thus $g_d(r) = 1$. At $r = 1$, changing variables to $y = e_1 + \sqrt{t}\,z$ gives
+\[
+u_d(1, t) = (4\pi)^{-d/2}\int_{(B_1 - e_1)/\sqrt{t}} e^{-|z|^2/4}\,dz.
+\]
+Because $(B_1 - e_1)/\sqrt{t} = \{z \in \R^d : z_1 < -\frac{\sqrt{t}}{2}|z|^2\}$ increases strictly as $t \downarrow 0$ to the open half-space $\{z_1 < 0\}$, the monotone convergence theorem gives $g_d(1) = \sup_{t > 0} u_d(1, t) = \lim_{t \downarrow 0} u_d(1, t) = \frac{1}{2}$. For any $r \ge 1$ and $t > 0$, inclusion $B_1 \subset \{y_1 < 1\}$ gives
+\[
+u_d(r, t) < (4\pi t)^{-1/2}\int_{-\infty}^1 e^{-\frac{(r - y_1)^2}{4t}}\,dy_1 = \frac{1}{2}\erfc\!\left(\frac{r - 1}{2\sqrt{t}}\right) \le \frac{1}{2},
+\]
+while choosing $t = (r - 1)^{3/2}$ as $r \downarrow 1$ gives $\frac{r - 1}{2\sqrt{t}} = \frac{1}{2}(r - 1)^{1/4} \to 0$ and $\frac{1 - y_1^2}{4t} \to +\infty$ on $y_1 \in (-1, 1 - (r - 1)^{1/2})$, so $\liminf_{r \downarrow 1} g_d(r) \ge \frac{1}{2}$ and hence $g_d(1^+) = \frac{1}{2}$. For $r > 0$, Gauss's divergence theorem on $B_1$ yields
+\begin{align*}
+\partial_r u_d(r, t)
+&= -\int_{\partial B_1} \omega_1\,h_t^{(d)}(r e_1 - \omega)\,d\sigma(\omega) \\
+&= -2(4\pi t)^{-d/2} e^{-\frac{r^2 + 1}{4t}}\int_{S^{d-1} \cap \{\omega_1 > 0\}} \omega_1\sinh\!\left(\frac{r\omega_1}{2t}\right) d\sigma(\omega) < 0.
+\end{align*}
+Finally, for $r > 1$ and $y \in B_1$, $(r - 1)^2 \le |r e_1 - y|^2 \le (r + 1)^2$ gives
+\[
+\omega_d\sup_{t>0}(4\pi t)^{-d/2} e^{-\frac{(r+1)^2}{4t}} \le g_d(r) \le \omega_d\sup_{t>0}(4\pi t)^{-d/2} e^{-\frac{(r-1)^2}{4t}};
+\]
+maximizing $(4\pi t)^{-d/2} e^{-L^2/(4t)}$ at $t = L^2/(2d)$ gives $g_d(r) \sim \omega_d(\frac{d}{2\pi e})^{d/2} r^{-d} = \frac{(d/(2e))^{d/2}}{\Gamma(d/2 + 1)}\,r^{-d}$ (and in particular $M^{d-1} g_d(M) = O(M^{-1}) \to 0$).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:coarea-ibp} and the Coarea Formula for $\mathcal{V}_d(\Hmax)$]
+(a) Define on $(1, \infty) \times (0, \frac{1}{2})$ the nonnegative measurable kernel $K(r, \lambda) := \mathbf{1}_{\{\lambda < g(r)\}}(d - 1) r^{d-2}$. Since $0 \le g(r) \le \frac{1}{2}$ for $r > 1$, for each fixed $r > 1$ we have $\{\lambda \in (0, \frac{1}{2}) : \lambda < g(r)\} = (0, g(r))$, so $\int_{(0, 1/2)} K(r, \lambda)\,d\lambda = (d - 1) r^{d-2} g(r)$. By Tonelli's theorem on $(1, \infty) \times (0, \frac{1}{2})$,
+\[
+\int_1^\infty (d - 1) r^{d-2} g(r)\,dr
+= \int_0^{1/2} \left(\int_{\{r > 1 : g(r) > \lambda\}} (d - 1) r^{d-2}\,dr\right) d\lambda,
+\]
+first in $[0, \infty]$ and then as a finite Bochner integral whenever $r \mapsto r^{d-2} g(r)$ is integrable on $(1, \infty)$.
+
+(b) For $1 < a < M$, integrating $u(r) = r^{d-1}$ ($u'(r) = (d - 1) r^{d-2}$) against $g(r)$ by parts on $[a, M]$ gives
+\[
+(d - 1)\int_a^M r^{d-2} g(r)\,dr
+= M^{d-1} g(M) - a^{d-1} g(a) + \int_a^M r^{d-1}\bigl(-g'(r)\bigr)\,dr.
+\]
+Setting $a = 1 + \varepsilon$ and letting $\varepsilon \downarrow 0$ and $M \to \infty$ using dominated convergence, $(1 + \varepsilon)^{d-1} g(1 + \varepsilon) \to \frac{1}{2}$, and $M^{d-1} g(M) \to 0$ yields $(d - 1)\int_1^\infty r^{d-2} g(r)\,dr = -\frac{1}{2} + \int_1^\infty r^{d-1}(-g'(r))\,dr$. Adding $1$ to both sides gives~\eqref{eq:improper-ibp}.
+
+To connect~\eqref{eq:layer-cake}--\eqref{eq:improper-ibp} to $\mathcal{V}_d(\Hmax)$, apply the $\BV(\R^d)$ coarea formula (cf.\ Carneiro and Weigt~\cite[Lemma~A.2]{CarneiroWeigt2026}): by Lemma~\ref{lem:1d-profile}(b), $\{x \in \R^d : g_d(|x|) > \lambda\}$ equals $B_1$ for $\lambda \in [\frac{1}{2}, 1)$ and $B_{g_d^{-1}(\lambda)}$ for $\lambda \in (0, \frac{1}{2})$ (once Theorem~\ref{thm:analytic-full}(a) establishes continuity and strict decrease on $(1, \infty)$), so
+\[
+\mathcal{V}_d(\Hmax)
+= \frac{1}{\sigma_{d-1}}\int_0^1 \mathcal{H}^{d-1}\bigl(\partial^*\{g_d(|x|) > \lambda\}\bigr)\,d\lambda
+= \int_{1/2}^1 1\,d\lambda + \int_0^{1/2} \bigl(g_d^{-1}(\lambda)\bigr)^{d-1}\,d\lambda.
+\]
+For $d = 1$ this equals $\frac{1}{2} + \frac{1}{2} = 1$ (since $\mathcal{H}^0(\partial(-R, R)) = 2 = \sigma_0$). For $d \ge 2$, writing $g_d^{-1}(\lambda)^{d-1} = 1 + \int_1^{g_d^{-1}(\lambda)} (d - 1) r^{d-2}\,dr$ and applying part~(a) gives $\mathcal{V}_d(\Hmax) = 1 + (d - 1)\int_1^\infty r^{d-2} g_d(r)\,dr$, and part~(b) gives $\frac{1}{2} + \int_1^\infty r^{d-1}(-g_d'(r))\,dr$.
+\end{proof}
+
+\section{Amos Modified-Bessel Sandwich and Funk--Hecke Critical Time}\label{sec:amos}
+
+\begin{proof}[Proof of Theorem~\ref{thm:amos-funk-hecke} and Equation~\eqref{eq:envelope-bessel}]
+\textbf{Part (a).} For any $\mu \ge 0$, $\beta > 0$, and $R > 0$ satisfying $R^2 + \frac{2\mu + 1}{\beta} R - 1 < 0$, set $a := \mu + \frac{1}{2} > 0$. Multiplying by $\beta^2 > 0$ gives $(\beta R + a)^2 - (a^2 + \beta^2) = \beta^2\bigl(R^2 + \frac{2\mu + 1}{\beta} R - 1\bigr) < 0$, hence
+\begin{equation}\label{eq:riccati-upper}
+\beta R < \sqrt{a^2 + \beta^2} - a = \frac{\beta^2}{a + \sqrt{a^2 + \beta^2}}
+\implies
+R < \frac{\beta}{\mu + \frac{1}{2} + \sqrt{(\mu + \frac{1}{2})^2 + \beta^2}}.
+\end{equation}
+Applying~\eqref{eq:riccati-upper} at $\mu = \nu$ gives the upper bound in~\eqref{eq:amos-sandwich} (since $\nu + \frac{1}{2} = \frac{d - 1}{2}$). Applying~\eqref{eq:riccati-upper} at $\mu = \nu + 1$ ($b := \nu + \frac{3}{2}$, $A := \nu + 1 = \frac{d}{2} > 0$) gives $\beta R_{\nu+1} < \sqrt{b^2 + \beta^2} - b$. Since $A < \sqrt{A^2 + \beta^2}$, we have
+\[
+b^2 + \beta^2 = A^2 + A + \frac{1}{4} + \beta^2 < A^2 + \sqrt{A^2 + \beta^2} + \frac{1}{4} + \beta^2 = \left(\frac{1}{2} + \sqrt{A^2 + \beta^2}\right)^2,
+\]
+so $\sqrt{b^2 + \beta^2} < \frac{1}{2} + \sqrt{A^2 + \beta^2}$. Substituting into the denominator of $R_\nu = \frac{\beta}{2 A + \beta R_{\nu+1}}$ yields
+\[
+0 < 2 A + \beta R_{\nu+1} < 2 A - b + \frac{1}{2} + \sqrt{A^2 + \beta^2} = A + \sqrt{A^2 + \beta^2},
+\]
+proving the lower bound $R_\nu > \frac{\beta}{A + \sqrt{A^2 + \beta^2}}$ in~\eqref{eq:amos-sandwich}. Finally, when $R_\nu = \frac{1}{r}$ ($r > 1$) and $A_1 = \frac{d}{2}$, $A_2 = \frac{d - 1}{2}$, cross-multiplying $\frac{\beta}{A_1 + \sqrt{A_1^2 + \beta^2}} < \frac{1}{r} < \frac{\beta}{A_2 + \sqrt{A_2^2 + \beta^2}}$ gives $\beta r - A_1 < \sqrt{A_1^2 + \beta^2}$ and $\sqrt{A_2^2 + \beta^2} < \beta r - A_2$. Squaring both inequalities cancels $\beta^2$ against $\beta^2 r^2$ to yield $2 A_2 r < \beta(r^2 - 1) < 2 A_1 r$, i.e.\ $\frac{(d-1)r}{r^2 - 1} < \beta < \frac{d r}{r^2 - 1}$, and substituting $t_* = \frac{r}{2\beta}$ gives $\frac{r^2 - 1}{2d} < t_* < \frac{r^2 - 1}{2(d - 1)}$.
+
+\medskip
+\noindent\textbf{Part (b).} For every integer $p \ge 0$ and $\beta \in \R$, set
+\[
+Z_p(\beta) := \int_0^\pi e^{\beta\cos\theta}(\sin\theta)^p\,d\theta, \qquad
+N_p(\beta) := \int_0^\pi \cos\theta\,e^{\beta\cos\theta}(\sin\theta)^p\,d\theta, \qquad
+m_{p+2}^{\mathrm{dim}}(\beta) = \frac{N_p(\beta)}{Z_p(\beta)}.
+\]
+Since $\theta \mapsto e^{\beta\cos\theta}(\sin\theta)^p$ is continuous, nonnegative on $[0, \pi]$, and equals $1 > 0$ at $\theta = \frac{\pi}{2}$, we have $Z_p(\beta) > 0$ for all $\beta \in \R$. Using $|e^x - e^y| \le e^{\max(x, y)}|x - y|$ and $|\cos\theta|, |(\sin\theta)^p| \le 1$ on $[0, \pi]$, $|Z_p(\beta) - Z_p(\beta_0)| \le \pi e^{|\beta_0| + 1}|\beta - \beta_0|$ for $|\beta - \beta_0| < 1$, so $Z_p$ is continuous on $\R$.
+
+Integrating $u(\theta) = (\sin\theta)^{p+1}$ ($u'(\theta) = (p + 1)(\sin\theta)^p\cos\theta$, $u(0) = u(\pi) = 0$) against $v(\theta) = e^{\beta\cos\theta}$ ($v'(\theta) = -\beta\sin\theta\,e^{\beta\cos\theta}$) by parts on $[0, \pi]$ gives
+\begin{equation}\label{eq:fh-ibp1}
+(p + 1) N_p(\beta) = \beta\,Z_{p+2}(\beta) \qquad (\forall p \ge 0,\; \forall \beta \in \R).
+\end{equation}
+In particular, $N_p$ and $N_p / Z_p$ are continuous on $\R$, and $N_p(\beta) > 0$ for all $\beta > 0$. Integrating $w(\theta) = (\sin\theta)^{p+1}\cos\theta$ ($w(0) = w(\pi) = 0$, $w'(\theta) = (p + 1)(\sin\theta)^p - (p + 2)(\sin\theta)^{p+2}$) against $e^{\beta\cos\theta}$ on $[0, \pi]$ gives
+\begin{equation}\label{eq:fh-ibp2}
+(p + 1) Z_p(\beta) - (p + 2) Z_{p+2}(\beta) = \beta\,N_{p+2}(\beta).
+\end{equation}
+Dividing~\eqref{eq:fh-ibp1} by $(p + 1) Z_p(\beta) = (p + 2) Z_{p+2}(\beta) + \beta N_{p+2}(\beta)$ cancels $Z_{p+2}(\beta) > 0$ to yield the three-term recurrence $\frac{N_p(\beta)}{Z_p(\beta)} = \frac{\beta}{(p + 2) + \beta\,\frac{N_{p+2}(\beta)}{Z_{p+2}(\beta)}}$.
+
+For $\beta > 0$, setting $\mu_p := N_p(\beta)/Z_p(\beta) > 0$, expanding $(\cos\theta - \mu_p)^2 = (1 - \sin^2\theta) - 2\mu_p\cos\theta + \mu_p^2$, and substituting $Z_{p+2}(\beta) = \frac{p + 1}{\beta}\mu_p Z_p(\beta)$ from~\eqref{eq:fh-ibp1} gives
+\[
+0 < \int_0^\pi (\cos\theta - \mu_p)^2 e^{\beta\cos\theta}(\sin\theta)^p\,d\theta
+= Z_p(\beta)\left(1 - \frac{p + 1}{\beta}\mu_p - \mu_p^2\right)
+\]
+(strict positivity holds at $\theta = \frac{\pi}{2}$, where $(\cos\frac{\pi}{2} - \mu_p)^2 = \mu_p^2 > 0$ and $\sin\frac{\pi}{2} = 1$), so $\mu_p^2 + \frac{p + 1}{\beta}\mu_p - 1 < 0$. Applying part~(a) at $p = d - 2$ ($2\nu + 1 = d - 1 = p + 1$, $2(\nu + 1) = d = p + 2$) establishes~\eqref{eq:amos-sandwich} for $m_d(\beta)$ unconditionally.
+
+For strict monotonicity on $\R$, let $\beta_1 < \beta_2$, set $\delta := \beta_2 - \beta_1 > 0$ and $\mu := m_d(\beta_1)$. Because $x \mapsto e^{\delta x}$ is strictly increasing, $(\cos\theta - \mu)(e^{\delta\cos\theta} - e^{\delta\mu}) \ge 0$ for all $\theta \in [0, \pi]$, with strict inequality whenever $\cos\theta \ne \mu$ (at $\theta = \frac{\pi}{4}$ if $\mu = 0$, and at $\theta = \frac{\pi}{2}$ if $\mu \ne 0$). Multiplying by $e^{\beta_1\cos\theta}(\sin\theta)^{d-2}$ and integrating over $[0, \pi]$ gives
+\[
+0 < \bigl(N_{d-2}(\beta_2) - \mu\,Z_{d-2}(\beta_2)\bigr) - e^{\delta\mu}\underbrace{\bigl(N_{d-2}(\beta_1) - \mu\,Z_{d-2}(\beta_1)\bigr)}_{=\,0},
+\]
+whence $m_d(\beta_1) = \mu < m_d(\beta_2)$.
+
+\medskip
+\noindent\textbf{Part (c).} For $A > 0$ and $r > 1$, setting $\beta_A := \frac{2 A r}{r^2 - 1} > 0$ gives $\sqrt{A^2 + \beta_A^2} = \frac{A(r^2 + 1)}{r^2 - 1}$ and hence $\frac{\beta_A}{A + \sqrt{A^2 + \beta_A^2}} = \frac{1}{r}$. Taking $\beta_{\mathrm{lo}} := \frac{(d - 1)r}{r^2 - 1}$ ($A = \frac{d-1}{2}$) and $\beta_{\mathrm{hi}} := \frac{d r}{r^2 - 1}$ ($A = \frac{d}{2}$) in part~(b) gives $m_d(\beta_{\mathrm{lo}}) < \frac{1}{r} < m_d(\beta_{\mathrm{hi}})$. By continuity and the intermediate value theorem, there exists $\beta_*(r) \in (\beta_{\mathrm{lo}}, \beta_{\mathrm{hi}})$ with $m_d(\beta_*(r)) = \frac{1}{r}$; strict monotonicity of $m_d$ on $\R$ makes $\beta_*(r)$ unique on all of $\R$, and~\eqref{eq:time-sandwich} follows directly from $\beta_{\mathrm{lo}} < \beta_*(r) < \beta_{\mathrm{hi}}$.
+
+\medskip
+\noindent\textbf{Proof of Theorem~\ref{thm:analytic-full}(a) (Critical PDE and Envelope Identity~\eqref{eq:envelope-bessel}).}
+For $r > 1$ and $t > 0$, since $r e_1 \notin \overline{B_1}$, $\partial_t h_t^{(d)}(r e_1 - y) = \Delta_y h_t^{(d)}(r e_1 - y)$ smoothly on $\overline{B_1}$. By Gauss's divergence theorem on $B_1$ (outward unit normal $\omega \in S^{d-1}$, $\omega \cdot \omega = 1$) with $\nabla_y h_t^{(d)}(r e_1 - \omega) = \frac{r e_1 - \omega}{2t} h_t^{(d)}(r e_1 - \omega)$ and $\beta := \frac{r}{2t} > 0$,
+\begin{equation}\label{eq:dt-ud}
+\partial_t u_d(r, t)
+= \frac{1}{2t}\int_{S^{d-1}} (r\omega_1 - 1)\,h_t^{(d)}(r e_1 - \omega)\,d\sigma(\omega)
+= \frac{(4\pi t)^{-d/2} e^{-\frac{r^2 + 1}{4t}}}{2t}\,Z_d^{\mathrm{sph}}(\beta)\,\bigl(r\,m_d(\beta) - 1\bigr),
+\end{equation}
+where $Z_d^{\mathrm{sph}}(\beta) := \int_{S^{d-1}} e^{\beta\omega_1}\,d\sigma(\omega) = \sigma_{d-2} Z_{d-2}(\beta) = (2\pi)^{d/2}\beta^{1 - d/2} I_{\frac{d}{2} - 1}(\beta)$ by Poisson's integral for $I_\nu(\beta)$ (DLMF~10.32.2; see Amos~\cite{Amos1974}), and $(Z_d^{\mathrm{sph}})'(\beta)/Z_d^{\mathrm{sph}}(\beta) = m_d(\beta) = I_{d/2}(\beta)/I_{d/2-1}(\beta)$. By Theorem~\ref{thm:amos-funk-hecke}(b,c), $\partial_t u_d(r, t) > 0$ for $0 < t < t_*(r)$ and $\partial_t u_d(r, t) < 0$ for $t > t_*(r)$, so $u_d(r, \cdot)$ is strictly unimodal on $(0, \infty)$ with unique maximum $g_d(r) = u_d(r, t_*(r))$. Since $m_d'(\beta) = \operatorname{Var}_{\mu_\beta}(\omega_1) > 0$, $\beta_*(r)$ and $t_*(r)$ are $C^\infty$ on $(1, \infty)$ by the implicit function theorem, and $\partial_t u_d(r, t_*(r)) = 0$ gives $g_d'(r) = (\partial_r u_d)(r, t_*(r))$. Using $r\,m_d(\beta_*(r)) = 1$ and $4\pi t_* = \frac{2\pi r}{\beta_*}$,
+\[
+-g_d'(r)
+= \int_{S^{d-1}} \omega_1\,h_{t_*}^{(d)}(r e_1 - \omega)\,d\sigma(\omega)
+= \frac{1}{r}\,(4\pi t_*)^{-d/2} e^{-\frac{r^2 + 1}{4t_*}} (2\pi)^{d/2}\beta_*^{1 - \frac{d}{2}} I_{\frac{d}{2} - 1}(\beta_*),
+\]
+which simplifies immediately to~\eqref{eq:envelope-bessel}.
+\end{proof}
+
+\section{Olver Phase Cancellation, Uniform Profile, and the $d \ge 5$ Threshold}\label{sec:olver}
+
+\begin{proof}[Proof of Theorem~\ref{thm:olver-asymptotic}]
+(a) For $z > 0$, differentiating $\eta(z) = \sqrt{1 + z^2} - \log\frac{1 + \sqrt{1 + z^2}}{z}$ with $S := \sqrt{1 + z^2}$ ($S^2 = 1 + z^2$) gives
+\[
+\eta'(z) = \frac{z}{S} - \frac{\frac{z^2/S - (1 + S)}{z^2}}{\frac{1 + S}{z}}
+= \frac{z}{S} + \frac{1}{z S} = \frac{1 + z^2}{z S} = \frac{\sqrt{1 + z^2}}{z},
+\qquad
+\Phi_r'(z) = \frac{\sqrt{1 + z^2}}{z} - \frac{r^2 + 1}{2r}.
+\]
+At $z_0(r) = \frac{2r}{r^2 - 1}$ ($r > 1$), $1 + z_0^2 = \frac{(r^2 - 1)^2 + 4r^2}{(r^2 - 1)^2} = \left(\frac{r^2 + 1}{r^2 - 1}\right)^2$, so $\sqrt{1 + z_0^2} = \frac{r^2 + 1}{r^2 - 1}$, giving $\Phi_r'(z_0) = \frac{r^2 + 1}{2r} - \frac{r^2 + 1}{2r} = 0$. Moreover, $\frac{1 + \sqrt{1 + z_0^2}}{z_0} = \frac{2r^2/(r^2 - 1)}{2r/(r^2 - 1)} = r$, so
+\[
+\Phi_r(z_0) = \frac{r^2 + 1}{r^2 - 1} - \log r - \frac{r^2 + 1}{2r}\cdot\frac{2r}{r^2 - 1} + \log r = 0.
+\]
+Finally, since $(1 + z_0^2)^{1/4} = \sqrt{\frac{r^2 + 1}{r^2 - 1}}$, $\sqrt{\frac{d}{2} - 1} = \frac{\sqrt{d - 2}}{\sqrt{2}}$, and $\sqrt{r^4 - 1} = \sqrt{r^2 - 1}\sqrt{r^2 + 1}$,
+\[
+\frac{\sqrt{\frac{d}{2} - 1}\,z_0}{\sqrt{2\pi}\,r\,(1 + z_0^2)^{1/4}}
+= \frac{\frac{\sqrt{d - 2}}{\sqrt{2}}\cdot\frac{2r}{r^2 - 1}}{\sqrt{2}\sqrt{\pi}\,r\,\frac{\sqrt{r^2 + 1}}{\sqrt{r^2 - 1}}}
+= \sqrt{\frac{d - 2}{\pi}}\,\frac{1}{\sqrt{r^4 - 1}}.
+\]
+
+(b) For $u > 0$, $q(u) := \frac{\sqrt{1 + u^2}}{u}$ satisfies $q'(u) = -\frac{1}{u^2\sqrt{1 + u^2}} < 0$. Hence for $z_0(r) \le u \le z$, $q'(u) \in \bigl[-\frac{1}{z_0^2\sqrt{1 + z_0^2}},\, 0\bigr]$, and integrating from $z_0$ to $u$ (using $\Phi_r'(u) = q(u) - q(z_0)$) gives $-\frac{u - z_0}{z_0^2\sqrt{1 + z_0^2}} \le \Phi_r'(u) \le 0$. Integrating from $z_0$ to $z$ (using $\Phi_r(z_0) = 0$) gives
+\[
+-\frac{(z - z_0)^2}{2 z_0^2\sqrt{1 + z_0^2}} \le \Phi_r(z) \le 0.
+\]
+When $z \in [z_0, (1 + \frac{1}{\nu}) z_0]$ ($\nu > 0$), $0 \le z - z_0 \le \frac{z_0}{\nu}$, so multiplying by $\nu > 0$ and noting $\sqrt{1 + z_0^2} > 1$ yields~\eqref{eq:olver-bracket}.
+
+(c) Let $L := \int_1^\infty (r^4 - 1)^{-1/2}\,dr = \sqrt{\pi}\,c_*$ (Theorem~\ref{thm:lemniscate}(b)), $f_d(r) := r^{d-1}(-g_d'(r))$, and $m_d^{\mathrm{lead}}(r) := \sqrt{(d - 2)/\pi}\,(r^4 - 1)^{-1/2}$. For $d \ge 4$, integrating~\eqref{eq:olver-hyp} over $(1, \infty)$ gives $|\int_1^\infty (f_d - m_d^{\mathrm{lead}})| \le \frac{\max(C_0, 0) L}{\sqrt{d}}$, while $\int_1^\infty m_d^{\mathrm{lead}}(r)\,dr = c_*\sqrt{d - 2}$ and $0 \le \sqrt{d} - \sqrt{d - 2} = \frac{2}{\sqrt{d} + \sqrt{d - 2}} \le \frac{2}{\sqrt{d}}$. Thus
+\[
+\bigl|V_d(d) - (c_*\sqrt{d} + \tfrac{1}{2})\bigr|
+\le \left|\int_1^\infty \bigl(f_d(r) - m_d^{\mathrm{lead}}(r)\bigr)\,dr\right| + c_*\bigl(\sqrt{d} - \sqrt{d - 2}\bigr)
+\le \frac{\max(C_0, 0) L + 2 c_*}{\sqrt{d}},
+\]
+whence $|(V_d(d) - \frac{1}{2})/\sqrt{d} - c_*| \le C_1/d \to 0$ and $V_d(d) > 2$ for all sufficiently large $d$.
+\end{proof}
+
+\begin{proof}[Proof of~\eqref{eq:olver-hyp}, Theorem~\ref{thm:analytic-full}(b), and $\mathcal{V}_d(\Hmax) > 2$ for All $d \ge 5$]
+\textbf{1. Derivation of~\eqref{eq:olver-hyp} from Olver's uniform Bessel expansion.}
+For $d \ge 4$, set $\nu = \frac{d}{2} - 1 \ge 1$ and $z_*(r) := \frac{\beta_*(r)}{\nu}$. By Olver's uniform asymptotic expansion of $I_\nu(\nu z)$~\cite[Ch.~10, \S7.3; DLMF~10.41.3]{Olver1974},
+\[
+I_\nu(\nu z) = \frac{e^{\nu\eta(z)}}{\sqrt{2\pi\nu}\,(1 + z^2)^{1/4}}\,\bigl(1 + E_\nu(z)\bigr), \qquad \sup_{z > 0}|E_\nu(z)| \le \frac{C_{\mathrm{Olv}}}{\nu}.
+\]
+Substituting into~\eqref{eq:envelope-bessel} and using $(d - 1) - (\frac{d}{2} + 1) = \nu - 1$ gives
+\[
+r^{d-1}\bigl(-g_d'(r)\bigr)
+= \frac{\sqrt{\nu}\,z_*(r)}{\sqrt{2\pi}\,r\,(1 + z_*(r)^2)^{1/4}}\,\exp\Bigl(\nu\,\Phi_r\bigl(z_*(r)\bigr)\Bigr)\,\bigl(1 + E_\nu(z_*(r))\bigr).
+\]
+By Theorem~\ref{thm:amos-funk-hecke}(c), $z_*(r) \in \bigl((1 + \frac{1}{2\nu}) z_0(r),\, (1 + \frac{1}{\nu}) z_0(r)\bigr)$. Theorem~\ref{thm:olver-asymptotic}(b) gives $|\nu\Phi_r(z_*(r))| < \frac{1}{2\nu}$, so $|e^{\nu\Phi_r(z_*(r))} - 1| \le \frac{1}{2\nu}$. Moreover, for $A(z) := z(1 + z^2)^{-1/4}$, $|\log A(z_*) - \log A(z_0)| = \left|\int_{z_0}^{z_*} \frac{2 + z^2}{2z(1 + z^2)}\,dz\right| \le \log\frac{z_*}{z_0} < \frac{1}{\nu}$ uniformly in $r > 1$. Combining with Theorem~\ref{thm:olver-asymptotic}(a) proves~\eqref{eq:olver-hyp}.
+
+\smallskip
+\noindent\textbf{2. All-regime uniform profile $G_d^{\mathrm{unif}}(r)$ (Theorem~\ref{thm:analytic-full}(b)).}
+Integrating~\eqref{eq:olver-hyp} from $r$ to $\infty$ with $s = r e^{w/d}$ gives
+\[
+g_d(r) = \frac{r^{2 - d}}{\sqrt{\pi d}}\bigl(1 + O(d^{-1})\bigr)\int_0^\infty \frac{e^{-w\left(1 - \frac{2}{d}\right)}}{\sqrt{r^4 e^{4w/d} - 1}}\,dw.
+\]
+For $r = 1 + \frac{u}{d}$ ($0 < u \le d^{1/3}$), $\log(r^{2-d}) = -u + \frac{u^2}{2d} + O(\frac{u}{d} + \frac{u^3}{d^2})$ and $(r^4 e^{4w/d} - 1)^{-1/2} = \frac{\sqrt{d}}{2\sqrt{u + w}}\bigl(1 + O(\frac{u + w + u^2/(u + w)}{d})\bigr)$, integrating to $\frac{1}{2}\erfc(\sqrt{u})\bigl(1 + O(\frac{1 + u^2}{d})\bigr)$. When $d(r - 1) \to \infty$, $(r^4 e^{4w/d} - 1)^{-1/2} = (r^4 - 1)^{-1/2}\bigl(1 + O(\frac{w}{d\min(r-1, 1)})\bigr)$ integrates to $\frac{r^{2-d}}{\sqrt{\pi d}\sqrt{r^4 - 1}}\bigl(1 + O(\frac{1}{d\min(r-1, 1)})\bigr)$. Globally on $(1, \infty)$, setting $v = d\log s$, $v_0 := d\log r > 0$, and $H(\tau) := \frac{2\sqrt{\tau}\,e^{2\tau}}{\sqrt{e^{4\tau} - 1}}$ writes
+\[
+\sqrt{\frac{d}{\pi}}\int_r^\infty \frac{s^{1-d}}{\sqrt{s^4 - 1}}\,ds
+= \frac{1}{2\sqrt{\pi}}\int_{v_0}^\infty \frac{e^{-v}}{\sqrt{v}}\,H\!\left(\frac{v}{d}\right) dv, \qquad
+G_d^{\mathrm{unif}}(r) = \frac{1}{2\sqrt{\pi}}\int_{v_0}^\infty \frac{e^{-v}}{\sqrt{v}}\,H\!\left(\frac{v_0}{d}\right) dv.
+\]
+Since $\frac{H'(\tau)}{H(\tau)} = \frac{1}{2\tau} - \frac{2}{e^{4\tau} - 1} \in (0, 1]$ for all $\tau > 0$ (as $e^{4\tau} - 1 > 4\tau + 8\tau^2$ gives $\frac{H'}{H} > 0$, while $e^{4\tau} - 1 \ge \frac{4\tau}{1 - 2\tau}$ on $\tau < \frac{1}{2}$ and $\frac{1}{2\tau} \le 1$ on $\tau \ge \frac{1}{2}$ give $\frac{H'}{H} \le 1$), we have $1 \le H(\frac{v_0 + w}{d})/H(\frac{v_0}{d}) \le e^{w/d}$ for all $w \ge 0$, proving $g_d(r) = G_d^{\mathrm{unif}}(r)\bigl(1 + O(d^{-1})\bigr)$ uniformly on $(1, \infty)$.
+
+\smallskip
+\noindent\textbf{3. Self-contained proof that $\mathcal{V}_d(\Hmax) > 2$ for every integer $d \ge 5$.}
+We give an explicit non-asymptotic proof valid down to $d = 5$:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+\item \emph{All dimensions $d \ge 7$ (closed-form Amos--Taylor lower bound).} For $\nu = \frac{d}{2} - 1 \ge 0$ and $A_2 := \nu + \frac{1}{2} = \frac{d - 1}{2}$, differentiating $\log\bigl(\sqrt{2\pi\tau}\,I_\nu(\tau)\bigr) - A_2\,\eta(\tau / A_2)$ using $I_\nu'(\tau)/I_\nu(\tau) = \frac{\nu}{\tau} + R_\nu(\tau)$ and~\eqref{eq:amos-sandwich} gives, for all $\tau > 0$,
+\[
+\frac{d}{d\tau}\left[\log\bigl(\sqrt{2\pi\tau}\,I_\nu(\tau)\bigr) - A_2\,\eta\!\left(\frac{\tau}{A_2}\right)\right]
+= R_\nu(\tau) - \frac{\sqrt{A_2^2 + \tau^2} - A_2}{\tau} < 0.
+\]
+Since $\lim_{\tau \to \infty}\sqrt{2\pi\tau}\,e^{-\tau} I_\nu(\tau) = 1$ and $\lim_{\tau \to \infty}\bigl(A_2\,\eta(\tau/A_2) - \tau\bigr) = 0$, the quantity $\sqrt{2\pi\tau}\,e^{-A_2\eta(\tau/A_2)} I_\nu(\tau)$ strictly decreases to $1$ on $(0, \infty)$, yielding the global lower bound
+\begin{equation}\label{eq:bessel-global-lb}
+I_\nu(\beta) > \frac{\exp\!\left(A_2\,\eta(\beta / A_2)\right)}{\sqrt{2\pi\beta}} \qquad (\forall \nu \ge 0,\; \forall \beta > 0).
+\end{equation}
+Inserting~\eqref{eq:bessel-global-lb} into~\eqref{eq:envelope-bessel} with $w_*(r) := \beta_*(r)/A_2 \in \bigl(z_0(r), (1 + \frac{1}{d - 1}) z_0(r)\bigr)$ (by~\eqref{eq:time-sandwich}) and applying Theorem~\ref{thm:olver-asymptotic}(b) at $\nu \leftarrow d - 1$ gives $A_2\,\Phi_r(w_*(r)) = \frac{1}{2}(d - 1)\Phi_r(w_*(r)) \ge -\frac{1}{4(d - 1)\sqrt{1 + z_0(r)^2}} = -\frac{r^2 - 1}{4(d - 1)(r^2 + 1)} > -\frac{1}{4(d - 1)}$ and $\beta_*(r) > \frac{(d - 1)r}{r^2 - 1}$. Under $r = \sec\theta$ ($\theta \in (0, \frac{\pi}{2})$), $\int_1^\infty \frac{dr}{r\sqrt{r^2 - 1}} = \frac{\pi}{2}$ and $\int_1^\infty \frac{r^2 - 1}{r^2 + 1}\frac{dr}{r\sqrt{r^2 - 1}} = \int_0^{\pi/2}\!\bigl(\frac{2}{1 + \cos^2\theta} - 1\bigr)d\theta = \frac{\pi}{2}(\sqrt{2} - 1)$, so $e^{-x} \ge 1 - x$ gives for every $d \ge 2$:
+\begin{equation}\label{eq:closed-vd-lb}
+\mathcal{V}_d(\Hmax)
+> \frac{1}{2} + \frac{\sqrt{\pi(d - 1)}}{2\sqrt{2}}\left(1 - \frac{\sqrt{2} - 1}{4(d - 1)}\right)
+\quad \left(\text{and } \mathcal{V}_d(\Hmax) > \frac{1}{2} + e^{-\frac{1}{4(d - 1)}}\frac{\sqrt{\pi(d - 1)}}{2\sqrt{2}}\right).
+\end{equation}
+The first closed-form bound in~\eqref{eq:closed-vd-lb} is strictly increasing in $d$; at $d = 7$ it equals $\frac{1}{2} + \frac{\sqrt{6\pi}}{2\sqrt{2}}\bigl(1 - \frac{\sqrt{2} - 1}{24}\bigr) \approx 2.00850 > 2$ (and at $d \ge 8$ exceeds $2.138 > 2$), proving $\mathcal{V}_d(\Hmax) > 2$ in closed form for every $d \ge 7$.
+\item \emph{Dimensions $d \in \{6, 7\}$ (monotone $\beta = \beta_{\mathrm{lo}}(r)$ Amos lower bound).} Integrating the lower ratio bound of~\eqref{eq:amos-sandwich} from $0$ to $\beta$ gives $I_\nu(\beta) > L_\nu(\beta) := (\frac{\beta}{2})^\nu\Gamma(\nu + 1)^{-1}\exp\bigl(\sqrt{A_1^2 + \beta^2} - A_1 - A_1\log\frac{A_1 + \sqrt{A_1^2 + \beta^2}}{2 A_1}\bigr)$ with $A_1 := \nu + 1 = \frac{d}{2}$. For fixed $r > 1$, $\frac{d}{d\beta}\log\bigl(\beta\,e^{-\frac{r^2 + 1}{2r}\beta} L_\nu(\beta)\bigr) = \frac{\sqrt{A_1^2 + \beta^2}}{\beta} - \frac{r^2 + 1}{2r} > 0$ across $(0, \beta_{\mathrm{hi}}(r))$ since $\beta \mapsto \frac{\sqrt{A_1^2 + \beta^2}}{\beta}$ decreases to $\frac{r^2 + 1}{2r}$ at $\beta_{\mathrm{hi}}(r) = \frac{dr}{r^2 - 1}$. Because $\beta_{\mathrm{lo}}(r) = \frac{(d - 1)r}{r^2 - 1} < \beta_*(r) < \beta_{\mathrm{hi}}(r)$, evaluating this lower bound at $\beta = \beta_{\mathrm{lo}}(r)$ and taking the pointwise maximum with the unloosened~\eqref{eq:olver-bracket} integrand yields $2.11603 > 2.116014 > 2$ at $d = 6$ and $2.26593 > 2$ at $d = 7$.
+\item \emph{Dimension $d = 5$ (exact closed form plus Jensen tail).} At $d = 5$, $P(2, x) = 1 - (1 + x)e^{-x}$ in~\eqref{eq:1d-incgamma} integrates in closed form (with $s = 2\sqrt{t}$, $\alpha = \frac{r}{2t}$, $E_\mp = e^{-(r \mp 1)^2/(4t)}$):
+\[
+u_5(r, t) = \frac{1}{2}\!\left[\erf\!\left(\frac{r + 1}{s}\right) - \erf\!\left(\frac{r - 1}{s}\right)\right]
+- \frac{\sqrt{t/\pi}}{r}(E_- - E_+)
+- \frac{(\alpha - 1)E_- + (\alpha + 1)E_+}{2\alpha^3 t\sqrt{4\pi t}}.
+\]
+On $[6, \infty)$, Jensen's inequality on $B_1$ ($\frac{1}{|B_1|}\int_{B_1} |r e_1 - y|^2\,dy = r^2 + \frac{5}{7}$) at $t = \frac{r^2 + 5/7}{10}$ gives $g_5(r) \ge \omega_5(\frac{5}{2\pi e})^{5/2}(r^2 + \frac{5}{7})^{-5/2}$, so $4\int_6^\infty r^3 g_5(r)\,dr \ge 4\omega_5(\frac{5}{2\pi e})^{5/2}\bigl[(36 + \frac{5}{7})^{-1/2} - \frac{5}{21}(36 + \frac{5}{7})^{-3/2}\bigr] > 0.16008$. On $[1, 6]$, monotonicity of $g_5$ gives $4\int_1^6 r^3 g_5(r)\,dr \ge \sum_{j=0}^{127}(r_{j+1}^4 - r_j^4) u_5(r_{j+1}, \frac{r_{j+1}^2 - 1}{9.5}) > 0.84979$ along $r_j = 1 + 5(j/128)^2$, certifying $\mathcal{V}_5(\Hmax) > 1 + 0.84979 + 0.16008 = 2.00987 > 2$ (true value $\mathcal{V}_5(\Hmax) \approx 2.047716$, while $\mathcal{V}_4(\Hmax) \approx 1.860289 < 2$; see Table~\ref{tab:vd}).\qedhere
+\end{itemize}
+\end{proof}
+
+\begin{table}[!htbp]
+\centering
+\caption{Benchmark values of $\mathcal{V}_d(\Hmax) = \Var_{\R^d}(\Hmax^{(d)}\mathbf{1}_{B_1})/\Var_{\R^d}(\mathbf{1}_{B_1})$ across dimensions $1 \le d \le 1024$ (verified in \lean{checks/verify\_radial\_heat\_bv.py}; asymptotic limit $c_* = \frac{\Gamma(1/4)^2}{4\pi\sqrt{2}} \approx 0.7396688$).}\label{tab:vd}
+\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$d$ & $\mathcal{V}_d(\Hmax)$ & $(\mathcal{V}_d - \frac{1}{2})/\sqrt{d}$ & $d$ & $\mathcal{V}_d(\Hmax)$ & $(\mathcal{V}_d - \frac{1}{2})/\sqrt{d}$ \\
+\midrule
+1 & $1.0000000$ & $0.5000000$ & 8 & $2.5084546$ & $0.7100959$ \\
+2 & $1.3764448$ & $0.6197401$ & 16 & $3.3997597$ & $0.7249399$ \\
+3 & $1.6432360$ & $0.6600476$ & 32 & $4.6426273$ & $0.7323200$ \\
+4 & $1.8602888$ & $0.6801444$ & 64 & $6.3879873$ & $0.7359984$ \\
+5 & $2.0477164$ & $0.6921603$ & 256 & $12.3200314$ & $0.7387520$ \\
+6 & $2.2150003$ & $0.7001460$ & 1024 & $24.1620680$ & $0.7394396$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Harmonic-Coordinate Convexity and the Signed $\BV_{\mathrm{rad}}(\R^d)$ Norm}\label{sec:signed-bv}
+
+\begin{proof}[Proof of Theorem~\ref{thm:signed-bv} and Theorem~\ref{thm:analytic-full}(c)]
+\textbf{Proof of Theorem~\ref{thm:signed-bv}(a,b).}
+(a) Integrating $r^{d-1} g'(r)$ and $r^{d-1} M_k'(r)$ by parts on $[c_k, b_k]$ ($0 \le c_k \le b_k$, $d \ge 2$) gives
+\[
+\int_{c_k}^{b_k} r^{d-1} g'(r)\,dr
+= b_k^{d-1} g(b_k) - c_k^{d-1} g(c_k) - (d - 1)\int_{c_k}^{b_k} r^{d-2} g(r)\,dr.
+\]
+Since $b_k^{d-1} \ge 0$ with $g(b_k) \le M_k(b_k)$, $c_k^{d-1} \ge 0$ with $-g(c_k) \le -M_k(c_k)$, and $(d - 1) r^{d-2} \ge 0$ with $-g(r) \le -M_k(r)$ on $[c_k, b_k]$, each of the three terms is bounded above by the corresponding term for $M_k$, proving~\eqref{eq:upward-ibp}.
+
+(b) Using the pointwise identities $|x| = 2\max(x, 0) - x$ and $|y| = \max(y, 0) + \max(-y, 0)$,
+\begin{align*}
+\int_0^\infty r^{d-1}\bigl|g'(r)\bigr|\,dr
+&= 2\int_0^\infty r^{d-1}\max\bigl(g'(r), 0\bigr)\,dr - \int_0^\infty r^{d-1} g'(r)\,dr \\
+&\le 2\int_0^\infty r^{d-1}\max\bigl(h'(r), 0\bigr)\,dr + V_d\int_0^\infty r^{d-1}\max\bigl(-h'(r), 0\bigr)\,dr \\
+&\le \max(2, V_d)\int_0^\infty r^{d-1}\bigl|h'(r)\bigr|\,dr,
+\end{align*}
+and when $2 \le V_d$, $\max(2, V_d) = V_d$.
+
+\medskip
+\noindent\textbf{Proof of Theorem~\ref{thm:analytic-full}(c).}
+\emph{Step 1 (Radially non-increasing cone).} For $f \in \BV_{\mathrm{rad},+}^\downarrow(\R^d)$, the layer-cake representation $f(x) = \int_0^\infty \mathbf{1}_{B_{R(s)}}(x)\,ds$ implies that $G := \Hmax^{(d)} f$ is radially non-increasing and satisfies $0 \le G \le H := \int_0^\infty \Hmax^{(d)}\mathbf{1}_{B_{R(s)}}\,ds$. For $d = 1$, Carneiro and Svaiter~\cite[Theorem~1]{CarneiroSvaiter2013} give $\Var_\R(\Hmax^{(1)} f) \le \Var_\R(f) = \mathcal{V}_1(\Hmax)\Var_\R(f)$. For $d \ge 2$, any radially non-increasing $0 \le G \le H$ vanishing at infinity satisfy $\Var_{\R^d}(G) = \sigma_{d-1}(d - 1)\int_0^\infty r^{d-2} G(r)\,dr \le \sigma_{d-1}(d - 1)\int_0^\infty r^{d-2} H(r)\,dr = \Var_{\R^d}(H)$~\cite[Lemma~A.2]{CarneiroWeigt2026}, so dilation invariance $\Var_{\R^d}(\Hmax^{(d)}\mathbf{1}_{B_R}) = \mathcal{V}_d(\Hmax)\Var_{\R^d}(\mathbf{1}_{B_R})$ and Minkowski/Fubini give $\Var_{\R^d}(\Hmax^{(d)} f) \le \mathcal{V}_d(\Hmax)\Var_{\R^d}(f)$.
+
+\emph{Step 2 (Smooth radial approximation in $L^{\frac{d}{d-1}}(\R^d)$, $d \ge 2$).} Every $f \in \BV_{\mathrm{rad}}(\R^d)$ admits a unique limit $c_\infty \in \R$ at infinity with $f - c_\infty \in L^{\frac{d}{d-1}}(\R^d)$ by the Gagliardo--Nirenberg--Sobolev inequality. Radial mollification and smooth radial cutoff of $f - c_\infty$ produce $f_n \in C^\infty_{\mathrm{rad}}(\R^d)$ equal to $c_\infty$ outside $B_{R_n}$ such that $\|f_n - f\|_{L^{d/(d-1)}(\R^d)} \to 0$ and $\Var_{\R^d}(f_n) \to \Var_{\R^d}(f)$. Because $|\Hmax^{(d)} f_n - \Hmax^{(d)} f| \le \Hmax^{(d)}(f_n - f)$ and $\Hmax^{(d)}$ is bounded on $L^p(\R^d)$ for $p = \frac{d}{d-1} > 1$~\cite[p.~266]{SteinStromberg1983}, $\Hmax^{(d)} f_n \to \Hmax^{(d)} f$ in $L^1_{\mathrm{loc}}(\R^d)$. Lower semicontinuity of $\Var_{\R^d}$ reduces the bound to smooth radial $f$ equal to $c_\infty$ on $\{|x| \ge R_0\}$.
+
+\emph{Step 3 (Detachment convexity and upward contractivity).} Set $\tilde{h}(|x|) := |f(x)|$ and $g(|x|) := (\Hmax^{(d)} f)(x)$. Note $g$ is globally Lipschitz ($\|\nabla e^{t\Delta} f\|_\infty \le \|\nabla f\|_\infty$), $g(r) \ge \max(\tilde{h}(r), |c_\infty|)$, and $g(r) = |c_\infty| + O(r^{-d})$ as $r \to \infty$ (since $\operatorname{supp}(f - c_\infty) \subset B_{R_0}$). Let $(a_k, b_k)$ be any connected component of $\{r > 0 : g(r) > \tilde{h}(r)\}$, and introduce the harmonic radial coordinate $s(r) := \log r$ ($d = 2$) or $s(r) := -r^{-(d-2)}$ ($d \ge 3$), for which $\partial_s = \frac{r^{d-1}}{\alpha_d}\partial_r$ ($\alpha_2 = 1$, $\alpha_d = d - 2$). At any $r_0 \in (a_k, b_k)$ ($s_0 = s(r_0)$):
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+\item if $g(r_0) = |c_\infty|$, then the constant function $v_0 \equiv |c_\infty| \le g$ touches $g$ from below at $s_0$ with $\partial_s^2 v_0(s_0) = 0$;
+\item if $g(r_0) > |c_\infty|$, since $\lim_{t \downarrow 0}|(e^{t\Delta} f)(r_0 e_1)| = \tilde{h}(r_0) < g(r_0)$ and $\lim_{t \to \infty}|(e^{t\Delta} f)(r_0 e_1)| = |c_\infty| < g(r_0)$, there exist $t_0 \in (0, \infty)$ and $\epsilon_0 \in \{\pm 1\}$ such that $v_0(r) := \epsilon_0(e^{t_0\Delta} f)(r e_1) \le g(r)$ satisfies $v_0(r_0) = g(r_0)$ and $\partial_t(\epsilon_0 e^{t\Delta} f)(r_0 e_1)|_{t = t_0} = 0$, hence $\Delta(\epsilon_0 e^{t_0\Delta} f)(r_0 e_1) = 0$ and $\partial_s^2 v_0(s_0) = 0$.
+\end{itemize}
+Thus $\limsup_{\delta \downarrow 0}\delta^{-2}\bigl(g(s_0 + \delta) + g(s_0 - \delta) - 2 g(s_0)\bigr) \ge \partial_s^2 v_0(s_0) = 0$ everywhere on $(s(a_k), s(b_k))$. By Schwarz's convexity theorem, $s \mapsto g(s)$ is convex on $(s(a_k), s(b_k))$, so $r \mapsto r^{d-1} g'(r)$ is non-decreasing a.e.\ on $(a_k, b_k)$.
+
+If $b_k = \infty$, the asymptotics $g(r) = |c_\infty| + O(r^{-d}) \ge |c_\infty|$ and monotonicity of $r^{d-1} g'(r)$ force $r^{d-1} g'(r) \to 0$ as $r \to \infty$, so $g' \le 0$ a.e.\ on $(a_k, \infty)$. If $b_k < \infty$ and the set of $r \in (a_k, b_k)$ where $g'(r) > 0$ is non-empty, monotonicity makes it a single subinterval $(c_k, b_k)$ with $g(c_k) \ge \tilde{h}(c_k)$ and $g(b_k) = \tilde{h}(b_k)$. Defining $M_k(r) := \max_{\tau \in [c_k, r]} \tilde{h}(\tau)$ on $[c_k, b_k]$, we have $M_k(c_k) = \tilde{h}(c_k) \le \allowbreak g(c_k)$, $M_k(b_k) \ge \tilde{h}(b_k) = \allowbreak g(b_k)$, $M_k \le g$ across $[c_k, b_k]$ (because $g$ increases on $[c_k, r]$ and $g > \tilde{h}$ on $(c_k, b_k)$), and $0 \le M_k' \le (\tilde{h}')_+$ a.e. Applying Theorem~\ref{thm:signed-bv}(a) (after standard mollification of $\tilde{h}$ and $M_k$ or absolute-continuity integration by parts) and summing over $k$ (since $g' = \tilde{h}'$ a.e.\ outside the union of $(a_k, b_k)$) yields
+\[
+\int_0^\infty r^{d-1}(g')_+(r)\,dr \le \int_0^\infty r^{d-1}(\tilde{h}')_+(r)\,dr.
+\]
+
+\emph{Step 4 (Downward domination and exact norm for $d \ge 5$).} Integrating by parts on $(0, \infty)$ gives $-\int_0^\infty r^{d-1} g'(r)\,dr = (d - 1)\int_0^\infty r^{d-2}(g(r) - |c_\infty|)\,dr$. Writing $\tilde{h}(r) \le |c_\infty| + H_-(r)$ with $H_-(r) := \int_r^\infty (\tilde{h}')_-(\tau)\,d\tau \in \BV_{\mathrm{rad},+}^\downarrow(\R^d)$, sublinearity $g(r) - |c_\infty| \le (\Hmax^{(d)} H_-)(r e_1)$ and Step~1 give $-\int_0^\infty r^{d-1} g'(r)\,dr \le \mathcal{V}_d(\Hmax)\int_0^\infty r^{d-1}(\tilde{h}')_-(r)\,dr$. Theorem~\ref{thm:signed-bv}(b) and $\Var_{\R^d}(|f|) \le \Var_{\R^d}(f)$ yield $\Var_{\R^d}(\Hmax^{(d)} f) \le \max(2, \mathcal{V}_d(\Hmax))\Var_{\R^d}(f)$. Applying the result to $|f|$ covers $\mathrm{M}_\varphi f = \Hmax^{(d)}|f|$. Finally, for every $d \ge 5$, Section~\ref{sec:olver} proved $\mathcal{V}_d(\Hmax) > 2$, while testing $f = \mathbf{1}_{B_1} \in \BV_{\mathrm{rad}}(\R^d)$ achieves the ratio $\mathcal{V}_d(\Hmax)$, proving~\eqref{eq:exact-op-norm}.
+\end{proof}
+
+\appendix
+\section{One-to-One Theorem-to-Lean Concordance}\label{app:concordance}
+
+Table~\ref{tab:concordance} maps every theorem in Section~\ref{sec:intro} to its plain Mathlib4 theorem in \lean{lean/\allowbreak Statement.lean} and its proof module in \lean{lean/\allowbreak RadialHeatBV/}.
+
+\begin{center}
+\small
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.44\textwidth}>{\raggedright\arraybackslash}p{0.16\textwidth}@{}}
+\caption{Concordance between white-paper theorems and \lean{lean/Statement.lean}.}\label{tab:concordance}\\
+\toprule
+White Paper Result & Plain Mathlib4 Theorem (\lean{Statement.lean}) & Module \\
+\midrule
+\endfirsthead
+\toprule
+White Paper Result & Plain Mathlib4 Theorem (\lean{Statement.lean}) & Module \\
+\midrule
+\endhead
+Theorem~\ref{thm:lemniscate}(a) ($\Gamma(\frac{1}{4})\Gamma(\frac{3}{4}) = \pi\sqrt{2}$) &
+\lean{RadialHeatBVStatements.\allowbreak euler\_reflection\_one\_quarter} &
+\lean{Main.lean} \\[4pt]
+Theorem~\ref{thm:lemniscate}(b) (lemniscate integral $= c_*$) &
+\lean{RadialHeatBVStatements.\allowbreak lemniscate\_improper\_integral} &
+\lean{Main.lean} \\[4pt]
+Theorem~\ref{thm:coarea-ibp}(a) (radial layer-cake) &
+\lean{RadialHeatBVStatements.\allowbreak radial\_coarea\_layer\_cake\_identity} &
+\lean{Main.lean} \\[4pt]
+Theorem~\ref{thm:coarea-ibp}(b) (improper radial IBP) &
+\lean{RadialHeatBVStatements.\allowbreak radial\_improper\_ibp\_identity} &
+\lean{Main.lean} \\[4pt]
+Theorem~\ref{thm:amos-funk-hecke}(a) (Riccati + time sandwich) &
+\lean{RadialHeatBVStatements.\allowbreak amos\_bessel\_riccati\_\allowbreak and\_time\_sandwich} &
+\lean{Main.lean} \\[4pt]
+Theorem~\ref{thm:amos-funk-hecke}(b) (Funk--Hecke sandwich) &
+\lean{RadialHeatBVStatements.\allowbreak funk\_hecke\_spherical\_\allowbreak bessel\_ratio\_sandwich} &
+\lean{Main.lean} \\[4pt]
+Theorem~\ref{thm:amos-funk-hecke}(c) (unique $\beta_*$ \& $t_*$ bounds) &
+\lean{RadialHeatBVStatements.\allowbreak funk\_hecke\_critical\_\allowbreak time\_exists\_unique} &
+\lean{Main.lean} \\[4pt]
+Theorem~\ref{thm:olver-asymptotic}(a) ($\Phi_r(z_0) = \Phi_r'(z_0) = 0$) &
+\lean{RadialHeatBVStatements.\allowbreak olver\_saddle\_phase\_\allowbreak cancellation\_and\_prefactor} &
+\lean{Main.lean} \\[4pt]
+Theorem~\ref{thm:olver-asymptotic}(b) ($O(1/\nu)$ bracket bound) &
+\lean{RadialHeatBVStatements.\allowbreak olver\_saddle\_exponent\_\allowbreak amos\_bracket\_bound} &
+\lean{Main.lean} \\[4pt]
+Theorem~\ref{thm:olver-asymptotic}(c) ($c_*\sqrt{d} + \frac{1}{2}$ asymptotic) &
+\lean{RadialHeatBVStatements.\allowbreak radial\_heat\_bv\_\allowbreak lemniscate\_asymptotic} &
+\lean{Main.lean} \\[4pt]
+Theorem~\ref{thm:signed-bv}(a) (upward IBP contractivity) &
+\lean{RadialHeatBVStatements.\allowbreak radial\_upward\_variation\_\allowbreak contractivity} &
+\lean{Main.lean} \\[4pt]
+Theorem~\ref{thm:signed-bv}(b) (signed $\max(2, V_d)$ bound) &
+\lean{RadialHeatBVStatements.\allowbreak signed\_radial\_bv\_\allowbreak max\_two\_norm\_bound} &
+\lean{Main.lean} \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{Amos1974}
+D.~E. Amos, \emph{Computation of modified Bessel functions and their ratios}, Math.\ Comp.\ \textbf{28} (1974), no.~125, 239--251, \texttt{doi:10.1090/S0025-5718-1974-0333287-7}.
+
+\bibitem{CarneiroSvaiter2013}
+E.~Carneiro and B.~F. Svaiter, \emph{On the variation of maximal operators of convolution type}, J.\ Funct.\ Anal.\ \textbf{265} (2013), no.~5, 837--865, \texttt{doi:10.1016/j.jfa.2013.05.012}.
+
+\bibitem{CarneiroWeigt2026}
+E.~Carneiro and J.~Weigt, \emph{On the variation and asymptotics of maximal functions}, preprint (2026), \texttt{arXiv:2610.18544v1}.
+
+\bibitem{Knopf1986}
+P.~M. Knopf, \emph{A variant of Hall's lemma and maximal functions on the unit $n$-sphere}, Ark.\ Mat.\ \textbf{24} (1986), no.~1, 103--118, \texttt{doi:10.1007/BF02384392}.
+
+\bibitem{Knopf1987}
+P.~M. Knopf, \emph{Maximal functions on the unit $n$-sphere}, Pacific J.\ Math.\ \textbf{129} (1987), no.~1, 77--84, \texttt{doi:10.2140/pjm.1987.129.77}.
+
+\bibitem{Li2013}
+H.-Q. Li, \emph{Remark on ``Maximal functions on the unit $n$-sphere'' by Peter M. Knopf (1987)}, Pacific J.\ Math.\ \textbf{263} (2013), no.~1, 253--256, \texttt{doi:10.2140/pjm.2013.263.253}.
+
+\bibitem{Olver1974}
+F.~W.~J. Olver, \emph{Asymptotics and Special Functions}, Academic Press, New York, 1974, Ch.~10, \S7.3.
+
+\bibitem{SteinStromberg1983}
+E.~M. Stein and J.-O. Str\"omberg, \emph{Behavior of maximal functions in $\R^n$ for large $n$}, Ark.\ Mat.\ \textbf{21} (1983), no.~2, 259--269, \texttt{doi:10.1007/BF02384314}.
+
+\end{thebibliography}
+
+\end{document}

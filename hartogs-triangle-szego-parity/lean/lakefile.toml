@@ -1,0 +1,18 @@
+name = "hartogs_triangle_szego_parity"
+defaultTargets = ["Statement", "Audit"]
+moreLeanArgs = ["-j2"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "HartogsSzegoParity"
+globs = ["HartogsSzegoParity.+"]
+
+[[lean_lib]]
+name = "Statement"
+
+[[lean_lib]]
+name = "Audit"

@@ -1,0 +1,766 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Sharp Lp and Zygmund-Orlicz Bounds for the Szego Projection on the Topological Boundary of the Polydisc},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\D}{\mathbb{D}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\Ps}{P_s}
+\newcommand{\logp}{\log^+}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Sharp $L^p$ and Zygmund--Orlicz Bounds for the Szeg\H{o}\\[2pt]
+Projection on the Topological Boundary of the Polydisc\par}
+\vspace{4pt}
+{\large Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{2pt}
+{\normalsize December 2026\par}
+\end{center}
+
+\begin{abstract}
+\noindent
+Let $\D^n \subset \C^n$ ($n \ge 2$) be the unit polydisc with $(2n-1)$-dimensional surface measure $\sigma_n$ on its full topological boundary $\partial\D^n = \bigcup_{k=1}^n \overline{\D}^{k-1}\times\partial\D\times\overline{\D}^{n-k}$, and let $\Ps : L^2(\partial\D^n) \to H^2(\partial\D^n)$ be the orthogonal Cauchy--Szeg\H{o} projection. Prior work established $\|\Ps\|_{L^p \to L^p} \lesssim (p-1)^{-2}$ near $p = 1$ and $L(\logp L)^2(\partial\D^2) \to L^1(\partial\D^2)$ boundedness on the bidisc (Knopf, 1989), and $L^p(\partial\D^n)$ boundedness across $1 < p < \infty$ with rate $O_n((p-1)^{-(2n-1)})$ as $p \to 1^+$ for $n \ge 3$ via Marcinkiewicz--Mikhlin multiplier estimates (Knopf, 1991). It is proved here that for every dimension $n \ge 2$, the exact blow-up and Zygmund--Orlicz exponents on $\partial\D^n$ equal the complex dimension $n$:
+\[
+\|\Ps\|_{L^p(\partial\D^n)\to L^p(\partial\D^n)} \asymp_n
+\begin{cases}
+(p - 1)^{-n}, & 1 < p \le 2,\\[-2pt]
+p^n, & 2 \le p < \infty,
+\end{cases}
+\]
+$\Ps$ maps $L(\logp L)^n(\partial\D^n)$ boundedly into $L^1(\partial\D^n)$ and is unbounded into $L^1(\partial\D^n)$ on $L(\logp L)^\beta(\partial\D^n)$ for every $0 \le \beta < n$, and $\Ps$ is unbounded from $L(\logp L)^\beta(\partial\D^n)$ into weak-$L^1(\partial\D^n)$ for every $0 \le \beta < n - 1$ (extending weak-type $(1,1)$ failure at $\beta = 0$ due to Knopf, 1989, 1991). Complete proofs and a Lean~4 (\lean{v4.36.0} / Mathlib4) formalization are given.
+\end{abstract}
+
+\vspace{2pt}
+\noindent\textbf{Methodology and Formal Verification Scope Disclosure.}
+This exposition and its accompanying Lean~4 package were developed with AI assistance and verified mechanically against the Lean~4 kernel (\lean{leanprover/lean4:v4.36.0}, pinned Mathlib4 commit \lean{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}) with zero \lean{sorry} placeholders, zero custom \lean{axiom} declarations, and zero \lean{native\_decide} calls. All twelve headline theorems in \lean{lean/Statement.lean} state propositions exclusively in Mathlib4 and Lean core types (verified by \lean{\#statement\_constants} in \lean{lean/Audit.lean}):
+\begin{itemize}[leftmargin=1.6em,itemsep=0pt,topsep=1pt]
+\item \textbf{Unconditional in Lean~4 (Theorems~\ref{thm:bidisc}(a--d), \ref{thm:schwinger}(a,b), \ref{thm:lower-all-n}(a--c), \ref{thm:yano}, and~\ref{thm:mod-woj}(a)):} All two-sided sharp $L^p(\partial\D^2)$ bounds across $1 < p < \infty$, $L(\logp L)^2(\partial\D^2) \to L^1(\partial\D^2)$ modular and Luxemburg bounds, strong-$L^1$ sharpness ($0 \le \beta < 2$), and weak-$(1,1)$ failure on the bidisc; and for \emph{all} $n \ge 2$, the Schwinger integral and integration-by-parts identities, cone kernel lower bound, corner density $f_w$, cone $L^1$ bound $\gtrsim_n (\log(1/\delta))^n$, matching $(p-1)^{-n}$ and $(p-1)^n$ $L^p(\partial\D^n)$ lower bounds, strong-$L^1$ failure ($0 \le \beta < n$), weak-$L^1$ box-simplex bound $\gtrsim_n L^{n-1}$ ($0 \le \beta < n - 1$), finite-measure Yano extrapolation, the shift $\ell = k + \mathbf{1}$, and Wojciechowski's $(M_1)$ dyadic $r$-frame bounds.
+\item \textbf{Explicit Hypothesis Disclosure for $n \ge 3$ Upper Bound (Theorem~\ref{thm:mod-woj}(b)):} Because Mathlib4 at \lean{v4.36.0} lacks product-domain $H^1(\R\times\cdots\times\R)$ multiplier theory, Theorem~\ref{thm:mod-woj}(b) (\lean{polydisc\_\allowbreak sharp\_\allowbreak upper\_\allowbreak and\_\allowbreak orlicz\_\allowbreak from\_\allowbreak multiplier}) states the $p$-uniform periodic multiplier bound~\eqref{eq:woj-hyp} (\lean{hWoj}) on $(0,2\pi]^n$ ($1 \le q \le 2$, resting on Wojciechowski~\cite[Theorem~1(i), pp.~275--276]{Wojciechowski2000}) as an explicit pure-Mathlib4 hypothesis, and deduces the sharp $n \ge 3$ $(p-1)^{-n}$ / $p^n$ upper bounds and $L(\logp L)^n \to L^1$ endpoint unconditionally from~\eqref{eq:woj-hyp} via the formalized $4(p+p')$ disc Bergman bound, face decomposition, duality, and Yano extrapolation. A complete written proof of~\eqref{eq:woj-hyp} (including band-limited periodic transference down to $q = 1$) is given in Section~\ref{sec:upper-n}.
+\end{itemize}
+Following scholarly practice when MathSciNet and zbMATH bibliographic checks have not yet been carried out, results established here are described as \emph{proved here} rather than claimed as priority results.
+
+\newpage
+\section{Introduction, Geometric Intuition, and Main Results}\label{sec:intro}
+
+\subsection{Background and Foundational Framework}
+
+Let $\D := \{z \in \C : |z| < 1\}$ be the open unit disc in $\C$, equipped with planar Lebesgue area measure $dA$ on $\D$ ($A(\D) = \pi$) and arc-length measure $d\theta$ on the unit circle $\partial\D = \{e^{i\theta} : \theta \in (0, 2\pi]\}$ ($\int_{\partial\D} d\theta = 2\pi$). For an integer $n \ge 2$, the topological boundary of the unit polydisc $\D^n \subset \C^n$ decomposes into $n$ smooth $(2n-1)$-dimensional open faces
+\begin{equation}\label{eq:boundary-faces}
+\partial\D^n = \bigcup_{k=1}^n \overline{E}_k, \qquad
+E_k := \D^{k-1} \times \partial\D \times \D^{n-k},
+\end{equation}
+whose pairwise intersections have $(2n-1)$-dimensional Hausdorff measure zero. Carrying $(2n-1)$-dimensional product surface measure $\sigma_n := \sum_{k=1}^n \sigma_{n,k}$ (where $\sigma_{n,k}$ assigns arc length $d\theta_k$ to coordinate $k$ and area $dA(z_j)$ to each coordinate $j \ne k$), the total mass of $\partial\D^n$ is $\sigma_n(\partial\D^n) = n \cdot (2\pi)\pi^{n-1} = 2n\pi^n$.
+
+Whereas on smooth or minimally smooth strongly pseudoconvex domains in $\C^n$ the Cauchy--Szeg\H{o} projection is bounded on $L^p$ across $1 < p < \infty$ with norm $O((p-1)^{-1})$ near $p = 1$ and satisfies weak-type $(1,1)$~\cite{PhongStein1977,LanzaniStein2017}, and on the $n$-dimensional distinguished boundary (Shilov torus) $\T^n = (\partial\D)^n$ the projection onto $H^p(\T^n)$~\cite{Rudin1969} is a tensor product of $n$ one-dimensional Riesz projections satisfying $\|P_{\T^n}\|_{L^p(\T^n)\to L^p(\T^n)} \asymp_n \max(p, \frac{p}{p-1})^n$ and $L(\logp L)^n(\T^n) \to L^1(\T^n)$ via coordinatewise iteration~\cite{JMZ1935,Zygmund1949,Zygmund1959}, the full topological boundary $\partial\D^n$ mixes $(n-1)$ solid-disc Bergman coordinates with a single circle coordinate on each face $E_k$ and couples distinct faces $E_k \to E_m$ across the corner $\T^n$. Let $H^2(\partial\D^n) \subset L^2(\partial\D^n, \sigma_n)$ denote the closure of the holomorphic polynomials $\C[z_1, \dots, z_n]$, and let
+\[
+\Ps : L^2(\partial\D^n, \sigma_n) \longrightarrow H^2(\partial\D^n)
+\]
+denote the orthogonal Szeg\H{o} projection with reproducing kernel $S_n(z, w)$ ($z \in \D^n$, $w \in \partial\D^n$).
+
+Prior work~\cite{Knopf1989,Knopf1991} established the baseline $L^p$ and endpoint theory of $\Ps$ on $\partial\D^2$ and $\partial\D^n$:
+\begin{itemize}[leftmargin=1.8em,itemsep=3pt]
+\item \textbf{The bidisc ($n = 2$~\cite{Knopf1989}).} Using K.~Diaz's closed-form formula~\cite{Diaz1986} for the bidisc Szeg\H{o} kernel (recorded in~\cite[Lemma~3.2, pp.~61--62]{Knopf1989}),
+\begin{equation}\label{eq:diaz-kernel}
+2\pi^2 S_2(x_1, x_2) = \frac{x_1}{(1 - x_1)(x_1 - x_2)^2}
++ \frac{x_2}{(1 - x_2)(x_1 - x_2)^2}
++ \frac{x_1 + x_2}{(x_1 - x_2)^3}\log\!\left(\frac{1 - x_1}{1 - x_2}\right),
+\end{equation}
+together with Phong--Stein mixed Cauchy--Bergman kernel estimates~\cite{PhongStein1977}, Knopf~\cite[Theorem~3.1, p.~60, and Corollary~3.4, p.~67]{Knopf1989} proved that $\Ps$ extends boundedly to $L^p(\partial\D^2)$ for every $1 < p < \infty$ with norm $\|\Ps\|_{L^p \to L^p} \le C(p-1)^{-2}$ near $p = 1$, deduced via Yano's extrapolation method~\cite{Yano1951} that $\Ps$ maps $L(\logp L)^2(\partial\D^2)$ into $L^1(\partial\D^2)$, and established in~\cite[Theorem~4.1, pp.~68--70]{Knopf1989} that $\Ps$ is not of weak type $(1,1)$ on $\partial\D^2$.
+\item \textbf{Higher-dimensional polydiscs ($n \ge 3$~\cite{Knopf1991}).} In dimensions $n \ge 3$, elementary rational-logarithmic closed forms for $S_n$ become unwieldy as repeated partial-fraction cancellations proliferate. Computing the orthogonal monomial norms on $\partial\D^n$ explicitly yields the power-series formula~\cite[Lemma~2.1, pp.~332--333]{Knopf1991}
+\begin{equation}\label{eq:polydisc-series}
+S_n(z, w) = \frac{1}{2\pi^n} \sum_{k \in \N^n} \frac{\prod_{j=1}^n (k_j + 1)}{\sum_{j=1}^n (k_j + 1)} \prod_{j=1}^n (z_j \overline{w}_j)^{k_j},
+\end{equation}
+and writing $\frac{\prod_{j=1}^n(k_j+1)}{\sum_{j=1}^n(k_j+1)} = \frac{k_1 + k_2 + 2}{\sum_{j=1}^n (k_j + 1)} \cdot \frac{(k_1+1)(k_2+1)}{k_1+k_2+2}\prod_{j=3}^n (k_j+1)$ factors the face-pair component of $\Ps$~\cite[Theorem~2.2, p.~334]{Knopf1991} into the bidisc Szeg\H{o} projection on $(z_1, z_2)$, $(n-2)$ one-dimensional disc Bergman projections on $z_3, \dots, z_n$, and the toral Fourier multiplier with discrete symbol
+\begin{equation}\label{eq:face-mult}
+m_{\mathrm{face}}(k_1, \dots, k_n) := \frac{k_1 + k_2 + 2}{\sum_{j=1}^n (k_j + 1)} \qquad (k \in \N^n).
+\end{equation}
+Applying the Marcinkiewicz--Mikhlin multiplier theorem on $\T^n$~\cite[Lemma~2.3, pp.~335--336]{Knopf1991} (which incurs $(p-1)^{-(n-1)}$ near $p = 1$) alongside $(p-1)^{-2}$ from the bidisc factor and $(p-1)^{-(n-2)}$ from the $(n-2)$ Bergman factors, Knopf~\cite[Theorem~2.2, pp.~334--336]{Knopf1991} proved $L^p(\partial\D^n)$ boundedness for all $1 < p < \infty$ with norm $O_n((p-1)^{-(2n-1)})$ as $p \to 1^+$, and noted in~\cite[Section~3, Remark~(c), p.~337]{Knopf1991} that $\Ps$ is not of weak type $(1,1)$ on $\partial\D^n$ for $n \ge 3$.
+\end{itemize}
+
+Two natural questions arise directly from these baseline results:
+\begin{enumerate}[label=\arabic*.,leftmargin=1.8em,itemsep=2pt]
+\item On the bidisc ($n = 2$), where $\Ps$ fails weak-type $(1,1)$~\cite[Theorem~4.1]{Knopf1989}, are the blow-up rate $(p-1)^{-2}$ in~\cite[Theorem~3.1]{Knopf1989} and the strong-$L^1$ Zygmund--Orlicz exponent~$2$ in~\cite[Corollary~3.4]{Knopf1989} best possible, or could cancellation across $E_1, E_2$ allow $(p-1)^{-1}$ or $L(\logp L)^\beta(\partial\D^2) \to L^1(\partial\D^2)$ boundedness for some $\beta < 2$?
+\item On the $n$-polydisc ($n \ge 3$), what is the true blow-up exponent $\alpha_n \in [1, 2n-1]$ in $\|\Ps\|_{L^p(\partial\D^n)\to L^p(\partial\D^n)} \asymp (p-1)^{-\alpha_n}$ as $p \to 1^+$, and what are the sharp strong-$L^1$ and weak-$L^1$ Zygmund--Orlicz mapping exponents of $\Ps$?
+\end{enumerate}
+This paper resolves both questions completely across all dimensions $n \ge 2$, proving $\alpha_n = n$.
+
+\subsection{Geometric and Analytic Intuition}
+
+Before stating and proving the theorems, we summarize the three mechanisms that govern the exact exponent~$n$ on $\partial\D^n$:
+
+\begin{enumerate}[label=\arabic*.,leftmargin=1.8em,itemsep=3pt]
+\item \textbf{Schwinger corner cone, $L^1$ logarithmic power $(\log(1/\delta))^n$, and weak-$L^1$ fiber collapse.}
+Fix an interior diagonal point $w = (r, \dots, r) \in \D^n$ at small radial distance $\delta = 1 - r \in (0, \frac{1}{4})$ from the distinguished corner $(1, \dots, 1) \in \T^n$. To test $\Ps$ without cancellation loss, we construct a \emph{nonnegative} boundary density $f_w \ge 0$ supported purely on a small patch of the single face $E_1 = \partial\D \times \D^{n-1}$---combining the $1\mathrm{D}$ Poisson kernel in $z_1 \in \partial\D$ with normalized area averages over discs $|z_k - r| < \delta/2$ for $k = 2, \dots, n$. By Poisson reproduction on $\partial\D$ and harmonic mean-value reproduction on $\D$, $f_w$ has exact unit $L^1(\partial\D^n)$ mass, $L^\infty$ norm $\lesssim_n \delta^{-(2n-1)}$, and identical holomorphic moments to the reproducing kernel $k_w(z) = S_n(z, w)$, forcing $\Ps f_w = k_w$ identically in $H^2(\partial\D^n)$!
+
+How large is $k_w$ on $E_1$? Using the Schwinger identity $\frac{1}{\sum_{j=1}^n (k_j+1)} = \int_0^1 t^{n-1 + \sum k_j}\,dt$ converts the power series~\eqref{eq:polydisc-series} into the single compact integral
+\[
+2\pi^n S_n(x_1, \dots, x_n) = \int_0^1 \frac{t^{n-1}}{\prod_{j=1}^n (1 - t x_j)^2}\,dt.
+\]
+When $z_1 = e^{i\theta}$ lies near $1$ ($\delta \le \theta \le \theta_n$) and $z_2, \dots, z_n \in \D$ lie in sectors $1 - z_k = s_k + i v_k$ at \emph{strictly larger} dyadic scales $M_n\theta \le s_k \le \frac{1}{2}$, $|v_k| \le s_k$, integrating $(1 - t x_1)^{-2}$ by parts once extracts the leading corner pole
+\[
+\frac{1}{x_1(1 - x_1)\prod_{k=2}^n (1 - x_k)^2} \asymp \frac{1}{\theta \prod_{k=2}^n s_k^2},
+\]
+while the $t$-remainder integral is suppressed by $\sqrt{\theta/s_k} \le M_n^{-1/2} \ll 1$. Integrating this lower bound over $E_1$ yields \emph{one} logarithmic integral $\int_\delta^{\theta_n} \frac{d\theta}{\theta}$ on the circle and \emph{$(n-1)$} logarithmic integrals $\int_{M_n\theta}^{1/2} \bigl(\int_{-s_k}^{s_k} dv_k\bigr)\frac{ds_k}{s_k^2} = 2\log\frac{1}{2M_n\theta}$ on the solid discs---producing $\|k_w\|_{L^1(\partial\D^n)} \gtrsim_n (\log(1/\delta))^n$, and hence $\|\Ps\|_{L^p\to L^p} \gtrsim_n (p-1)^{-n}$ upon choosing $\delta = e^{-1/(p-1)}$.
+
+For weak-$L^1$, however, the distribution measure $\lambda\,\sigma_n(\{|k_w| > \lambda\})$ loses exactly \emph{one} logarithmic power: fixing $\theta$ and $(n-2)$ disc scales $s_3, \dots, s_n$, the threshold condition $\theta s_2^2 \prod_{k=3}^n s_k^2 \lesssim \lambda^{-1}$ forces $s_2 \lesssim (\lambda \theta \prod_{k=3}^n s_k^2)^{-1/2}$, whose $2\mathrm{D}$ sector area $\int_0^{s_2^{\max}} 2s_2\,ds_2 = (s_2^{\max})^2$ is integrable at its upper endpoint and contributes a scale-invariant factor $\lambda^{-1}$ rather than a logarithm! The remaining $(n-1)$ coordinates $(\theta, s_3, \dots, s_n)$ still range freely over dyadic intervals of length $\asymp \log(1/\delta)$, giving $\lambda\,\sigma_n(\{|\Ps f_w| > \lambda\}) \gtrsim_n (\log(1/\delta))^{n-1}$ and defeating weak-$L^1$ boundedness on $L(\logp L)^\beta$ for every $0 \le \beta < n - 1$.
+
+\item \textbf{Zero-remainder positive-orthant shift $\ell = k + \mathbf{1}$.}
+Why does the discrete face multiplier $m_{\mathrm{face}}(k) = \frac{k_1 + k_2 + 2}{\sum_{j=1}^n (k_j + 1)}$ appear inhomogeneous at the origin $k = 0$, yet suffer zero endpoint blow-up? Because holomorphic monomials $z^k$ ($k \in \N^n$) live exclusively on the non-negative orthant $\Z_{\ge 0}^n$! Conjugating by the unitary character $(U_1 g)(\theta) := e^{i(\theta_1 + \cdots + \theta_n)} g(\theta)$---which is an \emph{exact isometry} on $L^p(\T^n)$ for every $1 \le p \le \infty$---shifts the Fourier support $k \in \Z_{\ge 0}^n$ onto the strictly positive orthant $\ell = k + \mathbf{1} \in \Z_{\ge 1}^n$, where
+\[
+\frac{k_1 + k_2 + 2}{\sum_{j=1}^n (k_j + 1)} = \frac{\ell_1 + \ell_2}{\ell_1 + \cdots + \ell_n}
+\]
+matches the smooth degree-$0$ homogeneous rational function $(\xi_1 + \xi_2)/(\xi_1 + \cdots + \xi_n)$ on $[1,\infty)^n$ with \emph{identically zero remainder}.
+
+\item \textbf{Why Wojciechowski's $(M_1)$ theorem eliminates Mikhlin--Marcinkiewicz blow-up.}
+On $\R^n$, a generic Marcinkiewicz multiplier satisfying $|\xi^\alpha \partial^\alpha m(\xi)| \le C_\alpha$ has $L^p$ norm $O((p-1)^{-n})$ (or $(p-1)^{-(n-1)}$ on $\T^n$ after Riesz-projection localization), because independent directional singularities across the coordinate hyperplanes iterate one-dimensional Hilbert transforms. However, the coordinatewise even extension
+\[
+M(\xi) := \frac{|\xi_1| + |\xi_2|}{|\xi_1| + \cdots + |\xi_n|} \qquad (\xi \in (\R\setminus\{0\})^n)
+\]
+has a \emph{single} isotropic $\ell^1$-denominator $\sum_{j=1}^n |\xi_j|$ inside each sign orthant, so its mixed partial derivatives satisfy $|\partial^\alpha M(\xi)| \lesssim_\alpha (\sum_j |\xi_j|)^{-|\alpha|}$, which is far stronger than product-type decay $|\xi_1|^{-\alpha_1}\cdots|\xi_n|^{-\alpha_n}$ whenever scales differ! In particular, over every dyadic $r$-frame $Y_r = \prod_{j=1}^n \{r_j < |\xi_j| \le 2r_j\}$, $M$ satisfies Condition~$(M_1)$ of Wojciechowski~\cite[p.~275]{Wojciechowski2000} across all multi-indices (and in particular $m \in \{0, 1, 2\}^n$). By Wojciechowski~\cite[Theorem~1(i), pp.~275--276]{Wojciechowski2000}, $M$ defines a bounded Fourier multiplier on the product Hardy space $H^1(\R\times\cdots\times\R)$; restricting to $[1,\infty)^n$-supported functions (where every coordinate Hilbert multiplier $\xi_j / |\xi_j|$ equals $+1$, so $\|F_\varepsilon\|_{H^1(\R\times\cdots\times\R)} = 2^n \|F_\varepsilon\|_{L^1(\R^n)}$!) and transferring to $\T^n$ yields a \emph{$p$-uniform} bound $\|T_{\mathrm{face}}\|_{L^p(\T^n)\to L^p(\T^n)} \le A_n$ all the way down to $p = 1$. Substituting $O_n(1)$ in place of $(p-1)^{-(n-1)}$ in the face-pair product factorization leaves only $(p-1)^{-2} \cdot (p-1)^{-(n-2)} = (p-1)^{-n}$.
+\end{enumerate}
+
+\subsection{Statements of Main Theorems}
+
+For $n \ge 2$ and a measurable function $f : \partial\D^n \to \C$, write $\logp t := \max(\log t, 0)$ for $t > 0$ ($\logp 0 := 0$), and define the homogeneous Zygmund--Orlicz Luxemburg norm by
+\[
+\|f\|_{L(\logp L)^\beta(\partial\D^n)} := \inf\left\{ \lambda > 0 : \int_{\partial\D^n} \frac{|f(z)|}{\lambda}\,\bigl(1 + \logp\tfrac{|f(z)|}{\lambda}\bigr)^\beta\,d\sigma_n(z) \le 1 \right\} \qquad (\beta \ge 0).
+\]
+
+We first state the five theorem groups formalized in \lean{lean/Statement.lean} (Theorems~\ref{thm:bidisc}--\ref{thm:mod-woj}), followed by the unconditional analytical synthesis for $n \ge 3$ (Theorem~\ref{thm:full-n}):
+
+\begin{theorem}[Unconditional Two-Sided Sharpness on the Bidisc Boundary $\partial\D^2$]\label{thm:bidisc}
+Let $\sigma = \sigma_2$ be the $3$-dimensional surface measure on $\partial\D^2 = (\partial\D \times \D) \cup (\D \times \partial\D)$ and let $\Ps : L^2(\sigma) \to H^2(\partial\D^2)$ be the orthogonal Szeg\H{o} projection.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(\lean{bidisc\_szego\_extension\_unique}.)} $\sigma(\partial\D^2) = 4\pi^2$, and for every $1 < p < \infty$ there is at most one continuous linear operator $T_p : L^p(\sigma) \to L^p(\sigma)$ agreeing with $\Ps$ on $L^p(\sigma) \cap L^2(\sigma)$.
+\item \emph{(\lean{bidisc\_szego\_sharp\_Lp\_bounds}.)} For every $1 < p < \infty$, the unique continuous linear extension $T_p$ of $\Ps$ on $L^p(\sigma)$ exists and satisfies $\|T_p\| \le 16384\,\max(p, \frac{p}{p-1})^2$, together with the explicit two-sided bounds
+\begin{align}
+\frac{1}{18432\,e^3\,(p - 1)^2} &\le \|T_p\|_{L^p(\sigma)\to L^p(\sigma)} \le \frac{65536}{(p - 1)^2} \qquad (1 < p \le 2), \label{eq:bidisc-lp-low}\\
+\frac{p^2}{73728\,e^3} \le \frac{(p - 1)^2}{18432\,e^3} &\le \|T_p\|_{L^p(\sigma)\to L^p(\sigma)} \le 16384\,p^2 \qquad (2 \le p < \infty). \label{eq:bidisc-lp-high}
+\end{align}
+\item \emph{(\lean{bidisc\_szego\_orlicz\_endpoint}.)} There exist explicit constants $K_0, K_1 \ge 0$ such that $\Ps$ extends boundedly from $L(\logp L)^2(\sigma)$ into $L^1(\sigma)$ and satisfies, for every $f \in L^2(\sigma)$,
+\begin{align}
+\|\Ps f\|_{L^1(\sigma)} &\le K_0 + K_1 \int_{\partial\D^2} |f|\,(\logp |f|)^2\,d\sigma, \label{eq:bidisc-mod}\\
+\|\Ps f\|_{L^1(\sigma)} &\le (K_0 + K_1)\,\|f\|_{L(\logp L)^2(\sigma)}. \label{eq:bidisc-lux}
+\end{align}
+\item \emph{(\lean{bidisc\_szego\_endpoint\_sharpness}.)} For every $0 \le \beta < 2$ and every $C \ge 0$, there exist bounded functions $f_1, f_2 \in L^\infty(\sigma)$ satisfying $\|\Ps f_1\|_{L^1(\sigma)} > C\bigl(1 + \int |f_1|(\logp|f_1|)^\beta\,d\sigma\bigr)$ and $\|\Ps f_2\|_{L^1(\sigma)} > C\,\|f_2\|_{L(\logp L)^\beta(\sigma)}$; moreover, for every $C \ge 0$ there exist a bounded $f \in L^\infty(\sigma)$ and $\lambda > 0$ with $\lambda\,\sigma(\{|\Ps f| > \lambda\}) > C\,\|f\|_{L^1(\sigma)}$, recovering failure of weak-type $(1,1)$~\cite[Theorem~4.1, pp.~68--70]{Knopf1989}.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Schwinger Kernel Identities and $n$-Dimensional Cone Lower Bound]\label{thm:schwinger}
+Let $n \ge 2$ and let $S_n(x) := \frac{1}{2\pi^n}\sum_{j \in \N^n} \frac{\prod_{i=1}^n (j_i+1)}{\sum_{i=1}^n (j_i+1)}\prod_{i=1}^n x_i^{j_i}$ for $x = (x_1, \dots, x_n) \in \D^n$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(\lean{polydisc\_schwinger\_kernel\_identities}.)} For every $x \in \D^n$,
+\begin{equation}\label{eq:schwinger-int}
+2\pi^n S_n(x) = \int_0^1 \frac{t^{n-1}}{\prod_{i=1}^n (1 - t x_i)^2}\,dt,
+\end{equation}
+and whenever $x_1 \ne 0$, setting $g(t) := t^{n-1}\prod_{k=2}^n (1 - t x_k)^{-2}$, integration by parts yields
+\begin{equation}\label{eq:schwinger-ibp}
+2\pi^n S_n(x) = \frac{1}{x_1(1 - x_1)\prod_{k=2}^n (1 - x_k)^2} - \frac{1}{x_1}\int_0^1 \frac{g'(t)}{1 - t x_1}\,dt.
+\end{equation}
+\item \emph{(\lean{polydisc\_schwinger\_cone\_lower\_bound}.)} Define explicit constants
+\begin{equation}\label{eq:cone-consts}
+M_n := \bigl(1536\,(n-1)\,64^{n-1}\bigr)^2, \qquad
+\theta_n := \frac{1}{4M_n}, \qquad
+\gamma_n := \frac{1}{2^{n+3}\,9^{n-1}\,\pi^n}.
+\end{equation}
+Whenever $\frac{3}{4} \le r < 1$, $1 - r \le \theta \le \theta_n$, and $M_n\theta \le s_k \le \frac{1}{2}$, $|v_k| \le s_k$ for $k = 2, \dots, n$, the point $x_1 = r e^{-i\theta}$, $x_k = r((1 - s_k) - i v_k)$ ($k \ge 2$) satisfies $|x_j| < 1$ for all $1 \le j \le n$ and
+\begin{equation}\label{eq:cone-lb}
+|S_n(x_1, \dots, x_n)| \ge \frac{\gamma_n}{\theta \prod_{k=2}^n s_k^2}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[All-Dimension Corner Density, $L^p$ Lower Bounds, and Strong/Weak-$L^1$ Sharpness]\label{thm:lower-all-n}
+Let $n \ge 2$ and let $\sigma_n$ be $(2n-1)$-dimensional surface measure on $\partial\D^n$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(\lean{polydisc\_corner\_density\_and\_cone\_L1}.)} $\sigma_n(\partial\D^n) = 2n\pi^n$. For every $0 \le r < 1$, there exists a measurable density $f_w : \partial\D^n \to \R$ satisfying $0 \le f_w \le 2^{n-1}(1 - r)^{-(2n-1)}$, $\int_{\partial\D^n} f_w\,d\sigma_n = 1$, and $\int_{\partial\D^n} z^j f_w(z)\,d\sigma_n(z) = r^{\sum_{i=1}^n j_i}$ for all $j \in \N^n$ (hence $\Ps f_w = k_w$ for $w = (r, \dots, r)$); if $\frac{3}{4} \le r < 1$ and $1 - r \le \theta_n^2$, then
+\begin{equation}\label{eq:cone-L1}
+\|\Ps f_w\|_{L^1(\partial\D^n)} \ge \frac{\gamma_n}{2n}\left(\log\frac{1}{1 - r}\right)^n.
+\end{equation}
+\item \emph{(\lean{polydisc\_szego\_Lp\_lower\_bounds\_all\_dim}.)} There exists an explicit constant $c_n > 0$ such that for every $1 < p < \infty$ and every bounded linear extension $T_p : L^p(\partial\D^n) \to L^p(\partial\D^n)$ of $\Ps$,
+\begin{equation}\label{eq:all-n-lp-lower}
+\|T_p\| \ge c_n (p - 1)^{-n} \quad (1 < p \le 2), \qquad
+\|T_p\| \ge c_n (p - 1)^n \quad (2 \le p < \infty).
+\end{equation}
+\item \emph{(\lean{polydisc\_strong\_and\_weak\_L1\_sharpness}.)}
+\begin{enumerate}[label=(\roman*)]
+\item For every non-decreasing $\psi : [0,\infty) \to [0,\infty)$ with $\lim_{t\to\infty} \psi(t)/(\logp t)^n = 0$ (and in particular for $L(\logp L)^\beta(\partial\D^n)$ across all $0 \le \beta < n$, in both modular and Luxemburg forms), $\Ps$ is unbounded into $L^1(\partial\D^n)$.
+\item There exist explicit $L_0(n), c'_n > 0$ such that for every $L \ge L_0(n)$, setting $r = 1 - e^{-L}$ and $\lambda = \gamma_n e^{3L/4}$ gives a unit-$L^1$ density $f_w$ with $\|f_w\|_{L^\infty} \le 2^{n-1} e^{(2n-1)L}$ and
+\begin{equation}\label{eq:weak-box}
+\lambda\,\sigma_n\bigl(\{z \in \partial\D^n : |(\Ps f_w)(z)| > \lambda\}\bigr) \ge c'_n L^{n-1}, \qquad
+c'_n := \frac{\gamma_n}{2\,(16n)^{n-1}}.
+\end{equation}
+Consequently, for every $0 \le \beta < n - 1$, $\Ps$ is unbounded from $L(\logp L)^\beta(\partial\D^n)$ into weak-$L^1(\partial\D^n)$ (recovering weak-type $(1,1)$ failure at $\beta = 0$~\cite[Theorem~4.1, p.~68]{Knopf1989}, \cite[Section~3, Remark~(c), p.~337]{Knopf1991}).
+\end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Explicit Finite-Measure Yano Extrapolation]\label{thm:yano}
+\emph{(\lean{yano\_\allowbreak extrapolation\_\allowbreak modular\_\allowbreak and\_\allowbreak luxemburg}.)}
+\begin{enumerate}[label=(\alph*)]
+\item For all real $u \ge 0$ and integers $m \ge 1$, $u^{(m+1)/(m+2)} \le 2u + 2^{-m/2}$.
+\item Let $(X, \mu)$ be a finite measure space with $M_0 := \mu(X) < \infty$, let $n \ge 1$, and let $P : L^2(\mu) \to L^2(\mu)$ be an $L^2$ contraction ($\|P y\|_{L^2} \le \|y\|_{L^2}$) satisfying $\|P g\|_{L^p(\mu)} \le C_0 (p - 1)^{-n}\|g\|_{L^p(\mu)}$ for all $1 < p \le 2$ and all bounded measurable $g : X \to \C$. Define
+\begin{equation}\label{eq:yano-consts}
+K_0 := e M_0 + \max(1, M_0)\,C_0 \sum_{j=0}^\infty (j + 2)^n\,2^{-(j+1)/2}, \qquad
+K_1 := 2^{n+1} e^2 \max(1, M_0)\,C_0.
+\end{equation}
+Then for every $f \in L^2(\mu)$, $\|P f\|_{L^1(\mu)} \le K_0 + K_1 \int_X |f|(\logp|f|)^n\,d\mu$ and $\|P f\|_{L^1(\mu)} \le (K_0 + K_1)\|f\|_{L(\logp L)^n(\mu)}$; moreover, $P$ extends to every measurable $f : X \to \C$ with $\int_X |f|(\logp|f|)^n\,d\mu < \infty$ as an element $u(f) \in L^1(\mu)$ agreeing $\mu$-a.e.\ with $P f$ whenever $f \in L^2(\mu)$ and satisfying $\|u(f)\|_{L^1(\mu)} \le K_0 + K_1 \int_X |f|(\logp|f|)^n\,d\mu$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Positive-Orthant Modulation, Condition~$(M_1)$, and $n \ge 3$ Synthesis]\label{thm:mod-woj}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(\lean{polydisc\_modulation\_and\_wojciechowski\_M1}.)} For every $n \ge 2$:
+\begin{enumerate}[label=(\roman*)]
+\item Under $\ell_j = k_j + 1 \ge 1$ ($k \in \N^n$), $\frac{k_1 + k_2 + 2}{\sum_{j=1}^n (k_j + 1)} = \frac{\ell_1 + \ell_2}{\sum_{j=1}^n \ell_j}$, and $\xi \mapsto \frac{\xi_1+\xi_2}{\sum_{j=1}^n \xi_j}$ is homogeneous of degree~$0$ on $(0,\infty)^n$.
+\item Defining $M(\xi) := \frac{|\xi_1|+|\xi_2|}{\sum_{j=1}^n |\xi_j|}$ on $(\R\setminus\{0\})^n$ (and $0$ otherwise), $0 \le M(\xi) \le 1$ on $\R^n$; for every coordinate list $\alpha$ and $\xi \in (\R\setminus\{0\})^n$, $\bigl(\prod_{i\in\alpha}|\xi_i|\bigr)|\partial^\alpha M(\xi)| \le (|\alpha| + 1)!$; and for every multi-index $m \in \N^n$ and $r \in (0,\infty)^n$, on the dyadic $r$-frame $Y_r := \{\xi \in \R^n : r_j < |\xi_j| \le 2r_j\;\forall j\}$,
+\begin{equation}\label{eq:woj-M1}
+\left(\prod_{j=1}^n r_j^{m_j - 1}\right) \int_{Y_r} |\partial^m M(\xi)|\,d\xi \le 4^n\,(|m| + 1)!.
+\end{equation}
+\end{enumerate}
+\item \emph{(\lean{polydisc\_sharp\_upper\_and\_orlicz\_from\_multiplier}.)} Let $n \ge 3$ and $A \ge 0$, and suppose that for every finite trigonometric polynomial $g(\theta) = \sum_{k \in S} c_k e^{i k\cdot\theta}$ ($S \subset \N^n$ finite) and every $1 \le q \le 2$,
+\begin{equation}\label{eq:woj-hyp}
+\left\|\sum_{k \in S} m_{\mathrm{face}}(k)\,c_k\,e^{i k\cdot\theta}\right\|_{L^q((0,2\pi]^n)}
+\le A \left\|\sum_{k \in S} c_k\,e^{i k\cdot\theta}\right\|_{L^q((0,2\pi]^n)}.
+\end{equation}
+Then with $C_n := n^2 A\,4^{2n + 4}$ and $c_n > 0$ from Theorem~\ref{thm:lower-all-n}(b), for every $1 < p < \infty$ the unique bounded extension $T_p$ of $\Ps$ on $L^p(\partial\D^n)$ satisfies
+\begin{equation}\label{eq:n-ge-3-sharp}
+\frac{c_n}{(p - 1)^n} \le \|T_p\| \le \frac{C_n}{(p - 1)^n} \quad (1 < p \le 2), \qquad
+c_n(p - 1)^n \le \|T_p\| \le C_n p^n \quad (2 \le p < \infty),
+\end{equation}
+and with $K_0, K_1 \ge 0$ given by~\eqref{eq:yano-consts} at $M_0 = 2n\pi^n$ and $C_0 = C_n$, every $f \in L^2(\sigma_n)$ satisfies $\|\Ps f\|_{L^1(\sigma_n)} \le K_0 + K_1 \int_{\partial\D^n} |f|(\logp|f|)^n\,d\sigma_n$ and $\|\Ps f\|_{L^1(\sigma_n)} \le (K_0 + K_1)\|f\|_{L(\logp L)^n(\sigma_n)}$, and $\Ps$ extends to every measurable $f$ with $\int_{\partial\D^n} |f|(\logp|f|)^n\,d\sigma_n < \infty$ as an element of $L^1(\sigma_n)$ agreeing $\sigma_n$-a.e.\ with $\Ps f$ on $L^2(\sigma_n)$ and satisfying the same modular bound.
+\end{enumerate}
+\end{theorem}
+
+Combining Theorems~\ref{thm:bidisc}--\ref{thm:mod-woj} with the analytical proof of~\eqref{eq:woj-hyp} in Proposition~\ref{prop:woj-transfer} yields our complete unconditional main theorem across all dimensions $n \ge 2$:
+
+\begin{theorem}[Complete Sharp Mapping Theorem for $\Ps$ on $\partial\D^n$, $n \ge 2$]\label{thm:full-n}
+For every integer $n \ge 2$, there exist constants $A_n, C_n, c_n, K_{0,n}, K_{1,n} > 0$ depending only on $n$ such that~\eqref{eq:woj-hyp} holds with $A = A_n$, the two-sided sharp operator norm bounds~\eqref{eq:n-ge-3-sharp} hold across all $1 < p < \infty$, $\Ps$ maps $L(\logp L)^n(\partial\D^n) \to L^1(\partial\D^n)$ boundedly while failing to map $L(\logp L)^\beta(\partial\D^n) \to L^1(\partial\D^n)$ for every $0 \le \beta < n$, and $\Ps$ fails to map $L(\logp L)^\beta(\partial\D^n)$ into weak-$L^1(\partial\D^n)$ for every $0 \le \beta < n - 1$.
+\end{theorem}
+
+\begin{remark}[Open Endpoint Question Between $n - 1$ and $n$]\label{rem:open}
+Theorem~\ref{thm:full-n} shows that on $\partial\D^n$ ($n \ge 2$), strong-$L^1$ boundedness holds at $\beta = n$ and fails for all $\beta < n$, while weak-$L^1$ boundedness fails for all $0 \le \beta < n - 1$. Whether $\Ps$ maps $L(\logp L)^\beta(\partial\D^n)$ into weak-$L^1(\partial\D^n)$ in the intermediate strip $n - 1 \le \beta < n$---and in particular whether $\Ps : L(\logp L)^1(\partial\D^2) \to L^{1,\infty}(\partial\D^2)$ holds at the critical exponent $\beta = n - 1$---remains an open problem. (On the Shilov torus $\T^n$, the corresponding weak-type $L(\logp L)^{n-1}(\T^n) \to L^{1,\infty}(\T^n)$ estimate for the product Riesz projection and strong product maximal operator builds on Jessen--Marcinkiewicz--Zygmund~\cite{JMZ1935}, Zygmund~\cite{Zygmund1949}, and Fefferman--Stein~\cite{FeffermanStein1972,Stein1993}; on $\partial\D^n$, cross-face Bergman--Cauchy coupling obstructs naive slice-by-slice iteration of weak-type $(1,1)$.)
+\end{remark}
+
+\section{Unconditional Two-Sided Sharpness on the Bidisc Boundary (\texorpdfstring{$n = 2$}{n = 2})}\label{sec:bidisc}
+
+We begin by presenting the complete unconditional proof of Theorem~\ref{thm:bidisc} on $\partial\D^2$.
+
+\subsection{Upper Bound, Self-Adjoint Duality, and Global Lower Bound}
+
+\begin{lemma}[Self-Adjoint $L^p / L^{p'}$ Norm Equality on Finite Measure Spaces]\label{lem:duality}
+Let $(X, \mu)$ be a finite measure space, let $H \subset L^2(\mu)$ be a closed subspace with orthogonal projection $P_H : L^2(\mu) \to H$, and let $1 < p < \infty$ have H\"older conjugate $p' = \frac{p}{p-1}$. If $T_p : L^p(\mu) \to L^p(\mu)$ and $T_{p'} : L^{p'}(\mu) \to L^{p'}(\mu)$ are continuous linear operators agreeing with $P_H$ on $L^p(\mu)\cap L^2(\mu)$ and $L^{p'}(\mu)\cap L^2(\mu)$ respectively, then $\|T_p\| = \|T_{p'}\|$.
+\end{lemma}
+
+\begin{proof}
+By symmetry between $(p, p')$ and $(p', p)$ it suffices to prove $\|T_p\| \le \|T_{p'}\|$. Since $\mu(X) < \infty$, bounded measurable functions (via horizontal truncations $x_m(z) := x(z)\mathbf{1}_{\{|x(z)| \le m\}}$, which converge to $x$ in $L^p(\mu)$ by dominated convergence) are dense in $L^p(\mu)$ and lie in $L^2(\mu)$. Let $x \in L^\infty(\mu) \subset L^p(\mu)\cap L^2(\mu)$, and choose a representative $G$ of $T_p x = P_H x \in L^2(\mu) \subset L^1(\mu)$. For each integer $k \ge 1$, define the truncated dual test function
+\[
+h_k(z) := \mathbf{1}_{\{0 < |G(z)| \le k\}}(z)\,\frac{G(z)}{|G(z)|}\,|G(z)|^{p - 1}.
+\]
+Because $|h_k(z)| \le k^{p-1}$ everywhere and $\mu(X) < \infty$, $h_k \in L^\infty(\mu) \subset L^{p'}(\mu)\cap L^2(\mu)$ with
+\[
+\|h_k\|_{L^{p'}(\mu)}^{p'} = \int_{\{0 < |G| \le k\}} |G|^{(p-1)p'}\,d\mu \le \int_X |G|^p\,d\mu = \|T_p x\|_{L^p(\mu)}^p,
+\quad \text{so} \quad \|h_k\|_{L^{p'}(\mu)} \le \|T_p x\|_{L^p(\mu)}^{p - 1}.
+\]
+Since $P_H$ is self-adjoint on $L^2(\mu)$ and $T_p x = P_H x$, $T_{p'} h_k = P_H h_k$ almost everywhere, H\"older's inequality yields
+\begin{align*}
+\int_{\{|G| \le k\}} |G(z)|^p\,d\mu(z)
+&= \langle P_H x, h_k \rangle_{L^2(\mu)}
+= \langle x, P_H h_k \rangle_{L^2(\mu)}
+= \int_X x(z)\,\overline{(T_{p'} h_k)(z)}\,d\mu(z) \\
+&\le \|x\|_{L^p(\mu)}\,\|T_{p'} h_k\|_{L^{p'}(\mu)}
+\le \|T_{p'}\|\,\|x\|_{L^p(\mu)}\,\|T_p x\|_{L^p(\mu)}^{p - 1}.
+\end{align*}
+Letting $k \to \infty$ by monotone/dominated convergence gives $\|T_p x\|_{L^p}^p \le \|T_{p'}\|\,\|x\|_{L^p}\,\|T_p x\|_{L^p}^{p-1}$, so $\|T_p x\|_{L^p} \le \|T_{p'}\|\,\|x\|_{L^p}$ for all $x \in L^\infty(\mu)$ and hence for all $x \in L^p(\mu)$ by density.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bidisc}]
+\textbf{(a)} Because $\partial\D \times \partial\D$ has $3$-dimensional measure zero, $\sigma(\partial\D^2) = \sigma(E_1) + \sigma(E_2) = (2\pi)\pi + \pi(2\pi) = 4\pi^2$. Since $\sigma(\partial\D^2) < \infty$, $L^\infty(\sigma) \subset L^p(\sigma)\cap L^2(\sigma)$ is dense in $L^p(\sigma)$ for every $1 \le p < \infty$; hence any two continuous linear operators $T, T'$ on $L^p(\sigma)$ agreeing with $\Ps$ on $L^p(\sigma)\cap L^2(\sigma)$ agree on a dense subspace and are therefore identical.
+
+\textbf{(b)} For the upper bound across $1 < p < \infty$, decompose $\Ps f$ across the four face pairs $(E_h, E_t)_{h,t \in \{1, 2\}}$ via the four-term integral representation $K_1 + K_2 + K_3 + K_4$ of~\cite[Lemma~3.2, pp.~61--62]{Knopf1989} derived from Diaz's kernel~\eqref{eq:diaz-kernel}. On each face pair, applying the one-dimensional circle Cauchy operator bound $32\max(\frac{1}{p-1}, p - 1)$ in the circle angle (via M.~Riesz's theorem and self-adjoint duality) and integrating out the second angular coordinate reduces the radial action to positive integral operators dominated by the Stieltjes/Hilbert kernel $(t + s)^{-1}$ ($t = 1 - |z|$, $s = 1 - |w|$) on $(0, 1)^2$~\cite[pp.~63--66]{Knopf1989}. Applying Schur's test with radial weight $t^{-1/(pp')}$ via $\int_0^1 \frac{s^{-1/p}}{t + s}\,ds \le (p + p')\,t^{-1/p}$ bounds each face pair by $4096\max(\frac{1}{p-1}, p - 1)(p + p')$, and summing across all four face pairs yields an idempotent extension $T_p : L^p(\sigma) \to L^p(\sigma)$ satisfying
+\[
+\|T_p\|_{L^p(\sigma)\to L^p(\sigma)} \le 4 \cdot 4096\,\max\!\left(\frac{1}{p - 1}, p - 1\right)\bigl(p + p'\bigr)
+= 16384\,\max\!\left(p, \frac{p}{p-1}\right)^2 \quad (1 < p < \infty)
+\]
+(formalized unconditionally in \lean{CauchyLp.bounded\_szego\_norm}). For $1 < p \le 2$, $\max(p, \frac{p}{p-1}) = \frac{p}{p-1} \le \frac{2}{p-1}$, giving $\|T_p\| \le 16384 \cdot \frac{4}{(p-1)^2} = \frac{65536}{(p-1)^2}$; for $2 \le p < \infty$, $\max(p, \frac{p}{p-1}) = p$, giving $\|T_p\| \le 16384\,p^2$.
+
+For the lower bound on $1 < p \le 1.06$, fix $r \in [\frac{3}{4}, 1)$ with $\delta = 1 - r \le e^{-14} < 800^{-2}$ and consider the corner point $w = (r, r) \in \D^2$ with representing density $f_w(z_1, z_2) = \frac{1}{2\pi}\frac{1 - r^2}{|z_1 - r|^2}\,\mathbf{1}_{\partial\D}(z_1)\,\frac{4}{\pi(1-r)^2}\mathbf{1}_{\{|z_2 - r| < \frac{1-r}{2}\}}(z_2)$, which satisfies $\|f_w\|_{L^1(\sigma)} = 1$ and $\|f_w\|_{L^\infty(\sigma)} \le \frac{1}{\pi(1-r)}\cdot\frac{4}{\pi(1-r)^2} = \frac{4}{\pi^2(1-r)^3}$. On the separated cone $\{\delta \le \theta \le \frac{1}{800},\; 400\theta \le s \le \frac{1}{2},\; |v| \le s\}$ ($z_1 = e^{i\theta}$, $z_2 = (1-s) + iv$, $x_j = r\overline{z}_j$), $a := |1 - x_1| \le 2\theta$ and $b := |1 - x_2| \ge \frac{1}{2}s$ satisfy $100a \le b$; bounding the logarithmic term in Diaz's formula~\eqref{eq:diaz-kernel} via $a\log\frac{b}{a} = 2a\log\sqrt{b/a} \le 2a(\sqrt{b/a} - 1) \le \frac{b}{5}$ gives $|S_2(r e^{-i\theta}, r((1-s)-iv))| \ge \frac{1}{64 a b^2} \ge \frac{1}{1152\,\theta s^2}$. Integrating over $|v| \le s$, $400\theta \le s \le \frac{1}{2}$, and $\delta \le \theta \le \frac{1}{800}$ yields $\|\Ps f_w\|_{L^1(\sigma)} = \|k_w\|_{L^1(\sigma)} \ge \frac{1}{1152}\bigl(\log\frac{1}{800(1-r)}\bigr)^2 \ge \frac{1}{4608}\bigl(\log\frac{1}{1-r}\bigr)^2$ since $1 - r \le e^{-14} < 800^{-2}$. Choosing $r = 1 - e^{-1/(p-1)}$ for $1 < p \le 1.06$ (so $\frac{1}{p-1} \ge \frac{50}{3} > 14$), H\"older's inequality $\|\Ps f_w\|_{L^1(\sigma)} \le (4\pi^2)^{1 - 1/p}\|\Ps f_w\|_{L^p(\sigma)}$ and $L^1$--$L^\infty$ interpolation $\|f_w\|_{L^p(\sigma)} \le \|f_w\|_{L^\infty(\sigma)}^{1 - 1/p}\|f_w\|_{L^1(\sigma)}^{1/p} \le \bigl(\frac{4}{\pi^2(1-r)^3}\bigr)^{1 - 1/p}$ give
+\[
+(4\pi^2)^{1 - 1/p}\|f_w\|_{L^p(\sigma)}
+\le (4\pi^2)^{1 - 1/p}\left(\frac{4}{\pi^2(1 - r)^3}\right)^{1 - 1/p}
+= \bigl(16(1 - r)^{-3}\bigr)^{1 - 1/p}
+= 16^{1 - 1/p}\,e^{3/p} \le 4 e^3,
+\]
+since $16^{1 - 1/p} \le 16^{1/2} = 4$ and $e^{3/p} \le e^3$; hence
+\[
+\|T_p\|_{L^p(\sigma)\to L^p(\sigma)} \ge \frac{\|\Ps f_w\|_{L^p(\sigma)}}{\|f_w\|_{L^p(\sigma)}} \ge \frac{\|\Ps f_w\|_{L^1(\sigma)}}{4 e^3} \ge \frac{1}{18432\,e^3\,(p - 1)^2} \qquad (1 < p \le 1.06)
+\]
+(proved unconditionally in \lean{BidiscSharp.extension\_norm\_lower}). To upgrade this lower bound globally to \emph{all} $1.06 < p \le 2$, observe that the constant function $\mathbf{1} \in H^2(\partial\D^2)$ satisfies $T_p\mathbf{1} = \mathbf{1}$ and $\|\mathbf{1}\|_{L^p(\sigma)} = (4\pi^2)^{1/p} > 0$, so $\|T_p\| \ge 1$. For $p > 1.06$, $(p - 1)^2 > (0.06)^2 = \frac{9}{2500}$ and $e^3 > 20 > 8$, whence $18432\,e^3\,(p-1)^2 > 18432 \cdot 8 \cdot \frac{9}{2500} > 530 > 1$, so $\frac{1}{18432\,e^3\,(p-1)^2} < 1 \le \|T_p\|$ across all $1.06 < p \le 2$ as well! Finally, for $2 \le p < \infty$, applying Lemma~\ref{lem:duality} with $p' = \frac{p}{p-1} \in (1, 2]$ and $p' - 1 = \frac{1}{p-1}$ gives
+\[
+\|T_p\| = \|T_{p'}\| \ge \frac{1}{18432\,e^3\,(p' - 1)^2} = \frac{(p - 1)^2}{18432\,e^3} \ge \frac{(p/2)^2}{18432\,e^3} = \frac{p^2}{73728\,e^3}.
+\]
+
+\textbf{(c)--(d)} Part~(c) follows immediately by applying Theorem~\ref{thm:yano}(b) to $\Ps$ on $(\partial\D^2, \sigma)$ with $M_0 = 4\pi^2$, $n = 2$, and $C_0 = 65536$ from~\eqref{eq:bidisc-lp-low}; Part~(d) is the $n = 2$ case of Theorem~\ref{thm:lower-all-n}(c), proved in Section~\ref{sec:schwinger} below.
+\end{proof}
+
+\section{Schwinger Kernel Representation and All-Dimension Cone Lower Bounds (\texorpdfstring{$n \ge 2$}{n >= 2})}\label{sec:schwinger}
+
+\subsection{Schwinger Integral and Integration-by-Parts Cone Estimate}
+
+As noted in the Introduction, for $n \ge 3$ expanding $S_n(x_1, \dots, x_n)$ into univariate logarithms leads to $(n-1)$-fold divided differences with severe alternating-sign cancellation. Instead, using the elementary beta/Schwinger identity $\frac{1}{N} = \int_0^1 t^{N-1}\,dt$ ($N = \sum_{i=1}^n (j_i + 1) = (n - 1) + \sum_{i=1}^n j_i + 1$) sums all $n$ geometric series simultaneously inside $[0, 1]$ and isolates the exact corner pole by a single integration by parts.
+
+\begin{proof}[Proof of Theorem~\ref{thm:schwinger}]
+\textbf{(a)} Let $x = (x_1, \dots, x_n) \in \D^n$, so $r_* := \max_{1\le i\le n} |x_i| < 1$. For each $j \in \N^n$ and $t \in [0, 1]$, define
+\[
+u_j(t) := t^{n-1} \prod_{i=1}^n (j_i + 1)(t x_i)^{j_i} = \left(\prod_{i=1}^n (j_i + 1)x_i^{j_i}\right) t^{(n-1) + \sum_{i=1}^n j_i}.
+\]
+Then $\sup_{t\in[0,1]} |u_j(t)| \le \prod_{i=1}^n (j_i + 1)|x_i|^{j_i}$, which is summable over $j \in \N^n$ with sum $\prod_{i=1}^n (1 - |x_i|)^{-2} < \infty$. Integrating term-by-term over $t \in [0, 1]$ via Fubini/dominated convergence and using $\sum_{m=0}^\infty (m+1)z^m = (1 - z)^{-2}$ for $|z| < 1$ gives
+\begin{align*}
+2\pi^n S_n(x)
+&= \sum_{j \in \N^n} \frac{\prod_{i=1}^n (j_i + 1)}{\sum_{i=1}^n (j_i + 1)} \prod_{i=1}^n x_i^{j_i}
+= \sum_{j \in \N^n} \int_0^1 u_j(t)\,dt \\
+&= \int_0^1 t^{n-1} \prod_{i=1}^n \left(\sum_{j_i=0}^\infty (j_i + 1)(t x_i)^{j_i}\right) dt
+= \int_0^1 \frac{t^{n-1}}{\prod_{i=1}^n (1 - t x_i)^2}\,dt,
+\end{align*}
+proving~\eqref{eq:schwinger-int}. Now assume $x_1 \ne 0$, and set $g(t) := t^{n-1}\prod_{k=2}^n (1 - t x_k)^{-2}$ and $H(t) := \frac{1}{x_1(1 - t x_1)}$ for $t \in [0, 1]$. Since $|t x_i| \le |x_i| < 1$ on $[0, 1]$, both $g$ and $H$ are $C^1$ on $[0, 1]$ with $H'(t) = (1 - t x_1)^{-2}$, $g(0) = 0$ (since $n - 1 \ge 1$), $g(1) = \prod_{k=2}^n (1 - x_k)^{-2}$, and
+\begin{equation}\label{eq:g-deriv}
+g'(t) = (n - 1)t^{n-2}\prod_{k=2}^n (1 - t x_k)^{-2}
++ t^{n-1} \sum_{m=2}^n \left(\prod_{\substack{k=2\\k\ne m}}^n (1 - t x_k)^{-2}\right) \frac{2 x_m}{(1 - t x_m)^3}.
+\end{equation}
+By the fundamental theorem of calculus on $(g H)' = g H' + g' H$,
+\[
+\int_0^1 \frac{t^{n-1}}{\prod_{i=1}^n (1 - t x_i)^2}\,dt + \frac{1}{x_1}\int_0^1 \frac{g'(t)}{1 - t x_1}\,dt
+= \bigl[g(t)H(t)\bigr]_0^1 = \frac{1}{x_1(1 - x_1)\prod_{k=2}^n (1 - x_k)^2},
+\]
+which rearranges to~\eqref{eq:schwinger-ibp}.
+
+\textbf{(b)} Let $\frac{3}{4} \le r < 1$, $\delta := 1 - r \le \theta \le \theta_n$, and $M_n\theta \le s_k \le \frac{1}{2}$, $|v_k| \le s_k$ ($2 \le k \le n$), with $M_n, \theta_n, \gamma_n$ as in~\eqref{eq:cone-consts}. Note that $K_n := 1536(n-1)64^{n-1} \ge 1536\cdot 64 > 4$, so $M_n = K_n^2 \ge 16$ and $\theta_n = \frac{1}{4M_n} < \frac{1}{8} < \pi$. First we check $|x_j| < 1$: clearly $|x_1| = r < 1$ and $x_1 \ne 0$; for $k \ge 2$, $|(1 - s_k) - i v_k|^2 = 1 - 2s_k + s_k^2 + v_k^2 \le 1 - 2s_k + 2s_k^2 = 1 - 2s_k(1 - s_k) < 1$ because $0 < s_k \le \frac{1}{2}$, so $|x_k| < r < 1$.
+
+Next we establish two-sided chord estimates for $a := |1 - x_1|$ and $b_k := |1 - x_k|$ ($k \ge 2$) together with uniform lower bounds on $|1 - t x_j|$ across $t \in [0, 1]$:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{Circle coordinate $x_1 = r e^{-i\theta}$:} Writing $1 - x_1 = (1 - r) + r(1 - e^{-i\theta})$ and using $|1 - e^{-i\theta}| \le \theta$ gives $0 < 1 - r \le a \le (1 - r) + r\theta \le 2\theta$. For $t \in [0, 1]$, set $u := 1 - t r \ge 1 - t \ge 0$; by the chord-arc boundary-distance bound $|1 - (1 - u)e^{-i\theta}| \ge \frac{u + \theta}{1 + \pi}$ ($|\theta| \le \pi$)~\cite[Lemma~3.3, p.~62]{Knopf1989} and $1 + \pi < \frac{9}{2}$,
+\[
+|1 - t x_1| \ge \frac{1 - t + \theta}{9/2} \ge \frac{1 - t + \frac{1}{2}a}{9/2} \ge \frac{1}{9}(1 - t + a).
+\]
+\item \emph{Disc coordinates $x_k = r((1 - s_k) - i v_k)$ ($k \ge 2$):} Since $\operatorname{Re}(1 - x_k) = (1 - r) + r s_k$ and $\operatorname{Im}(1 - x_k) = r v_k$, we have $b_k \ge \operatorname{Re}(1 - x_k) \ge \frac{3}{4}s_k$ and (using $1 - r \le \theta \le \frac{s_k}{M_n} \le s_k$) $b_k \le (1 - r) + r s_k + r|v_k| \le 3 s_k$. For $t \in [\frac{1}{2}, 1]$, $\operatorname{Re}(1 - x_k) \ge \frac{3}{4}s_k \ge \frac{1}{4}b_k$, so $|1 - t x_k| \ge \operatorname{Re}(1 - t x_k) = (1 - t) + t\operatorname{Re}(1 - x_k) \ge \frac{1}{8}(1 - t + b_k)$; for $t \in [0, \frac{1}{2})$, $|1 - t x_k| \ge 1 - \frac{1}{2}|x_k| \ge \frac{1}{2} \ge \frac{1}{8}(1 - t + b_k)$ since $1 - t + b_k \le 1 + 3\cdot\frac{1}{2} < 4$. In particular $|1 - t x_k| \ge \frac{1}{8}b_k$ for all $t \in [0, 1]$.
+\end{itemize}
+
+Set $P := \prod_{k=2}^n b_k^2$. On the one hand, the main pole in~\eqref{eq:schwinger-ibp} has modulus
+\[
+\left|\frac{1}{x_1(1 - x_1)\prod_{k=2}^n (1 - x_k)^2}\right| = \frac{1}{r a P} \ge \frac{1}{a P}.
+\]
+On the other hand, we bound the two elementary remainder integrals on $[0, 1]$ by Cauchy--Schwarz against $(1 - t + c)^{-2}$ (whose exact integral on $[0, 1]$ is $\frac{1}{c} - \frac{1}{1+c} \le \frac{1}{c}$):
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em,itemsep=2pt]
+\item For any $a > 0$, setting $c = \sqrt{a}$, $(1 - t + \sqrt{a})^2 = (1-t)^2 + 2\sqrt{a}(1-t) + a \le (1-t)^2 + (1+a)(1-t) + a = (1 - t + a)(2 - t) \le 2(1 - t + a)$ on $[0, 1]$, so
+\[
+\int_0^1 \frac{dt}{1 - t + a} \le \int_0^1 \frac{2\,dt}{(1 - t + \sqrt{a})^2} \le \frac{2}{\sqrt{a}} = \frac{2\sqrt{a}}{a}.
+\]
+\item For any $a, b > 0$, setting $c = \sqrt{ab}$, $(1 - t + a)(1 - t + b) - (1 - t + \sqrt{ab})^2 = (1 - t)(\sqrt{a} - \sqrt{b})^2 \ge 0$ and $(1 - t + b)^2 \ge b^2$ on $[0, 1]$, so
+\[
+\int_0^1 \frac{dt}{(1 - t + a)(1 - t + b)^3} \le \frac{1}{b^2}\int_0^1 \frac{dt}{(1 - t + \sqrt{ab})^2} \le \frac{1}{b^2\sqrt{ab}} = \frac{\sqrt{a/b}}{a b^2}.
+\]
+\end{enumerate}
+Inserting $|1 - t x_1|^{-1} \le 9(1 - t + a)^{-1}$, $|1 - t x_k|^{-2} \le 64\,b_k^{-2}$, and $|2x_m(1 - t x_m)^{-3}| \le 1024(1 - t + b_m)^{-3}$ into~\eqref{eq:g-deriv} gives, on $[0, 1]$,
+\[
+\left|\frac{g'(t)}{1 - t x_1}\right| \le \frac{9(n-1)64^{n-1}}{P(1 - t + a)} + \sum_{m=2}^n \frac{9 \cdot 16 \cdot 64^{n-1} b_m^2}{P(1 - t + a)(1 - t + b_m)^3}.
+\]
+Because $a \le 2\theta \le 2\theta_n = \frac{1}{2K_n^2} \le \frac{1}{K_n^2}$ and $\frac{a}{b_m} \le \frac{2\theta}{\frac{3}{4}M_n\theta} = \frac{8}{3K_n^2} \le \frac{4}{K_n^2}$, we have $\sqrt{a} \le \frac{1}{K_n}$ and $\sqrt{a/b_m} \le \frac{2}{K_n}$. Integrating over $t \in [0, 1]$ via~(i) and~(ii) and recalling $K_n = 1536(n-1)64^{n-1}$,
+\[
+\int_0^1 \left|\frac{g'(t)}{1 - t x_1}\right| dt
+\le \frac{9(n-1)64^{n-1}}{a P}\cdot\frac{2}{K_n} + (n-1)\frac{144 \cdot 64^{n-1}}{a P}\cdot\frac{2}{K_n}
+= \left(\frac{18}{1536} + \frac{288}{1536}\right)\frac{1}{a P} \le \frac{3}{8}\,\frac{1}{a P}.
+\]
+Since $\frac{1}{|x_1|} = \frac{1}{r} \le \frac{4}{3}$, the remainder term in~\eqref{eq:schwinger-ibp} has modulus at most $\frac{4}{3}\cdot\frac{3}{8}\frac{1}{aP} = \frac{1}{2aP}$. By the reverse triangle inequality on~\eqref{eq:schwinger-ibp} and $a \le 2\theta$, $b_k^2 \le 9 s_k^2$,
+\[
+2\pi^n |S_n(x)| \ge \frac{1}{a P} - \frac{1}{2aP} = \frac{1}{2 a P} \ge \frac{1}{4\cdot 9^{n-1}\,\theta \prod_{k=2}^n s_k^2}.
+\]
+Dividing by $2\pi^n$ and noting $8 \le 2^{n+3}$ yields $|S_n(x)| \ge \frac{\gamma_n}{\theta\prod_{k=2}^n s_k^2}$.
+\end{proof}
+
+\subsection{Corner Representing Density and Unconditional Lower Bounds for All \texorpdfstring{$n \ge 2$}{n >= 2}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lower-all-n}]
+\textbf{(a)} Each open face $E_h = \D^{h-1}\times\partial\D\times\D^{n-h}$ has product measure $\pi^{h-1}(2\pi)\pi^{n-h} = 2\pi^n$, so $\sigma_n(\partial\D^n) = \sum_{h=1}^n \sigma_{n,h}(E_h) = 2n\pi^n$. Fix $0 \le r < 1$ and define $f_w : \C^n \to \R$ by
+\begin{equation}\label{eq:corner-density}
+f_w(z_1, \dots, z_n) := \left(\frac{1}{2\pi}\frac{1 - r^2}{|z_1 - r|^2}\mathbf{1}_{\partial\D}(z_1)\right)
+\prod_{k=2}^n \left(\frac{4}{\pi(1 - r)^2}\mathbf{1}_{\{|z_k - r| < \frac{1-r}{2}\}}(z_k)\right).
+\end{equation}
+On $\partial\D$, $0 \le \frac{1}{2\pi}\frac{1-r^2}{|z_1 - r|^2} \le \frac{1}{2\pi}\frac{1+r}{1-r} \le \frac{1}{1-r}$; on $\D$, $\frac{4}{\pi(1-r)^2} \le \frac{2}{(1-r)^2}$ since $\pi > 2$; hence $0 \le f_w(z) \le \frac{2^{n-1}}{(1-r)^{2n-1}}$ everywhere. Moreover, because $\{|z_k - r| < \frac{1-r}{2}\} \subset \D$ is disjoint from $\partial\D$ for every $k \ge 2$, $f_w$ vanishes identically on every face $E_h$ with $h \ge 2$! Integrating $z^j f_w(z)$ against $\sigma_n$ therefore reduces to the single product integral on $E_1$:
+\begin{align*}
+\int_{\partial\D^n} z^j f_w(z)\,d\sigma_n(z)
+&= \left(\frac{1}{2\pi}\int_0^{2\pi} \frac{1 - r^2}{|e^{i\theta} - r|^2} e^{i j_1 \theta}\,d\theta\right)
+\prod_{k=2}^n \left(\frac{1}{|B(r, \frac{1-r}{2})|}\int_{B(r, \frac{1-r}{2})} z_k^{j_k}\,dA(z_k)\right) \\
+&= r^{j_1} \prod_{k=2}^n r^{j_k} = r^{\sum_{i=1}^n j_i},
+\end{align*}
+by Poisson reproduction on $\partial\D$ and the mean-value property of holomorphic monomials on discs. Setting $j = 0$ gives $\int_{\partial\D^n} f_w\,d\sigma_n = 1$; since $f_w$ is real-valued, $\langle z^j, f_w \rangle_{L^2(\sigma_n)} = r^{\sum j_i} = \langle z^j, k_w \rangle_{L^2(\sigma_n)}$ for every $j \in \N^n$, whence $f_w - k_w \perp H^2(\partial\D^n)$ and $\Ps f_w = k_w$.
+
+Now assume $\frac{3}{4} \le r < 1$ and $\delta := 1 - r \le \theta_n^2 \le \theta_n$. Since $|(\Ps f_w)(z)| = |S_n(r\overline{z}_1, \dots, r\overline{z}_n)|$ almost everywhere on $E_1$, restricting the $L^1(\sigma_n)$ integral to the subset of $E_1$ parametrized by $z_1 = e^{i\theta}$ ($\delta \le \theta \le \theta_n$) and $z_k = (1 - s_k) + i v_k$ ($M_n\theta \le s_k \le \frac{1}{2}$, $|v_k| \le s_k$, $2 \le k \le n$) and applying Theorem~\ref{thm:schwinger}(b) gives
+\begin{align*}
+\|\Ps f_w\|_{L^1(\partial\D^n)}
+&\ge \int_\delta^{\theta_n} \frac{\gamma_n}{\theta} \prod_{k=2}^n \left(\int_{M_n\theta}^{1/2} \left(\int_{-s_k}^{s_k} dv_k\right) \frac{ds_k}{s_k^2}\right) d\theta
+= \gamma_n \int_\delta^{\theta_n} \frac{1}{\theta}\left(2\log\frac{1}{2M_n\theta}\right)^{n-1} d\theta \\
+&\ge \gamma_n 2^{n-1} \int_\delta^{\theta_n} \left(\log\frac{\theta_n}{\theta}\right)^{n-1}\frac{d\theta}{\theta}
+= \frac{\gamma_n 2^{n-1}}{n}\left(\log\frac{\theta_n}{\delta}\right)^n,
+\end{align*}
+where we used $2M_n = \frac{1}{2\theta_n} \le \frac{1}{\theta_n}$. Since $\delta \le \theta_n^2$, $\log(\theta_n/\delta) \ge \frac{1}{2}\log(1/\delta)$, so $2^{n-1}(\log(\theta_n/\delta))^n \ge \frac{1}{2}(\log(1/\delta))^n$, establishing~\eqref{eq:cone-L1}.
+
+\textbf{(b)} Define $L_{\mathrm{th}}(n) := \max(2, 2\log(4M_n))$ and
+\[
+c_n := \min\!\left(\frac{\gamma_n}{4 n^2 \pi^n 2^{n-1} e^{2n-1}},\; L_{\mathrm{th}}(n)^{-n}\right) > 0.
+\]
+Let $1 < p \le 2$. If $\frac{1}{p-1} \ge L_{\mathrm{th}}(n)$, set $L = \frac{1}{p-1}$ and $r = 1 - e^{-L} \in [\frac{3}{4}, 1)$ (so $1 - r = e^{-L} \le \theta_n^2$). By~\eqref{eq:cone-L1} and H\"older's inequality on $\sigma_n(\partial\D^n) = 2n\pi^n$,
+\[
+\|\Ps f_w\|_{L^p(\sigma_n)} \ge (2n\pi^n)^{-(1 - 1/p)}\|\Ps f_w\|_{L^1(\sigma_n)} \ge (2n\pi^n)^{-1}\,\frac{\gamma_n}{2n}\,(p - 1)^{-n},
+\]
+while $\|f_w\|_{L^p(\sigma_n)} \le \|f_w\|_{L^\infty}^{1 - 1/p}\|f_w\|_{L^1}^{1/p} \le \bigl(2^{n-1} e^{(2n-1)/(p-1)}\bigr)^{(p-1)/p} \le 2^{n-1} e^{2n-1}$. Dividing yields $\|T_p\| \ge \frac{\|\Ps f_w\|_{L^p}}{\|f_w\|_{L^p}} \ge \frac{c_n}{(p-1)^n}$. Conversely, if $\frac{1}{p-1} < L_{\mathrm{th}}(n)$, then $\frac{c_n}{(p-1)^n} < c_n L_{\mathrm{th}}(n)^n \le 1 \le \|T_p\|$ because $T_p\mathbf{1} = \mathbf{1}$. Finally, for $2 \le p < \infty$, Knopf~\cite[Theorem~2.2]{Knopf1991} (formalized unconditionally in \lean{PolydiscSurface.published\_theorem}) guarantees the existence of the dual extension $T_{p'}$ on $L^{p'}(\sigma_n)$ ($p' = \frac{p}{p-1} \in (1, 2]$), so Lemma~\ref{lem:duality} yields $\|T_p\| = \|T_{p'}\| \ge c_n(p' - 1)^{-n} = c_n(p - 1)^n$.
+
+\textbf{(c)} \emph{(i) Strong-$L^1$ sharpness.} Let $\psi : [0,\infty) \to [0,\infty)$ be non-decreasing satisfying $\lim_{t\to\infty}\psi(t)/(\logp t)^n = 0$, and let $C \ge 0$. For $L \ge \max(n, L_{\mathrm{th}}(n))$ and $r = 1 - e^{-L}$, $|f_w(z)| \le 2^{n-1} e^{(2n-1)L} \le e^{2nL}$ everywhere and $\int f_w\,d\sigma_n = 1$, so
+\begin{align*}
+1 + \int_{\partial\D^n} |f_w|\,\psi(|f_w|)\,d\sigma_n
+&\le 1 + \psi(e^{2nL})\int_{\partial\D^n} f_w\,d\sigma_n \\
+&= 1 + \psi(e^{2nL}) = o\bigl((2nL)^n\bigr) = o_n(L^n) \quad (L \to \infty),
+\end{align*}
+whereas $\|\Ps f_w\|_{L^1(\sigma_n)} \ge \frac{\gamma_n}{2n} L^n$ by~\eqref{eq:cone-L1}. Taking $L$ sufficiently large makes $\|\Ps f_w\|_{L^1(\sigma_n)} > C\bigl(1 + \int |f_w|\psi(|f_w|)\,d\sigma_n\bigr)$. Specializing to $\psi(t) = (\logp t)^\beta$ ($0 \le \beta < n$) proves modular unboundedness, and since $\|f\|_{L(\logp L)^\beta} \le \max\bigl(1, \int |f|(1 + \logp|f|)^\beta\,d\sigma_n\bigr) \le 2^n(\sigma_n(\partial\D^n)e + 2)\bigl(1 + \int |f|(\logp|f|)^\beta\,d\sigma_n\bigr)$, Luxemburg norm unboundedness follows immediately with inflated constant.
+
+\emph{(ii) Quantitative box-simplex weak-$L^1$ lower bound~\eqref{eq:weak-box}.} Let $L \ge L_0(n) := \max(32n, 4 + 4\log M_n, 4\log(4M_n))$, set $r = 1 - e^{-L}$, $\lambda := \gamma_n e^{3L/4}$, and $\Delta := \frac{L}{16n}$. On the face $E_1$, restrict $\theta$ and the last $(n-2)$ disc coordinates $s_3, \dots, s_n$ to the dyadic box
+\[
+\theta \in \bigl[e^{-(L/2 + \Delta)},\, e^{-L/2}\bigr], \qquad
+s_k \in \bigl[e^{-(\frac{L}{8n} + \Delta)/2},\, e^{-\frac{L}{16n}}\bigr], \quad |v_k| \le s_k \qquad (3 \le k \le n).
+\]
+For every $(\theta, z_3, \dots, z_n)$ in this box, $P(\theta, s_3, \dots, s_n) := \theta \prod_{k=3}^n s_k^2$ satisfies
+\[
+e^{-11L/16} \le e^{-(L/2 + \Delta) - (n-2)(\frac{L}{8n} + \Delta)} \le P(\theta, s_3, \dots, s_n) \le e^{-L/2}.
+\]
+In the remaining disc coordinate $z_2 = (1 - s_2) + i v_2 \in \D$, define the fiber slice
+\[
+a_{\mathrm{fib}} := \sqrt{\frac{\frac{1}{4} e^{-3L/4}}{P(\theta, s_3, \dots, s_n)}}, \qquad
+b_{\mathrm{fib}} := \sqrt{\frac{\frac{3}{4} e^{-3L/4}}{P(\theta, s_3, \dots, s_n)}}, \qquad
+a_{\mathrm{fib}} \le s_2 \le b_{\mathrm{fib}}, \quad |v_2| \le s_2.
+\]
+Since $L \ge L_0(n)$, one checks directly that $M_n\theta \le a_{\mathrm{fib}} \le b_{\mathrm{fib}} \le \frac{1}{2}$ and $M_n\theta \le s_k \le \frac{1}{2}$ ($k \ge 3$), so Theorem~\ref{thm:schwinger}(b) applies on the entire fibered region and yields
+\[
+|S_n(r\overline{z})| \ge \frac{\gamma_n}{P(\theta, s_3, \dots, s_n)\,s_2^2} \ge \frac{\gamma_n}{\frac{3}{4} e^{-3L/4}} = \frac{4}{3}\lambda > \lambda.
+\]
+Integrating first over $(s_2, v_2)$ gives exact sector area $\int_{a_{\mathrm{fib}}}^{b_{\mathrm{fib}}} 2s_2\,ds_2 = b_{\mathrm{fib}}^2 - a_{\mathrm{fib}}^2 = \frac{\frac{1}{2} e^{-3L/4}}{\theta \prod_{k=3}^n s_k^2}$. Now integrating over $(s_k, v_k)$ ($3 \le k \le n$) and $\theta$ produces $(n-2)$ factors of $2\log(e^{\Delta/2}) = \Delta$ and one factor of $\log(e^\Delta) = \Delta$:
+\[
+\sigma_n\bigl(\{|(\Ps f_w)(z)| > \lambda\}\bigr)
+\ge \frac{1}{2} e^{-3L/4} \left(\int_{e^{-(L/2+\Delta)}}^{e^{-L/2}} \frac{d\theta}{\theta}\right) \Delta^{n-2}
+= \frac{1}{2} e^{-3L/4}\,\Delta^{n-1}.
+\]
+Multiplying by $\lambda = \gamma_n e^{3L/4}$ cancels $e^{\pm 3L/4}$ identically and yields $\lambda\,\sigma_n(\{|\Ps f_w| > \lambda\}) \ge \frac{\gamma_n}{2}\bigl(\frac{L}{16n}\bigr)^{n-1} = c'_n L^{n-1}$, proving~\eqref{eq:weak-box}. For $0 \le \beta < n - 1$, $1 + \int |f_w|(\logp|f_w|)^\beta\,d\sigma_n \le 1 + (2nL)^\beta = o(L^{n-1})$ and $\|f_w\|_{L^1(\sigma_n)} = 1$, so taking $L$ large defeats both modular weak-$L^1$ boundedness and (at $\beta = 0$) weak-type $(1,1)$.
+\end{proof}
+
+\section{Yano Extrapolation, Positive-Orthant Modulation, and Sharp \texorpdfstring{$n \ge 3$}{n >= 3} Upper Bounds}\label{sec:upper-n}
+
+\subsection{Explicit Finite-Measure Yano Extrapolation}
+
+\begin{proof}[Proof of Theorem~\ref{thm:yano}]
+\textbf{(a)} Let $u \ge 0$ and $m \ge 1$. If $u \le 2^{-m}$, then $u^{(m+1)/(m+2)} \le 2^{-m(m+1)/(m+2)} \le 2^{-m/2} \le 2u + 2^{-m/2}$ because $\frac{m(m+1)}{m+2} \ge \frac{m}{2}$ ($2m + 2 \ge m + 2$). If instead $u > 2^{-m}$, then $u^{-1/(m+2)} < 2^{m/(m+2)} < 2^1 = 2$, so $u^{(m+1)/(m+2)} = u \cdot u^{-1/(m+2)} \le 2u \le 2u + 2^{-m/2}$.
+
+\textbf{(b)} Decompose any measurable $f : X \to \C$ with $\int_X |f|(\logp|f|)^n\,d\mu < \infty$ into disjoint height layers
+\[
+f = g_0 + \sum_{m=1}^\infty g_m, \qquad
+g_0 := f\,\mathbf{1}_{\{|f| < e\}}, \qquad
+g_m := f\,\mathbf{1}_{\{e^m \le |f| < e^{m+1}\}} \quad (m \ge 1).
+\]
+On layer $0$, $|g_0| \le e$ everywhere, so Cauchy--Schwarz and $L^2$-contractivity give $\|P g_0\|_{L^1(\mu)} \le M_0^{1/2}\|P g_0\|_{L^2(\mu)} \le M_0^{1/2}\|g_0\|_{L^2(\mu)} \le e M_0$. On layer $m \ge 1$, apply the hypothesis $\|P g_m\|_{L^{p_m}} \le C_0(p_m - 1)^{-n}\|g_m\|_{L^{p_m}}$ at the dyadic-harmonic exponent $p_m := 1 + \frac{1}{m+1} \in (1, \frac{3}{2}]$, where $(p_m - 1)^{-n} = (m + 1)^n$ and $\frac{1}{p_m} = \frac{m+1}{m+2}$. Setting $E_m := \{e^m \le |f| < e^{m+1}\}$ and $M_* := \max(1, M_0)$, note that $|f|^{1/(m+1)} < e$ on $E_m$, so $|f|^{p_m} = |f|\,|f|^{1/(m+1)} \le e\,|f|$ pointwise on $E_m$. By H\"older's inequality and Part~(a) applied to $u_m := \int_{E_m} e\,|f|\,d\mu \ge 0$,
+\begin{align*}
+\|P g_m\|_{L^1(\mu)}
+&\le M_0^{1 - 1/p_m}\|P g_m\|_{L^{p_m}(\mu)}
+\le M_* C_0 (m + 1)^n \left(\int_{E_m} |f|^{p_m}\,d\mu\right)^{\frac{m+1}{m+2}} \\
+&\le M_* C_0 (m + 1)^n \left(\int_{E_m} e\,|f|\,d\mu\right)^{\frac{m+1}{m+2}}
+\le M_* C_0 (m + 1)^n \left(2 e \int_{E_m} |f|\,d\mu + 2^{-m/2}\right).
+\end{align*}
+Since $(m + 1)^n \le (2m)^n \le 2^n (\logp|f|)^n$ on $E_m$ and $2e < 2 e^2$, this gives
+\[
+\|P g_m\|_{L^1(\mu)} \le M_* C_0 (m + 1)^n\,2^{-m/2} + 2^{n+1} e^2 M_* C_0 \int_{E_m} |f|(\logp|f|)^n\,d\mu.
+\]
+Summing $m = 1, 2, \dots$ (re-indexed as $j = m - 1 \ge 0$) and adding $\|P g_0\|_{L^1} \le e M_0$ converges absolutely in $L^1(\mu)$ to an element $u(f) := P g_0 + \sum_{m=1}^\infty P g_m \in L^1(\mu)$ satisfying $\|u(f)\|_{L^1(\mu)} \le K_0 + K_1 \int_X |f|(\logp|f|)^n\,d\mu$. Whenever $f \in L^2(\mu)$, the partial sums $g_0 + \sum_{m=1}^N g_m = f\,\mathbf{1}_{\{|f| < e^{N+1}\}}$ converge to $f$ in $L^2(\mu)$, so $P(f\,\mathbf{1}_{\{|f| < e^{N+1}\}}) \to P f$ in $L^2(\mu)$ while converging to $u(f)$ in $L^1(\mu)$, forcing $u(f) = P f$ $\mu$-a.e. More generally, for any measurable $f$ with $\int_X |f|(\logp|f|)^n\,d\mu < \infty$ and any arbitrary height cutoff $f_R := f\,\mathbf{1}_{\{|f| < R\}} \in L^\infty(\mu) \subset L^2(\mu)$ ($R > e$), the layers of $f - f_R$ vanish for $e^{m+1} \le R$, so the tail series gives $\|u(f) - P f_R\|_{L^1(\mu)} \to 0$ as $R \to \infty$ independently of the $e^N$ truncation mesh; hence for every $\lambda > 0$, $P((f/\lambda)_{R/\lambda}) = \lambda^{-1} P(f_R)$ passes in $L^1(\mu)$ as $R \to \infty$ to $u(f/\lambda) = \lambda^{-1} u(f)$. In particular, for any $\lambda > 0$ with $\int_X \frac{|f|}{\lambda}(1 + \logp\frac{|f|}{\lambda})^n\,d\mu \le 1$, applying the modular inequality to $f/\lambda$ gives $\lambda^{-1}\|u(f)\|_{L^1(\mu)} = \|u(f/\lambda)\|_{L^1(\mu)} \le K_0 + K_1 \cdot 1$, and taking the infimum over admissible $\lambda > 0$ yields $\|P f\|_{L^1(\mu)} = \|u(f)\|_{L^1(\mu)} \le (K_0 + K_1)\|f\|_{L(\logp L)^n(\mu)}$.
+\end{proof}
+
+\subsection{Positive-Orthant Modulation, Wojciechowski's Theorem, and Periodic Transference}
+
+\begin{proof}[Proof of Theorem~\ref{thm:mod-woj}(a)]
+\emph{(i)} For $k \in \N^n$ and $\ell_j = k_j + 1 \ge 1$, $\ell_1 + \ell_2 = k_1 + k_2 + 2$ and $\sum_{j=1}^n \ell_j = \sum_{j=1}^n (k_j + 1)$, giving $m_{\mathrm{face}}(k) = \frac{\ell_1 + \ell_2}{\sum_{j=1}^n \ell_j}$; scaling $\xi \mapsto t\xi$ ($t > 0$) cancels $t$ between numerator and denominator.
+
+\emph{(ii)} On $(\R\setminus\{0\})^n$, $0 \le |\xi_1| + |\xi_2| \le \sum_{j=1}^n |\xi_j|$ (since $n \ge 2$), so $0 \le M(\xi) \le 1$. Fix any $\xi \in (\R\setminus\{0\})^n$ and let $\sigma_j := \operatorname{sgn}(\xi_j) \in \{\pm 1\}$; on the open neighborhood $U_\xi := \{x \in \R^n : |x_j - \xi_j| < |\xi_j|\;\forall j\}$, every $x \in U_\xi$ shares the strict sign $\sigma_j$ of $\xi_j$, so $M(x)$ coincides on $U_\xi$ with the smooth rational function
+\[
+R_\sigma(x) := \frac{\sigma_1 x_1 + \sigma_2 x_2}{S_\sigma(x)}, \qquad S_\sigma(x) := \sum_{j=1}^n \sigma_j x_j > 0.
+\]
+We claim by induction on the length $|\alpha|$ of a coordinate list $\alpha = (i_1, \dots, i_{|\alpha|})$ that
+\[
+\partial^\alpha R_\sigma(x) = \frac{a_\alpha (\sigma_1 x_1 + \sigma_2 x_2) + b_\alpha S_\sigma(x)}{S_\sigma(x)^{|\alpha| + 1}},
+\qquad |a_\alpha| + |b_\alpha| \le (|\alpha| + 1)!.
+\]
+For $\alpha = \emptyset$, $a_\emptyset = 1$, $b_\emptyset = 0$, and $1 + 0 = 1!$. Given the representation for $\alpha$, differentiating in direction $i \in \{1, \dots, n\}$ (with $\delta_i := \mathbf{1}_{\{i \in \{1,2\}\}} \in \{0, 1\}$ and $\partial_i S_\sigma = \sigma_i$, $\partial_i(\sigma_1 x_1 + \sigma_2 x_2) = \sigma_i \delta_i$) gives
+\[
+\partial_i \partial^\alpha R_\sigma(x) = \frac{a_{i::\alpha}(\sigma_1 x_1 + \sigma_2 x_2) + b_{i::\alpha} S_\sigma(x)}{S_\sigma(x)^{|\alpha|+2}},
+\]
+where $a_{i::\alpha} = -(|\alpha| + 1)\sigma_i a_\alpha$ and $b_{i::\alpha} = \sigma_i \delta_i a_\alpha - |\alpha|\sigma_i b_\alpha$. Since $|\sigma_i| = 1$ and $0 \le \delta_i \le 1$,
+\[
+|a_{i::\alpha}| + |b_{i::\alpha}| \le (|\alpha| + 1)|a_\alpha| + |a_\alpha| + |\alpha|\,|b_\alpha| \le (|\alpha| + 2)(|a_\alpha| + |b_\alpha|) \le (|\alpha| + 2)!,
+\]
+completing the induction. Evaluating at $x = \xi$ (where $\sigma_j \xi_j = |\xi_j|$ and $\sigma_1\xi_1 + \sigma_2\xi_2 = |\xi_1| + |\xi_2| \le \sum_{j=1}^n |\xi_j|$) yields
+\[
+\left(\prod_{i\in\alpha} |\xi_i|\right)|\partial^\alpha M(\xi)|
+\le \left(\sum_{j=1}^n |\xi_j|\right)^{|\alpha|} \frac{(|a_\alpha| + |b_\alpha|)\sum_{j=1}^n |\xi_j|}{\left(\sum_{j=1}^n |\xi_j|\right)^{|\alpha|+1}}
+\le (|\alpha| + 1)!.
+\]
+Finally, for any $m \in \N^n$ and $r \in (0,\infty)^n$, on $Y_r = \prod_{j=1}^n \{r_j < |\xi_j| \le 2r_j\} \subset \prod_{j=1}^n [-2r_j, 2r_j]$ we have $\prod_{j=1}^n |\xi_j|^{m_j} \ge \prod_{j=1}^n r_j^{m_j}$ and $|Y_r| \le \prod_{j=1}^n (4r_j) = 4^n \prod_{j=1}^n r_j$, so
+\[
+\left(\prod_{j=1}^n r_j^{m_j - 1}\right) \int_{Y_r} |\partial^m M(\xi)|\,d\xi
+\le \left(\prod_{j=1}^n r_j^{m_j - 1}\right) \frac{(|m| + 1)!}{\prod_{j=1}^n r_j^{m_j}}\,4^n \prod_{j=1}^n r_j
+= 4^n\,(|m| + 1)!,
+\]
+establishing~\eqref{eq:woj-M1}.
+\end{proof}
+
+We now give the complete self-contained mathematical proof of the $p$-uniform periodic multiplier inequality~\eqref{eq:woj-hyp} across $1 \le q \le 2$ (including band-limited periodic transference down to $q = 1$):
+
+\begin{proposition}[Unconditional $p$-Uniform Periodic Multiplier Bound via Wojciechowski's Theorem]\label{prop:woj-transfer}
+For every integer $n \ge 2$, there exists a constant $A_n > 0$ depending only on $n$ such that for every finite trigonometric polynomial $g(\theta) = \sum_{k \in S} c_k e^{i k\cdot\theta}$ ($S \subset \N^n$ finite) and every $1 \le q \le 2$,
+\begin{equation}\label{eq:woj-prop}
+\left\|\sum_{k \in S} m_{\mathrm{face}}(k)\,c_k\,e^{i k\cdot\theta}\right\|_{L^q((0,2\pi]^n)}
+\le A_n \left\|\sum_{k \in S} c_k\,e^{i k\cdot\theta}\right\|_{L^q((0,2\pi]^n)}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Fix $n \ge 2$. We proceed in three steps.
+
+\textbf{Step~(i): Product-domain $H^1(\R\times\cdots\times\R)$ multiplier boundedness of $M(\xi)$.}
+Let $M(\xi) = \frac{|\xi_1|+|\xi_2|}{\sum_{j=1}^n |\xi_j|}$ on $(\R\setminus\{0\})^n$. Specialize Wojciechowski~\cite[Definition, p.~275, and Theorem~1(i), pp.~275--276]{Wojciechowski2000} to $k = n$ one-dimensional factors with $d_1 = \dots = d_n = 1$ (cf.~\cite{GundyStein1979,ChangFefferman1980} for Hardy spaces on product domains): for $1 \le p < \infty$, the product Hardy space $H^p(\R\times\cdots\times\R)$ is equipped with the norm
+\[
+\|F\|_{H^p(\R\times\cdots\times\R)} := \left(\sum_{\sigma \in \{0, 1\}^n} \bigl\|\widetilde{R}_{\sigma_1}^{(1)}\cdots\widetilde{R}_{\sigma_n}^{(n)} F\bigr\|_{L^p(\R^n)}^p\right)^{1/p},
+\]
+where $\widetilde{R}_0^{(j)} = \mathrm{Id}$ and $(\widetilde{R}_1^{(j)} F)^\wedge(\xi) = \frac{\xi_j}{|\xi_j|}\widehat{F}(\xi)$ is the $j$-th directional Hilbert multiplier; in particular, the $\sigma = (0, \dots, 0)$ summand gives $\|u\|_{L^1(\R^n)} \le \|u\|_{H^1(\R\times\cdots\times\R)}$. For $d_1 = \dots = d_n = 1$, Condition~$(M_1)$ of Wojciechowski~\cite[p.~275]{Wojciechowski2000} requires a constant $B < \infty$ such that for every multi-index $m \in \{0, 1, 2\}^n$ ($m_j \le d_j + 1 = 2$) and every $r = (r_1, \dots, r_n) \in (0,\infty)^n$,
+\[
+\left(\prod_{j=1}^n r_j^{m_j - 1}\right) \int_{Y_r} |\partial^m \Lambda(\xi)|\,d\xi \le B.
+\]
+By Theorem~\ref{thm:mod-woj}(a)(ii),~\eqref{eq:woj-M1} holds for \emph{all} $m \in \N^n$, and hence across all $3^n$ multi-indices $m \in \{0, 1, 2\}^n$ with $B = 4^n(2n + 1)!$. By Wojciechowski~\cite[Theorem~1(i), pp.~275--276]{Wojciechowski2000}, the Fourier multiplier $(T_M F)^\wedge(\xi) := M(\xi)\widehat{F}(\xi)$ extends to a bounded linear operator on $H^1(\R\times\cdots\times\R)$ with norm $B_n$ depending only on $n$:
+\begin{equation}\label{eq:euclid-H1}
+\|T_M F\|_{L^1(\R^n)} \le \|T_M F\|_{H^1(\R\times\cdots\times\R)} \le B_n \|F\|_{H^1(\R\times\cdots\times\R)} \qquad \forall F \in \mathcal{S}(\R^n)\cap H^1(\R\times\cdots\times\R).
+\end{equation}
+
+\textbf{Step~(ii): Positive-orthant modulation onto $\Z_{\ge 1}^n$.}
+Let $g(\theta) = \sum_{k \in S} c_k e^{i k\cdot\theta}$ ($S \subset \N^n$ finite). Write $S_1 := S + \mathbf{1} \subset \Z_{\ge 1}^n$ for the shifted support, set $b_\ell := c_k$ for $\ell = k + \mathbf{1} \in S_1$, and define the modulated polynomial
+\[
+\widetilde{g}(\theta) := (U_1 g)(\theta) = e^{i(\theta_1 + \cdots + \theta_n)} g(\theta) = \sum_{\ell \in S_1} b_\ell\,e^{i\ell\cdot\theta}.
+\]
+Because $|e^{i(\theta_1+\cdots+\theta_n)}| = 1$ everywhere, $\|\widetilde{g}\|_{L^q((0,2\pi]^n)} = \|g\|_{L^q((0,2\pi]^n)}$ for all $1 \le q \le 2$, and by Theorem~\ref{thm:mod-woj}(a)(i),
+\[
+\sum_{k \in S} m_{\mathrm{face}}(k)\,c_k\,e^{i k\cdot\theta}
+= e^{-i(\theta_1+\cdots+\theta_n)} \sum_{\ell \in S_1} M(\ell)\,b_\ell\,e^{i\ell\cdot\theta},
+\]
+since every $\ell \in S_1$ lies in $\Z_{\ge 1}^n \subset [1,\infty)^n$, where $M(\ell) = \frac{\ell_1 + \ell_2}{\ell_1 + \cdots + \ell_n}$.
+
+\textbf{Step~(iii): Band-limited periodic transference down to $q = 1$ and Riesz--Thorin interpolation.}
+Adapting classical periodic multiplier transference~\cite{deLeeuw1965,SteinWeiss1971} to $q = 1$ via positive-orthant frequency isolation, choose a Schwartz function $\varphi \in \mathcal{S}(\R^n)$ with $\widehat{\varphi} \in C_c^\infty(B(0, \frac{1}{8}))$, $\widehat{\varphi}(0) = 1$, and $\|\varphi\|_{L^1(\R^n)} > 0$. For $0 < \varepsilon < 1$, define the Schwartz modulation
+\[
+F_\varepsilon(x) := \varepsilon^n \varphi(\varepsilon x)\,\widetilde{g}(x) = \sum_{\ell \in S_1} b_\ell\,\varepsilon^n \varphi(\varepsilon x) e^{i\ell\cdot x}.
+\]
+Because $\operatorname{supp}\widehat{\varphi}(\,\cdot\,/\varepsilon) \subset B(0, \frac{\varepsilon}{8}) \subset B(0, \frac{1}{8})$ and $\ell_j \ge 1$ for every $\ell \in S_1$ and $1 \le j \le n$, the Fourier transform
+\[
+\widehat{F}_\varepsilon(\xi) = \sum_{\ell \in S_1} b_\ell\,\widehat{\varphi}\!\left(\frac{\xi - \ell}{\varepsilon}\right)
+\]
+is supported strictly inside the shifted positive orthant $[\frac{7}{8}, \infty)^n \subset (0, \infty)^n$. On $(0, \infty)^n$, $\frac{\xi_j}{|\xi_j|} = +1$ identically for every $1 \le j \le n$, so $\widetilde{R}_{\sigma_1}^{(1)}\cdots\widetilde{R}_{\sigma_n}^{(n)} F_\varepsilon = F_\varepsilon$ for all $2^n$ choices of $\sigma \in \{0, 1\}^n$. Hence $F_\varepsilon \in \mathcal{S}(\R^n)\cap H^1(\R\times\cdots\times\R)$ with exact identity
+\begin{equation}\label{eq:orthant-H1-L1}
+\|F_\varepsilon\|_{H^1(\R\times\cdots\times\R)} = \sum_{\sigma \in \{0, 1\}^n} \|F_\varepsilon\|_{L^1(\R^n)} = 2^n \|F_\varepsilon\|_{L^1(\R^n)}.
+\end{equation}
+Combining~\eqref{eq:euclid-H1} and~\eqref{eq:orthant-H1-L1} yields directly, for every $0 < \varepsilon < 1$,
+\begin{equation}\label{eq:Feps-L1}
+\|T_M F_\varepsilon\|_{L^1(\R^n)} \le 2^n B_n \|F_\varepsilon\|_{L^1(\R^n)}.
+\end{equation}
+On the right-hand side of~\eqref{eq:Feps-L1}, tiling $\R^n = \bigcup_{\nu \in \Z^n} ((0, 2\pi]^n + 2\pi\nu)$ and using $2\pi$-periodicity of $\widetilde{g}$ gives
+\[
+\lim_{\varepsilon \to 0^+} \|F_\varepsilon\|_{L^1(\R^n)}
+= \lim_{\varepsilon \to 0^+} \int_{(0,2\pi]^n} |\widetilde{g}(\theta)| \left(\sum_{\nu \in \Z^n} \varepsilon^n |\varphi(\varepsilon(\theta + 2\pi\nu))|\right) d\theta
+= \frac{\|\varphi\|_{L^1(\R^n)}}{(2\pi)^n}\,\|\widetilde{g}\|_{L^1((0,2\pi]^n)},
+\]
+since the Riemann sum $(2\pi\varepsilon)^n \sum_{\nu\in\Z^n} |\varphi(\varepsilon\theta + 2\pi\varepsilon\nu)|$ converges uniformly on $\theta \in (0, 2\pi]^n$ to $\|\varphi\|_{L^1(\R^n)}$ as $\varepsilon \to 0^+$. On the left-hand side of~\eqref{eq:Feps-L1}, for each mode $\ell \in S_1 \subset \Z_{\ge 1}^n$, scaling in Fourier space gives
+\[
+T_M\bigl(\varepsilon^n \varphi(\varepsilon\,\cdot\,) e^{i\ell\cdot(\,\cdot\,)}\bigr)(x)
+= e^{i\ell\cdot x}\,\varepsilon^n \varphi_\ell^\varepsilon(\varepsilon x), \qquad
+\widehat{\varphi_\ell^\varepsilon}(\zeta) := M(\ell + \varepsilon\zeta)\,\widehat{\varphi}(\zeta).
+\]
+For every $\zeta \in \operatorname{supp}\widehat{\varphi} \subset B(0, \frac{1}{8})$ and $0 < \varepsilon < 1$, $\ell + \varepsilon\zeta \in B(\ell, \frac{1}{8}) \subset [\frac{7}{8}, \infty)^n$, where $M(\xi) = \frac{\xi_1 + \xi_2}{\xi_1 + \cdots + \xi_n}$ is $C^\infty$! Hence $\widehat{\varphi_\ell^\varepsilon} \to M(\ell)\widehat{\varphi}$ in $C_c^\infty(\R^n) \subset \mathcal{S}(\R^n)$ and therefore $\varphi_\ell^\varepsilon \to M(\ell)\varphi$ in $\mathcal{S}(\R^n) \subset L^1(\R^n)$ as $\varepsilon \to 0^+$. Summing over the finite index set $S_1$ gives
+\[
+\left\|T_M F_\varepsilon(x) - \varepsilon^n \varphi(\varepsilon x) \sum_{\ell \in S_1} M(\ell) b_\ell e^{i\ell\cdot x}\right\|_{L^1(\R^n)}
+\le \sum_{\ell \in S_1} |b_\ell|\,\|\varphi_\ell^\varepsilon - M(\ell)\varphi\|_{L^1(\R^n)} \xrightarrow[\varepsilon \to 0^+]{} 0,
+\]
+and therefore
+\[
+\lim_{\varepsilon \to 0^+} \|T_M F_\varepsilon\|_{L^1(\R^n)}
+= \frac{\|\varphi\|_{L^1(\R^n)}}{(2\pi)^n}\,\left\|\sum_{\ell \in S_1} M(\ell) b_\ell e^{i\ell\cdot\theta}\right\|_{L^1((0,2\pi]^n)}.
+\]
+Dividing~\eqref{eq:Feps-L1} by $\|\varphi\|_{L^1(\R^n)}/(2\pi)^n > 0$ in the limit $\varepsilon \to 0^+$ establishes~\eqref{eq:woj-prop} at $q = 1$ with $A_{n,1} := 2^n B_n$! At $q = 2$, Parseval's identity on $(0, 2\pi]^n$ and $0 \le m_{\mathrm{face}}(k) \le 1$ give~\eqref{eq:woj-prop} with constant~$1$. Finally, Riesz--Thorin complex interpolation between $q = 1$ and $q = 2$ on the finite-dimensional subspace $\operatorname{span}\{e^{i k\cdot\theta} : k \in S\}$ yields~\eqref{eq:woj-prop} for every $1 \le q \le 2$ with $A_n := \max(1, A_{n,1})$.
+\end{proof}
+
+\subsection{Auxiliary Product Decomposition and Proof of \texorpdfstring{Theorems~\ref{thm:mod-woj}(b) and~\ref{thm:full-n}}{Theorems 1.5(b) and 1.6}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:mod-woj}(b) and Theorem~\ref{thm:full-n}]
+Let $n \ge 3$ and assume~\eqref{eq:woj-hyp} holds with constant $A \ge 0$ (which holds unconditionally with $A = A_n$ by Proposition~\ref{prop:woj-transfer}). Write $n = d + 3$ ($d \ge 0$).
+
+First consider $1 < p \le 2$. Let $f(z) = \sum_{\nu} c_\nu z^{j_\nu}\overline{z}^{m_\nu}$ be a mixed polynomial in $(z, \overline{z})$ on $\partial\D^n$; by Stone--Weierstrass and finite boundary measure $\sigma_n(\partial\D^n) = 2n\pi^n < \infty$, mixed polynomials are dense in $L^p(\partial\D^n)$ (formalized in \lean{PolydiscSurface.mixed\_lp\_dense}). Decomposing $\sigma_n = \sum_{h=1}^n \sigma_{n,h}$ splits $\Ps f = \sum_{h=1}^n \Ps(f\mathbf{1}_{E_h})$, and we estimate $\|\Ps(f\mathbf{1}_{E_h})\|_{L^p(E_t)}$ for each pair of faces $(h, t) \in \{1, \dots, n\}^2$:
+\begin{enumerate}[label=\arabic*.,leftmargin=1.8em,itemsep=2pt]
+\item \textbf{Coordinate relabeling to the canonical pair.} By permuting the $n$ complex coordinates via a transposition/bijection on $\{1, \dots, n\}$ (which preserves the symmetric kernel $S_n$ and maps $(E_h, E_t)$ measure-preservingly onto either $(E_1, E_1)$ when $h = t$ or $(E_1, E_2)$ when $h \ne t$; formalized in \lean{AllFacePairs}), every pair $(h, t)$ reduces to bounding $E_1 \to E_1$ and $E_1 \to E_2$, where both source and target circle coordinates lie in $\{1, 2\}$ and coordinates $3, \dots, n$ carry solid-disc area measure $dA$ on both source and target.
+\item \textbf{Reduction on $E_1$ to holomorphic-angle polynomials and toral averaging of~\eqref{eq:woj-hyp}.} Consider a face-supported mixed monomial $\mathbf{1}_{E_1} z^a\overline{z}^b$ ($a, b \in \N^n$), and define the canonical auxiliary operator $Q^{(1,2)} := S_2^{(1,2)} \otimes B_3 \otimes \cdots \otimes B_n$ acting as the bidisc Szeg\H{o} projection on $(z_1, z_2)$ and the $1\mathrm{D}$ disc Bergman projection $B_j g(z_j) = \frac{1}{\pi}\int_\D \frac{g(w_j)}{(1 - z_j\overline{w}_j)^2}\,dA(w_j)$ on each $j = 3, \dots, n$. On $E_1 = \partial\D \times \D^{n-1}$, $|z_1|^2 = 1$ gives $z_1^{a_1}\overline{z}_1^{b_1} = z_1^{a_1 - b_1}$, while on each disc factor $\D$ ($j \ge 2$) angular orthogonality annihilates $\int_\D z_j^{a_j}\overline{z}_j^{b_j}\overline{z}_j^{k_j}\,dA(z_j)$ unless $a_j - b_j = k_j \ge 0$, where $\frac{1}{\pi}\int_\D |z_j|^{2a_j}\,dA(z_j) = \frac{1}{a_j + 1}$. Thus both $\Ps(\mathbf{1}_{E_1} z^a\overline{z}^b)$ and $Q^{(1,2)}(\mathbf{1}_{E_1} z^a\overline{z}^b)$ vanish identically unless $k := a - b \in \N^n$ ($b_j \le a_j$ for all $1 \le j \le n$), in which case the face-monomial coefficient identity~\cite[pp.~333--334]{Knopf1991} yields
+\[
+\Ps(\mathbf{1}_{E_1} z^a\overline{z}^b)
+= \frac{\prod_{j=1}^n (k_j + 1)}{\bigl(\sum_{j=1}^n (k_j + 1)\bigr)\prod_{j=2}^n (a_j + 1)}\,z^k
+= m_{\mathrm{face}}(k)\,Q^{(1,2)}(\mathbf{1}_{E_1} z^a\overline{z}^b),
+\]
+since $S_2^{(1,2)}(\mathbf{1}_{\partial\D\times\D} z_1^{a_1}\overline{z}_1^{b_1} z_2^{a_2}\overline{z}_2^{b_2}) = \frac{(k_1+1)(k_2+1)}{(k_1+k_2+2)(a_2+1)}\,z_1^{k_1}z_2^{k_2}$ and $B_j(z_j^{a_j}\overline{z}_j^{b_j}) = \frac{k_j+1}{a_j+1}\,z_j^{k_j}$ for $3 \le j \le n$. For any fixed $z \in E_t$ ($t \in \{1, 2\}$), rotating $z \mapsto (e^{i\theta_1}z_1, \dots, e^{i\theta_n}z_n)$ turns $Q^{(1,2)}(f\mathbf{1}_{E_1})(e^{i\theta}\cdot z)$ into a trigonometric polynomial in $\theta \in (0, 2\pi]^n$ and turns $\Ps(f\mathbf{1}_{E_1})(e^{i\theta}\cdot z)$ into the $m_{\mathrm{face}}$-multiplied polynomial. Raising~\eqref{eq:woj-hyp} (at $q = p$) to the power~$p$, integrating over $z \in E_t$ via Tonelli's theorem, and using torus-rotation invariance of $\sigma_{n,t}$ cancels $(2\pi)^n$ and yields
+\[
+\|\Ps(f\mathbf{1}_{E_1})\|_{L^p(E_t)} \le A\,\|Q^{(1,2)}(f\mathbf{1}_{E_1})\|_{L^p(E_t)}.
+\]
+\item \textbf{Product bound for $Q^{(1,2)}$ via the $1\mathrm{D}$ Bergman Schur estimate.} On each disc coordinate $k \in \{3, \dots, n\}$, integrating out the angle reduces $|B_k g|$ to the radial $(t + s)^{-1}$ Stieltjes kernel ($t = 1 - |z_k|$, $s = 1 - |w_k|$) on $(0, 1)^2$, and Schur's test with radial weight $t^{-1/(pp')}$ (cf.\ Forelli--Rudin~\cite{ForelliRudin1974} and Stein~\cite{Stein1970}; formalized unconditionally in \lean{PolydiscBergman.disk\_operator\_bound}) gives
+\[
+\|B_k\|_{L^p(\D, dA)\to L^p(\D, dA)} \le 4\left(p + \frac{p}{p-1}\right) \le \frac{16}{p - 1} \qquad (1 < p \le 2).
+\]
+Iterating Fubini's theorem across the $(n-2)$ disc factors $B_3, \dots, B_n$ together with the unconditional bidisc bound $\|S_2^{(1,2)}\|_{L^p\to L^p} \le 16384\max(p, \frac{p}{p-1})^2 \le \frac{4^8}{(p-1)^2}$ from Theorem~\ref{thm:bidisc}(b) gives
+\[
+\|\Ps(f\mathbf{1}_{E_h})\|_{L^p(E_t)} \le A \cdot \frac{4^8}{(p-1)^2} \cdot \left(\frac{4^2}{p-1}\right)^{n-2} \|f\|_{L^p(E_h)}
+\le \frac{A\,4^{2n + 4}}{(p - 1)^n}\,\|f\|_{L^p(\sigma_n)}.
+\]
+\end{enumerate}
+Summing over the $n$ source faces $h = 1, \dots, n$ by the triangle inequality and over the $n$ target faces $t = 1, \dots, n$ via $(\sum_{t=1}^n a_t^p)^{1/p} \le n^{1/p}\max_t a_t \le n\max_t a_t$ gives $\|\Ps f\|_{L^p(\sigma_n)} \le \frac{n^2 A\,4^{2n+4}}{(p-1)^n}\|f\|_{L^p(\sigma_n)} = \frac{C_n}{(p-1)^n}\|f\|_{L^p(\sigma_n)}$ for all mixed polynomials $f$, and hence $\|T_p\| \le \frac{C_n}{(p-1)^n}$ across all $1 < p \le 2$ by density!
+
+For $2 \le p < \infty$, applying Lemma~\ref{lem:duality} with $p' = \frac{p}{p-1} \in (1, 2]$ yields
+\[
+\|T_p\| = \|T_{p'}\| \le \frac{C_n}{(p' - 1)^n} = C_n(p - 1)^n \le C_n p^n.
+\]
+Combining these upper bounds with the unconditional lower bounds of Theorem~\ref{thm:lower-all-n}(b) establishes~\eqref{eq:n-ge-3-sharp}; finally, applying Theorem~\ref{thm:yano}(b) on $(\partial\D^n, \sigma_n)$ ($M_0 = 2n\pi^n$, $C_0 = C_n$) yields both the modular and Luxemburg $L(\logp L)^n(\partial\D^n) \to L^1(\partial\D^n)$ endpoint bounds, completing the proofs of Theorem~\ref{thm:mod-woj}(b) and Theorem~\ref{thm:full-n}.
+\end{proof}
+
+\appendix
+\section{Theorem-to-Lean Concordance}\label{app:concordance}
+
+Table~\ref{tab:concordance} records the exact one-to-one correspondence between the mathematical results proved in Sections~\ref{sec:intro}--\ref{sec:upper-n} and the mechanically verified Lean~4 declarations in \lean{lean/Statement.lean} (pure Mathlib4 types) and \lean{lean/PolydiscSharp/}.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.50\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}@{}}
+\caption{Concordance between paper results and Lean~4 declarations.}\label{tab:concordance}\\
+\toprule
+\textbf{Paper Result} & \textbf{Pure-Mathlib4 Declaration (\lean{Statement.lean})} & \textbf{Scope} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Paper Result} & \textbf{Pure-Mathlib4 Declaration (\lean{Statement.lean})} & \textbf{Scope} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Theorem~\ref{thm:bidisc}(a) & \lean{PolydiscSharpStatements.\allowbreak bidisc\_\allowbreak szego\_\allowbreak extension\_\allowbreak unique} & Unconditional \\
+Theorem~\ref{thm:bidisc}(b) & \lean{PolydiscSharpStatements.\allowbreak bidisc\_\allowbreak szego\_\allowbreak sharp\_\allowbreak Lp\_\allowbreak bounds} & Unconditional \\
+Theorem~\ref{thm:bidisc}(c) & \lean{PolydiscSharpStatements.\allowbreak bidisc\_\allowbreak szego\_\allowbreak orlicz\_\allowbreak endpoint} & Unconditional \\
+Theorem~\ref{thm:bidisc}(d) & \lean{PolydiscSharpStatements.\allowbreak bidisc\_\allowbreak szego\_\allowbreak endpoint\_\allowbreak sharpness} & Unconditional \\
+Theorem~\ref{thm:schwinger}(a) & \lean{PolydiscSharpStatements.\allowbreak polydisc\_\allowbreak schwinger\_\allowbreak kernel\_\allowbreak identities} & Unconditional \\
+Theorem~\ref{thm:schwinger}(b) & \lean{PolydiscSharpStatements.\allowbreak polydisc\_\allowbreak schwinger\_\allowbreak cone\_\allowbreak lower\_\allowbreak bound} & Unconditional \\
+Theorem~\ref{thm:lower-all-n}(a) & \lean{PolydiscSharpStatements.\allowbreak polydisc\_\allowbreak corner\_\allowbreak density\_\allowbreak and\_\allowbreak cone\_\allowbreak L1} & Unconditional \\
+Theorem~\ref{thm:lower-all-n}(b) & \lean{PolydiscSharpStatements.\allowbreak polydisc\_\allowbreak szego\_\allowbreak Lp\_\allowbreak lower\_\allowbreak bounds\_\allowbreak all\_\allowbreak dim} & Unconditional \\
+Theorem~\ref{thm:lower-all-n}(c) & \lean{PolydiscSharpStatements.\allowbreak polydisc\_\allowbreak strong\_\allowbreak and\_\allowbreak weak\_\allowbreak L1\_\allowbreak sharpness} & Unconditional \\
+Theorem~\ref{thm:yano}(a,b) & \lean{PolydiscSharpStatements.\allowbreak yano\_\allowbreak extrapolation\_\allowbreak modular\_\allowbreak and\_\allowbreak luxemburg} & Unconditional \\
+Theorem~\ref{thm:mod-woj}(a) & \lean{PolydiscSharpStatements.\allowbreak polydisc\_\allowbreak modulation\_\allowbreak and\_\allowbreak wojciechowski\_\allowbreak M1} & Unconditional \\
+Theorem~\ref{thm:mod-woj}(b) & \lean{PolydiscSharpStatements.\allowbreak polydisc\_\allowbreak sharp\_\allowbreak upper\_\allowbreak and\_\allowbreak orlicz\_\allowbreak from\_\allowbreak multiplier} & Explicit hyp.\ \eqref{eq:woj-hyp} (\lean{hWoj}) \\
+Proposition~\ref{prop:woj-transfer}, Theorem~\ref{thm:full-n} & Analytical proof of~\eqref{eq:woj-hyp} in Section~\ref{sec:upper-n} + \lean{checks/\allowbreak verify\_\allowbreak polydisc\_\allowbreak szego.py} & Written proof + stdlib checks \\
+\end{longtable}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{ChangFefferman1980}
+S.-Y.~A. Chang and R. Fefferman, \emph{A continuous version of duality of $H^1$ with $\mathrm{BMO}$ on the bi-disc}, Ann.\ of Math.\ (2) \textbf{112} (1980), no.~1, 179--201, \texttt{doi:10.2307/1971324}.
+
+\bibitem{deLeeuw1965}
+K. de~Leeuw, \emph{On $L_p$ multipliers}, Ann.\ of Math.\ (2) \textbf{81} (1965), no.~2, 364--379, \texttt{doi:10.2307/1970621}.
+
+\bibitem{Diaz1986}
+K. Diaz, \emph{The Szeg\H{o} kernel as a singular integral kernel on a family of weakly pseudoconvex domains}, Ph.D.\ dissertation, Princeton University, 1986.
+
+\bibitem{FeffermanStein1972}
+C. Fefferman and E.~M. Stein, \emph{$H^p$ spaces of several variables}, Acta Math.\ \textbf{129} (1972), no.~3--4, 137--193, \texttt{doi:10.1007/BF02392215}.
+
+\bibitem{ForelliRudin1974}
+F. Forelli and W. Rudin, \emph{Projections on spaces of holomorphic functions in balls}, Indiana Univ.\ Math.\ J.\ \textbf{24} (1974), no.~6, 593--602, \texttt{doi:10.1512/iumj.1974.24.24044}.
+
+\bibitem{GundyStein1979}
+R.~F. Gundy and E.~M. Stein, \emph{$H^p$ theory for the poly-disc}, Proc.\ Nat.\ Acad.\ Sci.\ U.S.A.\ \textbf{76} (1979), no.~3, 1026--1029, \texttt{doi:10.1073/pnas.76.3.1026}.
+
+\bibitem{JMZ1935}
+B. Jessen, J. Marcinkiewicz, and A. Zygmund, \emph{Note on the differentiability of multiple integrals}, Fund.\ Math.\ \textbf{25} (1935), 217--234, \texttt{doi:10.4064/fm-25-1-217-234}.
+
+\bibitem{Knopf1989}
+P.~M. Knopf, \emph{Mapping properties of the Szeg\H{o} operator for the bidisc}, Indiana Univ.\ Math.\ J.\ \textbf{38} (1989), no.~1, 59--74, \texttt{doi:10.1512/iumj.1989.38.38002}.
+
+\bibitem{Knopf1991}
+P.~M. Knopf, \emph{$L^p$ and Sobolev space mapping properties of the Szeg\H{o} operator for the polydisc}, Illinois J.\ Math.\ \textbf{35} (1991), no.~2, 331--338, \texttt{doi:10.1215/ijm/1255987901}.
+
+\bibitem{LanzaniStein2017}
+L.~Lanzani and E.~M. Stein, \emph{The Cauchy integral in $\C^n$ for domains with minimal smoothness}, Adv.\ Math.\ \textbf{264} (2014), 776--830, \texttt{doi:10.1016/j.aim.2014.07.016}; see also \emph{The Cauchy--Szeg\H{o} projection for domains in $\C^n$ with minimal smoothness}, Duke Math.\ J.\ \textbf{166} (2017), no.~1, 125--176, \texttt{doi:10.1215/00127094-3714757}.
+
+\bibitem{PhongStein1977}
+D.~H. Phong and E.~M. Stein, \emph{Estimates for the Bergman and Szeg\H{o} projections on strongly pseudo-convex domains}, Duke Math.\ J.\ \textbf{44} (1977), no.~3, 695--704, \texttt{doi:10.1215/S0012-7094-77-04429-5}.
+
+\bibitem{Rudin1969}
+W. Rudin, \emph{Function Theory in Polydiscs}, Mathematics Lecture Note Series, W.~A. Benjamin, Inc., New York--Amsterdam, 1969.
+
+\bibitem{Stein1970}
+E.~M. Stein, \emph{Singular Integrals and Differentiability Properties of Functions}, Princeton Mathematical Series, no.~30, Princeton University Press, Princeton, NJ, 1970.
+
+\bibitem{Stein1993}
+E.~M. Stein, \emph{Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory Integrals}, Princeton Mathematical Series, no.~43, Princeton University Press, Princeton, NJ, 1993.
+
+\bibitem{SteinWeiss1971}
+E.~M. Stein and G. Weiss, \emph{Introduction to Fourier Analysis on Euclidean Spaces}, Princeton Mathematical Series, no.~32, Princeton University Press, Princeton, NJ, 1971.
+
+\bibitem{Wojciechowski2000}
+M. Wojciechowski, \emph{A Marcinkiewicz type multiplier theorem for $H^1$ spaces on product domains}, Studia Math.\ \textbf{140} (2000), no.~3, 273--287, \texttt{doi:10.4064/sm-140-3-273-287}.
+
+\bibitem{Yano1951}
+S. Yano, \emph{Notes on Fourier analysis. XXIX. An extrapolation theorem}, J.\ Math.\ Soc.\ Japan \textbf{3} (1951), no.~2, 296--305, \texttt{doi:10.2969/jmsj/00320296}.
+
+\bibitem{Zygmund1949}
+A. Zygmund, \emph{On the boundary values of functions of several complex variables, I}, Fund.\ Math.\ \textbf{36} (1949), 207--235, \texttt{doi:10.4064/fm-36-1-207-235}.
+
+\bibitem{Zygmund1959}
+A. Zygmund, \emph{Trigonometric Series}, 2nd ed., vols.~I--II, Cambridge University Press, Cambridge, 1959.
+
+\end{thebibliography}
+
+\end{document}

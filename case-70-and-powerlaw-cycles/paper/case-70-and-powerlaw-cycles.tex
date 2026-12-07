@@ -1,0 +1,706 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Critical and Supercritical Dynamics of Camouzis-Ladas Equation 70, Tropical Somos-4 Pattern Divergence, and Prime Two-Cycle Bifurcations of a Power-Law Recurrence},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{remark}{Remark}[section]
+\newtheorem{example}{Example}[section]
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Critical and Supercritical Dynamics of\\[4pt]
+Camouzis--Ladas Equation~\#70, Tropical Somos-4\\[4pt]
+Pattern Divergence, and Prime Two-Cycle\\[4pt]
+Bifurcations of a Power-Law Recurrence\par}
+\vspace{10pt}
+{\large Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{6pt}
+{\normalsize December 2026\par}
+\end{center}
+
+\vspace{4pt}
+\begin{abstract}
+\noindent
+We establish four interconnected results in the qualitative theory of nonlinear difference equations, accompanied by unconditional machine-checked proofs in Lean~4 over Mathlib4. First, for Equation~\#70 of Camouzis and Ladas (2008), $z_{n+3}=(\alpha+z_{n+2})/(C z_{n+1}+z_n)$ ($\alpha,C>0$, bounded for $\alpha C^2 \ge 1$), we give an independent proof of modulo-$6$ convergence on the critical surface $\alpha C^2=1$ (announced in a 2026 preprint of Zeraoulia), derive a two-number residue-class enclosure between $z_n$ and $z_{n+1}/(C z_{n+2})$ yielding a finite-step primality test, and resolve Conjecture~5.70.1 from $(2,2,2)$ with six-decimal enclosures of its prime six-cycle limit. Second, in the supercritical regime $\alpha C^2>1$ (where global attractivity on $(0,\infty)^3$, Conjecture~4.7.1(a), remains open), we prove universal log-volume contraction $\det \mathrm{D}T_{\log}(u) = -z_0/(z_0+C z_1) \in (-1,0)$, show that the second multiplicative compound $\bigwedge^2 \mathrm{D}T_{\log}(u)$ is nonnegative and $3$-step primitive with equilibrium $\ell_\infty$-contraction threshold $\alpha C^2>1$, certify an explicit pure-Thompson contraction basin $B=[67/20,699/200]^3$ at $(\alpha,C)=(20,1)$, and prove a corner excursion obstruction showing that no $m$-step iterate maps large log-cubes into themselves. Third, at unit spectral radius $\rho(\Pi)=1$, we prove that the tropical Somos-4 recurrence $d_{n+4}+d_n=\max(d_{n+3}+d_{n+1},2d_{n+2})$ of Fordy and Hone (2014) from $(0,2,3,7)$ exhibits a tie-free max-branch pattern of minimal period~$8$ whose companion product $\Pi$ has characteristic polynomial $(X-1)^4$, $(\Pi-I)^3=0$, $(\Pi-I)^2\ne 0$, and quadratic divergence $d_n/n^2\to 1/8$. Fourth, for the asymmetric power-law recurrence $x_{n+2}=x_n^2+b x_{n+1}^6$ ($b>0$), we classify all positive prime two-cycles into five exact parameter regimes ($1,1,2,1,0$ cycles) and establish their multiplier types and nonlinear Lyapunov instability.
+\end{abstract}
+
+\smallskip
+\noindent\textbf{Methodology and Formal Verification Disclosure.}
+This exposition and its accompanying Lean~4 formalization were developed with AI assistance and verified mechanically against the Lean~4 kernel (\lean{leanprover/lean4:v4.36.0}, pinned Mathlib4 commit \lean{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}) with zero \lean{sorry} placeholders, zero custom axioms, and zero \lean{native\_decide} calls. All $25$ headline theorems in \lean{lean/Statement.lean} are stated exclusively in terms of definitions from Mathlib4 and the Lean~4 core libraries (verified mechanically in \lean{lean/Audit.lean}). Following standard practice when MathSciNet and zbMATH bibliographic checks have not yet been carried out, results established in this work are described as \emph{proved here} rather than claimed as priority results.
+
+\section{Introduction and Overview}\label{sec:intro}
+
+Nonlinear rational, piecewise-linear, and polynomial recurrences exhibit sharp transitions at algebraic parameter boundaries where spectral multipliers cross the unit circle. Three representative families of discrete dynamical systems illustrate distinct mechanisms at or across unit-modulus spectral boundaries:
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Boundedness and critical periodicity in third-order rational recurrences.} For Equation~\#70 of Camouzis and Ladas~\cite[\S5.70, pp.~228--229]{CL},
+\begin{equation}\label{eq:case70}
+z_{n+3} = \frac{\alpha + z_{n+2}}{C z_{n+1} + z_n}, \qquad n = 0, 1, \dots \qquad (\alpha, C > 0,\; z_0, z_1, z_2 > 0),
+\end{equation}
+Huang and Knopf~\cite[Theorem~3.1, p.~1561]{HK2018} proved that every positive solution is bounded if and only if $\alpha C^2 \ge 1$, settling the boundedness half of Camouzis and Ladas's trichotomy~\cite[Conjecture~4.7.1, p.~132]{CL}. On the critical surface $\alpha C^2 = 1$, where the equilibrium $\bar{z} = 1/C$ has characteristic roots $-1/(C+1)$ and $e^{\pm i\pi/3}$, Camouzis and Ladas posed \emph{Conjecture~5.70.1}~\cite[p.~229]{CL}: at $\alpha = C = 1$, the orbit starting from $(2, 2, 2)$ converges to a prime period-six solution. Above the critical surface ($\alpha C^2 > 1$), \emph{Conjecture~4.7.1(a)} predicts that $\bar{z}$ attracts all positive orbits; global attractivity on all of $(0, \infty)^3$ remains open.
+
+\item \emph{Periodic pattern repetition along unbounded trajectories.} In~\cite[\S2, pp.~888--903; Theorems~2.16--2.18, pp.~898--903]{HK2020}, Huang and Knopf established periodic pattern repetition for unbounded solutions of difference equations driven by periodic products of linear companion matrices in the hyperbolic regime $|\lambda| > 1$. A natural complementary question is how a homogeneous piecewise-linear max-plus recurrence can follow a strictly periodic branch-selection sequence and diverge to $+\infty$ when the periodic companion matrix product $\Pi$ has unit spectral radius $\rho(\Pi) = 1$ rather than a hyperbolic eigenvalue $|\lambda| > 1$.
+
+\item \emph{Flip-to-fold bifurcation of positive cycles in asymmetric power-law recurrences.} Motivated by the global dynamics and bifurcation analysis of second-order nonlinear power-law recurrences by Huang and Knopf~\cite{HK2026}, breaking the symmetry between delayed and current exponents in planar polynomial recurrences decouples the equilibrium flip bifurcation from a prime two-cycle saddle-node fold. This mechanism appears cleanly in the prototype $(2, 6)$ recurrence
+\begin{equation}\label{eq:powerlaw}
+x_{n+2} = x_n^2 + b x_{n+1}^6, \qquad n = 0, 1, \dots \qquad (b > 0,\; x_0, x_1 > 0),
+\end{equation}
+in which, as $b$ increases past $b_0 = 4096/16807$, the positive equilibrium transitions from repeller to saddle and sheds a repelling prime two-cycle branch into $(b_0, b_*]$ that folds with the saddle prime two-cycle branch at $b_*$.
+\end{enumerate}
+
+This paper provides complete, self-contained mathematical proofs---paired one-to-one with pure Mathlib4 theorems in \lean{lean/Statement.lean} (see Appendix~\ref{app:concordance})---addressing each of these four settings:
+\begin{itemize}
+\item \textbf{Section~\ref{sec:critical} (Critical Equation~\#70 and Conjecture~5.70.1):} Using the neighbor-product ratio $r_n = x_n x_{n+2}/x_{n+1}$ in normalized variables $x_n = C z_n$, we prove unconditionally from Mathlib4 that every positive solution at $\alpha C^2 = 1$ is bounded and converges modulo~$6$ to a positive six-cycle, enclose each residue-class limit $\ell_n$ between $z_n$ and $z_{n+1}/(C z_{n+2})$, derive an exact finite-step certificate for prime period~$6$, prove prime six-cycle convergence for every non-equilibrium constant start $t \ne 1/C$, and settle Conjecture~5.70.1 with certified six-decimal enclosures of its six limits. (Priority for announcing critical convergence and prime period~$6$ of nonconstant limits belongs to Zeraoulia~\cite{Zer2026}; see Remark~\ref{rem:priority}.)
+\item \textbf{Section~\ref{sec:supercritical} (Supercritical Equation~\#70, $\alpha C^2 > 1$):} Passing to logarithmic coordinates $u = \log z \in \R^3$ (where unweighted $\ell_\infty$ distance is Thompson's part metric $d_T$ on $(0, \infty)^3$~\cite{LN2012}), we prove universal log-volume contraction $\det \mathrm{D}T_{\log}(u) = -z_0/(z_0 + C z_1) \in (-1, 0)$, establish that the second multiplicative compound matrix $\bigwedge^2 \mathrm{D}T_{\log}(u)$~\cite{LM1996} lies in the nonnegative orthant everywhere and is $3$-step primitive with exact equilibrium $\ell_\infty$-norm threshold $\alpha C^2 > 1$, certify an explicit pure-Thompson contraction basin $B = [67/20, 699/200]^3$ around $\bar{z} = (1 + \sqrt{161})/4$ at $(\alpha, C) = (20, 1)$ with $12$-step contraction factor $\kappa = 19/20 < 1$, and prove a tropical corner excursion obstruction valid for \emph{every} fixed iterate $m \ge 1$ on large log-cubes $Q_R = [\bar{u} - R, \bar{u} + R]^3$.
+\item \textbf{Section~\ref{sec:somos} (Tropical Somos-4 at Unit Spectral Radius):} Studying the tropical Somos-4 max-plus recurrence $d_{n+4} + d_n = \max(d_{n+3} + d_{n+1},\, 2 d_{n+2})$ of Fordy and Hone~\cite[Example~3.6]{FH2014}, we show that the initial quadruple $(0, 2, 3, 7)$ generates a trajectory with \emph{zero} branch ties, minimal period-$8$ branch word $+ - + + - + - -$, $8$-step companion product $\Pi$ satisfying $\det(X I - \Pi) = (X - 1)^4$, $(\Pi - I)^3 = 0$, and $(\Pi - I)^2 \ne 0$, and quadratic growth $d_n / n^2 \to 1/8$. We also establish the corresponding $d_n / n^2 \to 1/16$ asymptotics for Fordy and Hone's canonical cluster-denominator seed $(0, 0, 0, 1)$.
+\item \textbf{Section~\ref{sec:powerlaw} (Five-Regime Classification for $x_{n+2} = x_n^2 + b x_{n+1}^6$):} Eliminating $b$ in terms of the cycle ratio $w = v/u \in (0, 1)$ yields an exact rational parametrization $u(w) = S_7(w)/S_8(w)$, $b = f(w) = w S_8(w)^4 / S_7(w)^5$ with $f'(w) = (1 - w) S_8(w)^3 Q(w)/S_7(w)^6$, where the reciprocal degree-$12$ polynomial $Q(w)$ has a single sign change after the Descartes substitution $w = t/(1 + t)$. We enclose the unique fold root $w_* \in (0, 1)$ to ten decimal places and $b_* = f(w_*)$ to eight decimal places, prove the exact five-regime count ($1, 1, 2, 1, 0$) of ordered positive prime two-cycles relative to $b_0 = f(1) = 4096/16807$ and $b_*$, factor the two-step characteristic value $P_w(1) = -(1 - w)^2 Q(w)/S_8(w)^2$ purely in Lean~4 to classify multipliers into saddles, a nonhyperbolic fold, and repellers, and prove nonlinear Lyapunov instability (escape to $+\infty$ from arbitrarily close positive perturbations) across all five regimes, including at the fold $b = b_*$.
+\end{itemize}
+
+\paragraph{Index convention.} In~\cite{CL}, third-order recurrences begin at index $-2$. Throughout this paper and in \lean{lean/Statement.lean}, we shift indices by~$2$ so that sequences are maps $\N \to \R$ starting at $n = 0$: for Equation~\#70, $(z_0, z_1, z_2)$ represents $(x_{-2}, x_{-1}, x_0)$ and~\eqref{eq:case70} holds for all $n \ge 0$. Notice that for every $\alpha, C > 0$ and $z_0, z_1, z_2 > 0$, inductive positivity ensures $C z_{n+1} + z_n > 0$ at every step, so~\eqref{eq:case70} defines a unique strictly positive sequence without division-by-zero conventions (\lean{case70\_positive\_solution\_exists}, \lean{solution\_exists}).
+
+\section{The Critical Surface \texorpdfstring{$\alpha C^2 = 1$}{alpha C\^{}2 = 1} and Conjecture~5.70.1}\label{sec:critical}
+
+\subsection{Normalization and Intuition via the Neighbor-Product Defect}
+
+Let $\alpha, C > 0$ satisfy $\alpha C^2 = 1$, and let $(z_n)_{n \ge 0}$ be a positive solution of~\eqref{eq:case70}. Setting $x_n := C z_n > 0$ and $q := 1/C > 0$ (so $\alpha C = q$) transforms~\eqref{eq:case70} into the single-parameter normalized critical equation
+\begin{equation}\label{eq:crit-norm}
+x_{n+3} = \frac{q + x_{n+2}}{x_{n+1} + q x_n}, \qquad n \ge 0,
+\end{equation}
+whose unique positive equilibrium is $\bar{x} = 1$ (corresponding to $\bar{z} = 1/C$).
+
+\paragraph{Intuition.} As conjectured by Amleh and Ladas~\cite[Conjecture~4 and Eq.~(8), p.~623]{AL}, every positive six-cycle of~\eqref{eq:crit-norm} has the form $\varphi, \psi, \psi/\varphi, 1/\varphi, 1/\psi, \varphi/\psi$, characterized by the invariant relation $x_{n+1} = x_n x_{n+2}$. Measuring the multiplicative defect from this relation by
+\[
+r_n := \frac{x_n x_{n+2}}{x_{n+1}} > 0
+\]
+unlocks two simultaneous phenomena. First, $r_n$ satisfies an autonomous-in-spirit fractional-linear update~\eqref{eq:r-update} that reflects $r_n$ strictly across~$1$ at every step while contracting $|\log r_n|$. Second, $x_n x_{n+3} = r_n r_{n+1}$, so along arithmetic progressions of step~$3$ the logarithmic sums $\log x_{n+3j} + \log x_{n+3j+3}$ alternate in sign with decreasing amplitude $\rho_{n+3j} - \rho_{n+3j+1} \ge 0$. Taking differences over step~$6$ makes every residue class $(x_{n+6k})_{k \ge 0}$ monotone and traps its entire tail---without assuming boundedness a priori---between the two explicit numbers $x_n$ and $x_{n+1}/x_{n+2}$.
+
+\begin{remark}[Literature and priority on the critical surface]\label{rem:priority}
+Huang and Knopf~\cite[Theorem~3.1, p.~1561; Case~I.B, pp.~1573--1578]{HK2018} first proved that every positive solution of~\eqref{eq:case70} is bounded for all $\alpha C^2 \ge 1$ and that unbounded positive solutions exist whenever $\alpha C^2 < 1$. Spahn and Zeilberger~\cite{SZ2024} gave a semi-rigorous computer-assisted proof of Amleh and Ladas's Conjecture~4 at $\alpha = C = 1$. On 15~June 2026, Zeraoulia~\cite{Zer2026} posted a preprint proving, by combining the boundedness theorem of~\cite{HK2018} with a six-step factorization, that at $\alpha C^2 = 1$ every positive solution converges modulo~$6$ to a positive period-six solution of the Amleh--Ladas form whose nonconstant members have prime period~$6$~\cite[Propositions~1--2, Theorem~2, Corollaries~1--2]{Zer2026}. Priority for announcing critical convergence and prime period~$6$ of nonconstant limits belongs to Zeraoulia~\cite{Zer2026}. The proof below (formalized in \lean{CriticalSix.lean}, \lean{Enclosure.lean}, and \lean{Critical.lean}) is self-contained from Mathlib4, reproves critical boundedness as a direct corollary of the monotone defect $|\log r_n|$, and supplies the two-number enclosure (Theorem~\ref{thm:crit-encl}), the finite-step primality test (Theorem~\ref{thm:crit-struct}), and the resolution of Conjecture~5.70.1 (Theorem~\ref{thm:conj5701}), none of which appear in~\cite{Zer2026}.
+\end{remark}
+
+\subsection{Monotone Defect, Residue-Class Enclosure, and Critical Structure}
+
+\begin{lemma}[One-step reflection and contraction of $r_n$]\label{lem:r-step}
+Along every positive solution $(x_n)_{n \ge 0}$ of~\eqref{eq:crit-norm},
+\begin{equation}\label{eq:r-update}
+r_{n+1} = \frac{q + x_{n+2}}{x_{n+2} + q r_n}, \qquad
+r_{n+1} - 1 = -\frac{q(r_n - 1)}{x_{n+2} + q r_n}, \qquad
+r_n r_{n+1} - 1 = \frac{x_{n+2}(r_n - 1)}{x_{n+2} + q r_n}.
+\end{equation}
+Consequently, setting $\rho_n := |\log r_n| \ge 0$, we have $\rho_{n+1} \le \rho_n$ (with strict inequality whenever $r_n \ne 1$) and $\log r_{n+j} = \sigma (-1)^j \rho_{n+j}$ for all $j \ge 0$, where $\sigma = +1$ if $r_n \ge 1$ and $\sigma = -1$ if $r_n \le 1$.
+\end{lemma}
+
+\begin{proof}
+Substituting~\eqref{eq:crit-norm} into $r_{n+1} = x_{n+1} x_{n+3} / x_{n+2}$ and dividing numerator and denominator by $x_{n+1} > 0$ yields
+\[
+r_{n+1} = \frac{x_{n+1}(q + x_{n+2})}{x_{n+2}(x_{n+1} + q x_n)} = \frac{q + x_{n+2}}{x_{n+2} + q (x_n x_{n+2}/x_{n+1})} = \frac{q + x_{n+2}}{x_{n+2} + q r_n}.
+\]
+Subtracting~$1$ gives $r_{n+1} - 1 = -q(r_n - 1)/(x_{n+2} + q r_n)$, and multiplying by $r_n$ before subtracting~$1$ gives $r_n r_{n+1} - 1 = x_{n+2}(r_n - 1)/(x_{n+2} + q r_n)$. Since $q, x_{n+2}, r_n > 0$, if $r_n > 1$ then $r_{n+1} < 1$ and $r_n r_{n+1} > 1$, so $1/r_n < r_{n+1} < 1$ and $\rho_{n+1} = -\log r_{n+1} < \log r_n = \rho_n$. Symmetrically, if $r_n < 1$ then $1 < r_{n+1} < 1/r_n$ and $\rho_{n+1} < \rho_n$; if $r_n = 1$, then $r_{n+1} = 1$ and $\rho_{n+1} = \rho_n = 0$. Induction on $j$ gives $\log r_{n+j} = \sigma (-1)^j \rho_{n+j}$.
+\end{proof}
+
+\begin{lemma}[Monotonicity and two-number enclosure in normalized variables]\label{lem:norm-encl}
+Let $(x_n)_{n \ge 0}$ be a positive solution of~\eqref{eq:crit-norm} and fix $n \ge 0$.
+\begin{enumerate}[label=(\alph*)]
+\item If $r_n \ge 1$ (equivalently $x_{n+1} \le x_n x_{n+2}$), then $(x_{n+6k})_{k \ge 0}$ is non-increasing and satisfies $x_{n+1}/x_{n+2} \le x_{n+6k} \le x_n$ for all $k \ge 0$.
+\item If $r_n \le 1$ (equivalently $x_n x_{n+2} \le x_{n+1}$), then $(x_{n+6k})_{k \ge 0}$ is non-decreasing and satisfies $x_n \le x_{n+6k} \le x_{n+1}/x_{n+2}$ for all $k \ge 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For every $m \ge 0$, $x_m x_{m+3} = (x_m x_{m+2}/x_{m+1})(x_{m+1} x_{m+3}/x_{m+2}) = r_m r_{m+1}$. Taking logarithms at $m = n + 3j$ and applying Lemma~\ref{lem:r-step} with $(-1)^{3j} = (-1)^j$ gives
+\[
+\log x_{n+3j} + \log x_{n+3j+3} = \sigma (-1)^j \delta_j, \qquad \delta_j := \rho_{n+3j} - \rho_{n+3j+1} \ge 0.
+\]
+Subtracting the identity for $j$ from that for $j + 1$ yields
+\[
+\log x_{n+3j+6} - \log x_{n+3j} = -\sigma (-1)^j (\delta_j + \delta_{j+1}).
+\]
+Setting $j = 2i$ gives $\sigma (\log x_{n+6i} - \log x_{n+6i+6}) = \delta_{2i} + \delta_{2i+1} \ge 0$, proving that $(x_{n+6k})_{k \ge 0}$ is non-increasing when $\sigma = +1$ and non-decreasing when $\sigma = -1$. Summing from $i = 0$ to $k - 1$ and using $\rho_{n+3j+1} \ge \rho_{n+3j+3}$ to telescope $\delta_j \le \rho_{n+3j} - \rho_{n+3j+3}$ gives
+\[
+0 \le \sigma (\log x_n - \log x_{n+6k}) = \sum_{j=0}^{2k-1} \delta_j \le \sum_{j=0}^{2k-1} (\rho_{n+3j} - \rho_{n+3j+3}) = \rho_n - \rho_{n+6k} \le \rho_n = \sigma \log r_n.
+\]
+Exponentiating yields $x_n / r_n \le x_{n+6k} \le x_n$ when $\sigma = +1$ and $x_n \le x_{n+6k} \le x_n / r_n$ when $\sigma = -1$; since $x_n / r_n = x_{n+1}/x_{n+2}$, both claims follow.
+\end{proof}
+
+\begin{theorem}[Critical Convergence and Finite-Step Primality Criterion; \lean{critical\_\allowbreak limit\_\allowbreak structure}]\label{thm:crit-struct}
+Let $\alpha, C > 0$ satisfy $\alpha C^2 = 1$, and let $(z_n)_{n \ge 0}$ be a positive solution of~\eqref{eq:case70}. Then there exists a positive sequence $(\ell_n)_{n \ge 0}$ satisfying~\eqref{eq:case70} and $\ell_{n+6} = \ell_n$ for all $n$ such that $\lim_{k \to \infty} z_{6k+i} = \ell_i$ for every $i \ge 0$, $\lim_{n \to \infty} (z_n - \ell_n) = 0$, and $C \ell_n \ell_{n+2} = \ell_{n+1}$, $\ell_{n+3} = 1/(C^2 \ell_n)$ for all $n$. Furthermore, the following three conditions are equivalent:
+\begin{enumerate}[label=(\roman*)]
+\item $(\ell_n)$ has prime period~$6$ (that is, for no $1 \le p < 6$ does $\ell_{n+p} = \ell_n$ hold for all $n$);
+\item $\ell_m \ne 1/C$ for some $m \ge 0$;
+\item at some index $n \ge 0$, either $1/C < z_n$ and $z_{n+2} < z_{n+1}$, or $z_n < 1/C$ and $z_{n+1} < z_{n+2}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Put $x_n = C z_n$, which solves~\eqref{eq:crit-norm} with $q = 1/C$. By Lemma~\ref{lem:norm-encl}, for each $i \ge 0$ the sequence $(x_{6k+i})_{k \ge 0}$ is monotone and bounded between the positive numbers $x_i$ and $x_{i+1}/x_{i+2}$, so $L_i := \lim_{k \to \infty} x_{6k+i} > 0$ exists, satisfies $L_{i+6} = L_i$, and solves~\eqref{eq:crit-norm} because the denominator limit $L_{i+1} + q L_i$ is strictly positive. Setting $\ell_i := L_i / C > 0$ gives $z_{6k+i} \to \ell_i$, $z_n - \ell_n \to 0$, and~\eqref{eq:case70} for $(\ell_n)$.
+
+For any $p$-periodic positive solution $(L_n)$ of~\eqref{eq:crit-norm} ($p \ge 1$), its defect $\tilde{\rho}_n = |\log(L_n L_{n+2}/L_{n+1})|$ satisfies $\tilde{\rho}_{n+p} = \tilde{\rho}_n$ and $\tilde{\rho}_{n+p} \le \tilde{\rho}_{n+1} \le \tilde{\rho}_n$, forcing $\tilde{\rho}_n = 0$ by Lemma~\ref{lem:r-step}; hence $L_n L_{n+2} = L_{n+1}$ and $L_{n+3} = (q + L_{n+2})/(L_n L_{n+2} + q L_n) = 1/L_n$, which translates to $C \ell_n \ell_{n+2} = \ell_{n+1}$ and $\ell_{n+3} = 1/(C^2 \ell_n)$.
+
+To prove (i)$\iff$(ii), clearly (i)$\implies$(ii). Conversely, suppose $L_{n+p} = L_n$ for all $n$ and some $p \in \{1, 2, 3, 4, 5\}$. If $p \in \{1, 3\}$ then $L_n = L_{n+3} = 1/L_n \implies L_n = 1$; if $p = 2$ then $L_n^2 = L_n L_{n+2} = L_{n+1} = L_{n+3} = 1/L_n \implies L_n^3 = 1 \implies L_n = 1$; if $p = 4$ then $L_{n+2} = L_{n+8} = L_{n+4} = L_n$ reduces to $p = 2$; if $p = 5$ then $L_{n+1} = L_{n+6} = L_n$ reduces to $p = 1$. Thus $\ell_n = 1/C$ for all $n$.
+
+Finally, in $x$-coordinates condition~(iii) says that for some $n$, either $x_n > 1$ and $x_{n+1}/x_{n+2} > 1$, or $x_n < 1$ and $x_{n+1}/x_{n+2} < 1$. By Lemma~\ref{lem:norm-encl}, $L_n$ lies between $x_n$ and $x_{n+1}/x_{n+2}$, so (iii)$\implies L_n \ne 1 \implies$(ii). Conversely, if $L_m > 1$ (the case $L_m < 1$ is identical), then as $k \to \infty$ both $x_{6k+m} \to L_m > 1$ and $x_{6k+m+1}/x_{6k+m+2} \to L_{m+1}/L_{m+2} = L_m > 1$, so (iii) holds at $n = 6k + m$ for all large~$k$.
+\end{proof}
+
+Passing to the limit $k \to \infty$ in Lemma~\ref{lem:norm-encl} for $x_n = C z_n$ immediately yields the original-variable enclosure, constant-start corollary, and complete periodic classification:
+
+\begin{theorem}[Two-Number Limit Enclosure; \lean{critical\_limit\_enclosure}]\label{thm:crit-encl}
+Under the hypotheses of Theorem~\ref{thm:crit-struct}, if $l = \lim_{k \to \infty} z_{6k+n}$, then $z_{n+1} \le C z_n z_{n+2}$ implies $z_{n+1}/(C z_{n+2}) \le l \le z_n$, while $C z_n z_{n+2} \le z_{n+1}$ implies $z_n \le l \le z_{n+1}/(C z_{n+2})$.
+\end{theorem}
+
+\begin{theorem}[Constant Non-Equilibrium Starts; \lean{critical\_constant\_start}]\label{thm:crit-const}
+Let $\alpha, C > 0$ satisfy $\alpha C^2 = 1$, and let $t > 0$ with $t \ne 1/C$. Then the positive solution of~\eqref{eq:case70} with $z_0 = z_1 = z_2 = t$ converges to a positive solution of prime period~$6$.
+\end{theorem}
+
+\begin{proof}
+At $z_0 = z_1 = z_2 = t$, we have $z_3 = (\alpha + t)/((C + 1) t)$. Since $\alpha C^2 = 1$,
+\[
+C^2\bigl((\alpha + t) - t(C + 1)t\bigr) = 1 + C(C t) - (C t)^2 (C + 1) = (1 - C t)\bigl(1 + (C + 1) C t\bigr).
+\]
+If $t > 1/C$ ($C t > 1$), then $z_3 < t = z_2$ and $z_1 = t > 1/C$; if $t < 1/C$ ($C t < 1$), then $z_3 > t = z_2$ and $z_1 = t < 1/C$. In either case Theorem~\ref{thm:crit-struct}(iii) holds at $n = 1$.
+\end{proof}
+
+\begin{theorem}[Classification of Positive Periodic Solutions; \lean{critical\_\allowbreak periodic\_\allowbreak solutions}, \lean{critical\_\allowbreak six\_\allowbreak cycle\_\allowbreak family}]\label{thm:crit-per}
+Let $\alpha, C > 0$ satisfy $\alpha C^2 = 1$. Every positive $p$-periodic solution ($p \ge 1$) of~\eqref{eq:case70} satisfies $C z_n z_{n+2} = z_{n+1}$ and $z_{n+3} = 1/(C^2 z_n)$, has period~$6$, and is either constant at $1/C$ or of prime period~$6$. Conversely, for any $\varphi, \psi > 0$, the recursion $z_0 = \varphi$, $z_1 = \psi$, $z_{n+2} = z_{n+1}/(C z_n)$ defines the positive period-six solution $\varphi, \psi, \psi/(C\varphi), 1/(C^2\varphi), 1/(C^2\psi), \varphi/(C\psi), \dots$ of~\eqref{eq:case70}.
+\end{theorem}
+
+\begin{proof}
+The necessity part was established in the proof of Theorem~\ref{thm:crit-struct}. Conversely, if $z_{n+2} = z_{n+1}/(C z_n)$ with $z_0, z_1 > 0$, then $z_{n+3} = z_{n+2}/(C z_{n+1}) = 1/(C^2 z_n)$ gives $z_{n+6} = z_n$, and since $\alpha = 1/C^2$ and $C z_{n+1} = C^2 z_n z_{n+2}$,
+\[
+\frac{\alpha + z_{n+2}}{C z_{n+1} + z_n} = \frac{1/C^2 + z_{n+2}}{z_n(C^2 z_{n+2} + 1)} = \frac{1}{C^2 z_n} = z_{n+3}. \qedhere
+\]
+\end{proof}
+
+\subsection{Resolution of Camouzis--Ladas Conjecture~5.70.1}
+
+\begin{theorem}[Conjecture~5.70.1, Monotonicity, and Enclosures; \lean{conjecture\_\allowbreak 5\_70\_1}, \lean{conjecture\_\allowbreak 5\_70\_1\_\allowbreak monotone}, \lean{conjecture\_\allowbreak 5\_70\_1\_\allowbreak limits}]\label{thm:conj5701}
+Let $(x_n)_{n \ge 0}$ satisfy $x_0 = x_1 = x_2 = 2$ and $x_{n+3} = (1 + x_{n+2})/(x_{n+1} + x_n)$ for all $n \ge 0$.
+\begin{enumerate}[label=(\alph*)]
+\item $(x_n)$ converges modulo~$6$ to a positive prime period-six solution $(\ell_n)$ ($\lim_{k \to \infty} x_{6k+i} = \ell_i$ for all $i$ and $\lim_{n \to \infty}(x_n - \ell_n) = 0$).
+\item Each even residue class $(x_{6k}), (x_{6k+2}), (x_{6k+4})$ is non-increasing and each odd residue class $(x_{6k+1}), (x_{6k+3}), (x_{6k+5})$ is non-decreasing.
+\item The six limits satisfy $\ell_2 = \ell_1/\ell_0$, $\ell_3 = 1/\ell_0$, $\ell_4 = 1/\ell_1$, $\ell_5 = \ell_0/\ell_1$ and the certified enclosures
+\begin{align*}
+1.273929 &\le \ell_0 \le 1.273949, & 2.381358 &\le \ell_1 \le 2.381382, & 1.869293 &\le \ell_2 \le 1.869302,\\
+0.784961 &\le \ell_3 \le 0.784974, & 0.419924 &\le \ell_4 \le 0.419929, & 0.534959 &\le \ell_5 \le 0.534962.
+\end{align*}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Here $\alpha = C = q = 1$. Specializing Theorem~\ref{thm:crit-const} to $t = 2 \ne 1$ already yields~(a); explicitly, $x_3 = (1 + 2)/(2 + 2) = 3/4$, so at $n = 1$ we have $x_1 x_3 = 3/2 \le 2 = x_2$ and Lemma~\ref{lem:norm-encl}(b) traps $2 = x_1 \le x_{6k+1} \le x_2/x_3 = 8/3$ for all $k \ge 0$, whence $\ell_1 \ge 2 > 1$.
+
+Iterating the recurrence in exact rational arithmetic gives $x_4 = 7/16$, $x_5 = 23/44$, $x_6 = 268/209$, $x_7 = 7632/3211$, up to $x_{19}$ ($378$-digit numerator and denominator; see \lean{Orbit222.values}). Checking the signs of $x_{n+1} - x_n x_{n+2}$ for $n = 0, \dots, 5$ gives $r_0 = 2 \ge 1$, $r_1 = 3/4 \le 1$, $r_2 = 7/6 \ge 1$, $r_3 = 69/77 \le 1$, $r_4 = 469/437 \ge 1$, $r_5 = 10971/11323 \le 1$, proving~(b) by Lemma~\ref{lem:norm-encl}. Evaluating Theorem~\ref{thm:crit-encl} at $n = 15, 16, 17$ yields
+\[
+0.784961354 \le x_{15} \le \ell_3 \le \frac{x_{16}}{x_{17}} \le 0.784973011, \quad
+0.419924356 \le \frac{x_{17}}{x_{18}} \le \ell_4 \le x_{16} \le 0.419928420,
+\]
+and $0.534959054 \le x_{17} \le \ell_5 \le x_{18}/x_{19} \le 0.534961330$. Taking reciprocals via $\ell_0 = 1/\ell_3$, $\ell_1 = 1/\ell_4$, $\ell_2 = 1/\ell_5$ yields the six-decimal bounds in~(c).
+\end{proof}
+
+\section{Supercritical Equation~\#70 (\texorpdfstring{$\alpha C^2 > 1$}{alpha C\^{}2 > 1}): Compound Cone Geometry, Local Thompson Contraction, and Large-Box Excursion}\label{sec:supercritical}
+
+\subsection{Logarithmic Coordinates and Geometric Intuition}
+
+Let $\alpha, C > 0$. A positive equilibrium $z = \bar{z} > 0$ of~\eqref{eq:case70} satisfies $z(C z + z) = \alpha + z$, i.e., $(C + 1) z^2 - z - \alpha = 0$, giving the unique positive equilibrium
+\begin{equation}\label{eq:zbar}
+\bar{z} = \frac{1 + \sqrt{1 + 4(C + 1)\alpha}}{2(C + 1)} > 0.
+\end{equation}
+On $(0, \infty)^3$, let $T(z_0, z_1, z_2) := \bigl(z_1, z_2, (\alpha + z_2)/(C z_1 + z_0)\bigr)$ be the one-step state map. Under the coordinate diffeomorphism $z_k = e^{u_k}$ ($u \in \R^3$), the standard $\ell_\infty$ metric $\|u - v\|_\infty = \max_{k \in \{0,1,2\}} |u_k - v_k|$ pulls back to Thompson's part metric $d_T(x, y) = \max_k |\log(x_k/y_k)|$ on $(0, \infty)^3$~\cite[Chapter~2]{LN2012}, and $T$ conjugates to
+\begin{equation}\label{eq:Tlog}
+T_{\log}(u_0, u_1, u_2) = \left(u_1,\; u_2,\; \log\frac{\alpha + e^{u_2}}{C e^{u_1} + e^{u_0}}\right), \qquad \bar{u} := (\log \bar{z}, \log \bar{z}, \log \bar{z}).
+\end{equation}
+
+\paragraph{Intuition.} Why is supercritical Equation~\#70 ($\alpha C^2 > 1$) both locally tractable and globally subtle? First, $T_{\log}$ always contracts three-dimensional logarithmic volume ($\det \mathrm{D}T_{\log} \in (-1, 0)$), and while $T_{\log}$ is not monotone with respect to $\R_+^3$, its second multiplicative compound $\bigwedge^2 \mathrm{D}T_{\log}(u)$ has \emph{nonnegative} entries everywhere on $\R^3$ and becomes strictly positive in three steps! At the equilibrium $\bar{u}$, all three row sums of $(\bigwedge^2 \mathrm{D}T_{\log}(\bar{u}))^3$ drop strictly below~$1$ precisely when $\alpha C^2 > 1$, forcing every eigenvalue $\lambda_i$ of $\mathrm{D}T_{\log}(\bar{u})$ into the open unit disk ($|\lambda_1 \lambda_2| < 1 \implies \rho(\mathrm{D}T_{\log}(\bar{u})) < 1$). Consequently, a sufficiently high iterate $T_{\log}^m$ ($m = 12$ at $(\alpha, C) = (20, 1)$) becomes a strict $\ell_\infty$ contraction on an explicit neighborhood of $\bar{u}$. However, far from $\bar{u}$, the unbalanced corner $(z_0, z_1, z_2) = (\bar{z}/\rho, \bar{z}/\rho, \rho \bar{z})$ ($\rho = e^R \gg 1$) combines a tiny denominator $(C + 1)\bar{z}/\rho$ with a large numerator $\alpha + \rho \bar{z}$, producing a quadratic jump $z_3 \asymp \rho^2 / (C + 1) \gg \rho \bar{z}$ (`$\log$ slope~$2$'). Tracking the tropical limit $\rho \to \infty$ shows that \emph{every} fixed iterate $T_{\log}^m$ ($m \ge 1$) retains a coordinate scaling like $\rho^{\pm 2}$, so no fixed iterate $T_{\log}^m$ can map large $\ell_\infty$ cubes $Q_R = [\bar{u} - R, \bar{u} + R]^3$ into themselves or be a global pure-Thompson contraction on all of $\R^3$.
+
+\subsection{Universal Log-Volume Contraction and the Compound Matrix Threshold}
+
+For $z = (z_0, z_1, z_2) \in (0, \infty)^3$, define the positive state weights
+\begin{equation}\label{eq:thetas}
+\theta_2(z) := \frac{C z_1}{z_0 + C z_1} \in (0, 1), \qquad \theta_3(z) := \frac{z_2}{\alpha + z_2} \in (0, 1).
+\end{equation}
+
+\begin{theorem}[Unique Equilibrium and Log-Volume Contraction; \lean{case70\_\allowbreak equilibrium\_\allowbreak and\_\allowbreak log\_\allowbreak volume\_\allowbreak contraction}]\label{thm:log-vol}
+For all $\alpha, C > 0$, $\bar{z}$ in~\eqref{eq:zbar} is the unique positive solution of $z = (\alpha + z)/(C z + z)$, and at every $u \in \R^3$ ($z_k = e^{u_k}$), $T_{\log}$ is Fr\'echet differentiable with Jacobian
+\begin{equation}\label{eq:DTlog}
+\mathrm{D}T_{\log}(u) =
+\begin{pmatrix}
+0 & 1 & 0 \\
+0 & 0 & 1 \\
+-(1 - \theta_2(z)) & -\theta_2(z) & \theta_3(z)
+\end{pmatrix}, \qquad
+\det \mathrm{D}T_{\log}(u) = -\frac{z_0}{z_0 + C z_1} \in (-1, 0).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Since $(C + 1) z^2 - z - \alpha = (z - \bar{z})\bigl((C + 1)(z + \bar{z}) - 1\bigr)$ and $(C + 1)\bar{z}^2 = \bar{z} + \alpha > \bar{z}$ implies $(C + 1)\bar{z} > 1$, any $z > 0$ solving $z = (\alpha + z)/(C z + z)$ has $(C + 1)(z + \bar{z}) - 1 > 0$ and hence $z = \bar{z}$. Differentiating $\log(\alpha + e^{u_2}) - \log(C e^{u_1} + e^{u_0})$ by the chain rule yields the third row of~\eqref{eq:DTlog}. Cofactor expansion along the third row gives $\det \mathrm{D}T_{\log}(u) = -(1 - \theta_2(z)) \cdot 1 = -z_0/(z_0 + C z_1)$, which lies strictly in $(-1, 0)$ because $z_0 > 0$ and $C z_1 > 0$.
+\end{proof}
+
+In the ordered exterior basis $(e_0 \wedge e_1,\, e_0 \wedge e_2,\, e_1 \wedge e_2)$ of $\bigwedge^2 \R^3$ (corresponding to index pairs $(0, 1), (0, 2), (1, 2)$), recall~\cite{LM1996} that the second multiplicative compound $\bigwedge^2 A$ of a $3 \times 3$ matrix $A$ is the $3 \times 3$ matrix of $2 \times 2$ minors of $A$, satisfying $(A v) \wedge (A w) = (\bigwedge^2 A)(v \wedge w)$.
+
+\begin{theorem}[Compound Matrix Primitivity and Threshold; \lean{case70\_\allowbreak compound\_\allowbreak matrix\_\allowbreak nonneg\_\allowbreak and\_\allowbreak primitive}, \lean{case70\_\allowbreak compound\_\allowbreak equilibrium\_\allowbreak threshold}]\label{thm:compound}
+Let $\alpha, C > 0$.
+\begin{enumerate}[label=(\alph*)]
+\item For every $u \in \R^3$ ($z = e^u$), the second multiplicative compound of $\mathrm{D}T_{\log}(u)$ is
+\begin{equation}\label{eq:comp2}
+M(u) := \bigwedge^2 \mathrm{D}T_{\log}(u) =
+\begin{pmatrix}
+0 & 0 & 1 \\
+1 - \theta_2(z) & 0 & \theta_3(z) \\
+0 & 1 - \theta_2(z) & \theta_2(z)
+\end{pmatrix}.
+\end{equation}
+Every entry of $M(u)$ is nonnegative, and every entry of $M(u)^3$ is strictly positive on $\R^3$.
+\item At the equilibrium $\bar{u} = (\log \bar{z}, \log \bar{z}, \log \bar{z})$, let $\overline{M} := M(\bar{u})$. Then
+\[
+\|\overline{M}^3\|_\infty := \max_{i \in \{0,1,2\}} \sum_{j=0}^2 (\overline{M}^3)_{ij} < 1
+\iff \theta_3(\bar{z}) < \theta_2(\bar{z})
+\iff 1 < C \bar{z}
+\iff 1 < \alpha C^2,
+\]
+and $\sum_{j=0}^2 (\overline{M}^3)_{ij} = 1$ for all $i \in \{0,1,2\}$ if and only if $\alpha C^2 = 1$. In particular, whenever $\alpha C^2 > 1$, every complex eigenvalue $\mu \in \C$ of $\overline{M}$ satisfies $|\mu| < 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Computing the nine $2 \times 2$ minors of~\eqref{eq:DTlog} gives~\eqref{eq:comp2} directly: for instance, the $(1, 0)$ minor (rows $(0, 2)$, columns $(0, 1)$) is $\det\bigl(\begin{smallmatrix} 0 & 1 \\ -(1-\theta_2) & -\theta_2 \end{smallmatrix}\bigr) = 1 - \theta_2$, and the $(2, 2)$ minor (rows $(1, 2)$, columns $(1, 2)$) is $\det\bigl(\begin{smallmatrix} 0 & 1 \\ -\theta_2 & \theta_3 \end{smallmatrix}\bigr) = \theta_2$. Bilinearity gives $(\mathrm{D}T_{\log}(u) v) \wedge (\mathrm{D}T_{\log}(u) w) = M(u)(v \wedge w)$. Writing $a := 1 - \theta_2(z) > 0$, $b := \theta_2(z) > 0$, $c := \theta_3(z) > 0$ (so $a + b = 1$), direct multiplication yields
+\[
+M(u)^2 =
+\begin{pmatrix}
+0 & a & b \\
+0 & a c & a + b c \\
+a^2 & a b & a c + b^2
+\end{pmatrix}, \qquad
+M(u)^3 =
+\begin{pmatrix}
+a^2 & a b & a c + b^2 \\
+a^2 c & a(a + b c) & a c^2 + b(a + b c) \\
+a^2 b & a(a c + b^2) & a^2 + a b c + b(a c + b^2)
+\end{pmatrix},
+\]
+whose nine entries are manifestly positive polynomials in $a, b, c > 0$.
+
+(b) Using $a + b = 1$ (so $a^2 + a b + b^2 = 1 - a b$), the three row sums of $M(u)^3$ simplify identically to
+\begin{align*}
+R_0 &= a^2 + a b + a c + b^2 = 1 - a(b - c), \\
+R_1 &= a^2 c + a^2 + a b c + a c^2 + a b + b^2 c = 1 - (b - c)(1 + a c), \\
+R_2 &= a^2 b + a^2 c + a b^2 + a^2 + 2 a b c + b^3 = 1 - a(b - c)(1 + b).
+\end{align*}
+Since $a > 0$, $1 + a c > 0$, and $1 + b > 0$, all three row sums are strictly less than~$1$ if and only if $c < b$, and all three equal~$1$ if and only if $c = b$. At $z = (\bar{z}, \bar{z}, \bar{z})$, $(C + 1)\bar{z}^2 = \bar{z} + \alpha$ gives
+\[
+b = \theta_2(\bar{z}) = \frac{C}{C + 1}, \qquad c = \theta_3(\bar{z}) = \frac{\bar{z}}{\alpha + \bar{z}} = \frac{1}{(C + 1)\bar{z}},
+\]
+so $c < b \iff 1 < C \bar{z}$ (and $c = b \iff C \bar{z} = 1$). Multiplying $(C + 1)\bar{z}^2 - \bar{z} = \alpha$ by $C^2$ gives $(C + 1)(C\bar{z})^2 - C(C\bar{z}) = \alpha C^2$. On $(0, \infty)$, the quadratic $g(t) := (C + 1)t^2 - C t$ has derivative $2(C + 1)t - C$, satisfies $g(1) = 1$, and for $t > 0$ obeys $g(t) - 1 = (t - 1)\bigl((C + 1)t + 1\bigr)$, whence $1 < C\bar{z} \iff 1 < \alpha C^2$ and $C\bar{z} = 1 \iff \alpha C^2 = 1$. Finally, if $\overline{M} v = \mu v$ with $v \in \C^3 \setminus \{0\}$ and $\alpha C^2 > 1$, then $\overline{M}^3 v = \mu^3 v$; choosing $i$ maximizing $|v_i| = \|v\|_\infty > 0$ gives $|\mu|^3 \|v\|_\infty = |(\overline{M}^3 v)_i| \le \sum_j (\overline{M}^3)_{ij} \|v\|_\infty < \|v\|_\infty$, so $|\mu| < 1$.
+\end{proof}
+
+\subsection{Certified Local Pure-Thompson Contraction Basin at \texorpdfstring{$(\alpha, C) = (20, 1)$}{(alpha, C) = (20, 1)}}
+
+Before proving local contraction, we record a global Lipschitz bound for $T_{\log}$ valid on all of $\R^3$.
+
+\begin{lemma}[Global $2$-Lipschitz subhomogeneity of $T_{\log}$]\label{lem:two-lip}
+For all $\alpha, C > 0$ and all $u, v \in \R^3$, $\|T_{\log}(u) - T_{\log}(v)\|_\infty \le 2 \|u - v\|_\infty$. Consequently, $\|T_{\log}^r(u) - T_{\log}^r(v)\|_\infty \le 2^r \|u - v\|_\infty$ for every $r \in \N$.
+\end{lemma}
+
+\begin{proof}
+Set $R := \|u - v\|_\infty \ge 0$. The first two coordinates satisfy $|u_1 - v_1| \le R \le 2R$ and $|u_2 - v_2| \le R \le 2R$. For each $j$, $e^{-R} e^{v_j} \le e^{u_j} \le e^R e^{v_j}$; since $e^{-R} \le 1 \le e^R$ and $\alpha, C > 0$, we obtain $e^{-R}(\alpha + e^{v_2}) \le \alpha + e^{u_2} \le e^R(\alpha + e^{v_2})$ and $e^{-R}(C e^{v_1} + e^{v_0}) \le C e^{u_1} + e^{u_0} \le e^R(C e^{v_1} + e^{v_0})$. Dividing the two-sided positive bounds gives
+\[
+e^{-2R}\, \frac{\alpha + e^{v_2}}{C e^{v_1} + e^{v_0}} \le \frac{\alpha + e^{u_2}}{C e^{u_1} + e^{u_0}} \le e^{2R}\, \frac{\alpha + e^{v_2}}{C e^{v_1} + e^{v_0}},
+\]
+and taking logarithms yields $|(T_{\log}(u))_2 - (T_{\log}(v))_2| \le 2R$. Induction on $r$ gives the $2^r$ bound.
+\end{proof}
+
+\begin{theorem}[Certified Local Thompson Basin; \lean{case70\_\allowbreak certified\_\allowbreak local\_\allowbreak thompson\_\allowbreak basin}]\label{thm:basin}
+Consider Equation~\#70 at $(\alpha, C) = (20, 1)$, with equilibrium $\bar{z} = (1 + \sqrt{161})/4$, rational bounds $L = 67/20 = 3.35$ and $U = 699/200 = 3.495$, box $B = [L, U]^3$, and $\kappa = 19/20$. Then:
+\begin{enumerate}[label=(\alph*)]
+\item $L < \bar{z} < U$;
+\item at every $u \in [\log L, \log U]^3$, $\max_{i \in \{0,1,2\}} \sum_{j=0}^2 \bigl|(\mathrm{D}(T^{12})_{\log}(u))_{ij}\bigr| \le \kappa = 19/20 < 1$;
+\item $T^{12}$ is $\kappa$-contractive in Thompson's metric on $B$: for all $x, y \in B$, $d_T(T^{12}(x), T^{12}(y)) \le \frac{19}{20} d_T(x, y)$;
+\item $B$ is forward invariant under $T^{12}$: $T^{12}(B) \subseteq B$;
+\item every solution $(z_n)_{n \ge 0}$ of $z_{n+3} = (20 + z_{n+2})/(z_{n+1} + z_n)$ starting with $(z_0, z_1, z_2) \in B$ converges to $\bar{z}$, and there exists $C_0 \ge 0$ such that $|z_n - \bar{z}| \le C_0 (19/20)^{n/12}$ for all $n \ge 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Squaring $1268857/100000$ and $1268858/100000$ shows $(1268857/100000)^2 < 161 < (1268858/100000)^2$, giving $3.4221425 < \bar{z} = (1 + \sqrt{161})/4 < 3.422145$, which lies strictly inside $(3.35, 3.495)$.
+
+(b)--(c) Along any positive orbit $z^{(m)} = T^m(e^u)$ starting in $B$, the iterated log-Jacobian matrices $J^{(m)} = \mathrm{D}(T^m)_{\log}(u)$ satisfy $J^{(0)} = I_3$ and the chain-rule recursion $J^{(m+1)}_0 = J^{(m)}_1$, $J^{(m+1)}_1 = J^{(m)}_2$, $J^{(m+1)}_2 = r_0^{(m)} J^{(m)}_0 + r_1^{(m)} J^{(m)}_1 + r_2^{(m)} J^{(m)}_2$, where $r_0^{(m)} = -z^{(m)}_0/(z^{(m)}_0 + z^{(m)}_1)$, $r_1^{(m)} = -z^{(m)}_1/(z^{(m)}_0 + z^{(m)}_1)$, and $r_2^{(m)} = z^{(m)}_2/(20 + z^{(m)}_2)$ are monotone rational functions of positive arguments. Propagating outward-rounded integer-scaled rational intervals (at scale $10^6$, where floor and ceiling divisions enclose every intermediate state and Jacobian entry conservatively; \lean{ivStateJacIter70\_sound} and \lean{singleBox70\_cert\_20\_1}) over $12$ steps from $[3.35, 3.495]^3$ yields row-sum upper bounds $\le 935712/10^6 < 19/20 = 0.95$ for all three rows of $J^{(12)}$. Since $[\log L, \log U]^3$ is convex, applying the one-dimensional mean value theorem along segments $\gamma(t) = v + t(u - v)$ gives $\|T_{\log}^{12}(u) - T_{\log}^{12}(v)\|_\infty \le \kappa \|u - v\|_\infty$, which is~(c).
+
+(d) Let $d_L := \log \bar{z} - \log L > 0$ and $d_U := \log U - \log \bar{z} > 0$. Using $\log t \le t - 1$ for $t > 0$ on $U/\bar{z}$, $L/\bar{z}$, $\bar{z}/L$, and $\bar{z}/U$ yields the two-sided elementary bounds
+\[
+\frac{\bar{z} - L}{\bar{z}} \le d_L \le \frac{\bar{z} - L}{L}, \qquad \frac{U - \bar{z}}{U} \le d_U \le \frac{U - \bar{z}}{\bar{z}}.
+\]
+From $3.4221425 < \bar{z} < 3.422145$, direct rational arithmetic verifies both $\kappa (U - \bar{z}) < 0.06922 < 0.07214 < \bar{z} - L$ and $\kappa U (\bar{z} - L) < 0.23954 < 0.24406 < L (U - \bar{z})$, whence $\kappa d_U \le (\kappa(U - \bar{z}))/\bar{z} \le (\bar{z} - L)/\bar{z} \le d_L$ and $\kappa d_L \le \kappa(\bar{z} - L)/L \le (U - \bar{z})/U \le d_U$. Therefore $\kappa \max(d_L, d_U) \le \min(d_L, d_U)$. For any $z_0 \in B$, $d_T(z_0, \bar{z}) \le \max(d_L, d_U)$, so (c) and $T^{12}(\bar{z}, \bar{z}, \bar{z}) = (\bar{z}, \bar{z}, \bar{z})$ give
+\[
+d_T\bigl(T^{12}(z_0), (\bar{z}, \bar{z}, \bar{z})\bigr) \le \kappa \max(d_L, d_U) \le \min(d_L, d_U),
+\]
+meaning $-\log(\bar{z}/L) \le \log((T^{12}(z_0))_i / \bar{z}) \le \log(U/\bar{z})$, i.e., $L \le (T^{12}(z_0))_i \le U$ for each $i$.
+
+(e) Let $z^{(0)} = (z_0, z_1, z_2) \in B$ and $D_0 := d_T(z^{(0)}, \bar{z})$. By~(c) and~(d), induction on $q \in \N$ shows $T^{12q}(z^{(0)}) \in B$ and $d_T(T^{12q}(z^{(0)}), \bar{z}) \le \kappa^q D_0$. Writing any $n \in \N$ as $n = 12q + r$ with $0 \le r \le 11$ and applying Lemma~\ref{lem:two-lip} to the remaining $r$ steps gives, with $\eta := \kappa^{1/12} \in (0, 1)$,
+\[
+|\log z_n - \log \bar{z}| \le 2^r \kappa^q D_0 \le 2^{11} D_0 \eta^{-12} \eta^n =: C_{\log} \eta^n.
+\]
+Hence $z_n \le \bar{z} e^{C_{\log} + 1} =: U_{\max}$ for all $n$, and the mean-value inequality $|x - y| \le U_{\max} |\log x - \log y|$ on $(0, U_{\max}]$ gives $|z_n - \bar{z}| \le (U_{\max} C_{\log}) \eta^n \to 0$.
+\end{proof}
+
+\subsection{Large-Box Corner Excursion Obstruction for Every Iterate \texorpdfstring{$m \ge 1$}{m >= 1}}
+
+\begin{theorem}[Corner Excursion Obstruction; \lean{case70\_\allowbreak one\_\allowbreak step\_\allowbreak corner\_\allowbreak excursion}, \lean{case70\_\allowbreak general\_m\_\allowbreak corner\_\allowbreak excursion}]\label{thm:excursion}
+Let $\alpha, C > 0$, let $\bar{z}$ be the equilibrium~\eqref{eq:zbar}, put $\bar{u} := \log \bar{z}$, and for $R > 0$ let $Q_R := [\bar{u} - R, \bar{u} + R]^3 \subset \R^3$ and $u_{\mathrm{c}}(R) := (\bar{u} - R, \bar{u} - R, \bar{u} + R) \in Q_R$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Explicit one-step threshold, $m = 1$.)} For every $R > \log((C + 1)\bar{z})$, putting $\rho := e^R > (C + 1)\bar{z}$ and $z_{\mathrm{c}} := e^{u_{\mathrm{c}}(R)} = (\bar{z}/\rho, \bar{z}/\rho, \rho \bar{z})$ gives
+\[
+(T(z_{\mathrm{c}}))_2 = \frac{\alpha + \rho \bar{z}}{(C + 1)\bar{z}/\rho} > \frac{\rho^2}{C + 1} > \rho \bar{z}, \qquad (T_{\log}(u_{\mathrm{c}}(R)))_2 > \bar{u} + R,
+\]
+and $\sum_{j=0}^2 |(\mathrm{D}T_{\log}(u_{\mathrm{c}}(R)))_{2j}| = 1 + \rho\bar{z}/(\alpha + \rho\bar{z}) > 1$.
+\item \emph{(Every fixed iterate $m \ge 1$.)} For every integer $m \ge 1$, there exists $R_{\max} > 0$ such that for all $R > R_{\max}$, $T_{\log}^m(u_{\mathrm{c}}(R)) \notin Q_R$, $\|T_{\log}^m(u_{\mathrm{c}}(R)) - (\bar{u}, \bar{u}, \bar{u})\|_\infty > \frac{3}{2} R$, and there exists $p \in Q_R$ with $\max_{i} \sum_{j=0}^2 |(\mathrm{D}(T^m)_{\log}(p))_{ij}| > \frac{3}{2} > 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Since $\alpha > 0$ and $\rho > (C + 1)\bar{z}$, $(T(z_{\mathrm{c}}))_2 = \rho(\alpha + \rho\bar{z})/((C + 1)\bar{z}) > \rho^2 \bar{z}/((C + 1)\bar{z}) = \rho^2/(C + 1) > \rho \bar{z}$, so taking logarithms gives $(T_{\log}(u_{\mathrm{c}}(R)))_2 > \bar{u} + R$. By~\eqref{eq:DTlog}, the absolute row sum of row~$2$ at $z_{\mathrm{c}}$ is $(1 - \theta_2(z_{\mathrm{c}})) + \theta_2(z_{\mathrm{c}}) + \theta_3(z_{\mathrm{c}}) = 1 + \theta_3(z_{\mathrm{c}}) > 1$.
+
+(b) Define the tropical exponent sequence $(e^{(n)}_0, e^{(n)}_1, e^{(n)}_2) \in \Z^3$ by $(e^{(0)}_0, e^{(0)}_1, e^{(0)}_2) = (-1, -1, 1)$ and $(e^{(n+1)}_0, e^{(n+1)}_1, e^{(n+1)}_2) = \bigl(e^{(n)}_1,\, e^{(n)}_2,\, \max(0, e^{(n)}_2) - \max(e^{(n)}_1, e^{(n)}_0)\bigr)$. Direct evaluation for $n = 1, \dots, 7$ gives
+\begin{align*}
+n=1&: (-1, 1, 2), & n=2&: (1, 2, 1), & n=3&: (2, 1, -1), \\
+n=4&: (1, -1, -2), & n=5&: (-1, -2, -1), & n=6&: (-2, -1, 1),
+\end{align*}
+and $n = 7$ returns to $(-1, 1, 2)$. Thus $(e^{(n)})_{n \ge 1}$ is strictly $6$-periodic, and \emph{every} $m \ge 1$ has at least one coordinate $i_0 \in \{0, 1, 2\}$ with $e^{(m)}_{i_0} \in \{2, -2\}$. Let $z^{(n)}(\rho) := T^n(\bar{z}/\rho, \bar{z}/\rho, \rho \bar{z})$. By induction on $n \ge 0$, $\lim_{\rho \to \infty} \rho^{-e^{(n)}_k} z^{(n)}(\rho)_k = a^{(n)}_k \in (0, \infty)$ exists and is strictly positive for each $k \in \{0, 1, 2\}$: indeed, at step $n + 1$, factoring $\rho^{\max(0, e^{(n)}_2)}$ from $\alpha + z^{(n)}(\rho)_2$ and $\rho^{\max(e^{(n)}_1, e^{(n)}_0)}$ from $C z^{(n)}(\rho)_1 + z^{(n)}(\rho)_0$ leaves strictly positive leading limits in numerator and denominator because $\alpha, C, a^{(n)}_k > 0$.
+
+Fixing $m \ge 1$ and choosing $i_0$ with $|e^{(m)}_{i_0}| = 2$ and $a := a^{(m)}_{i_0} > 0$, there exists $\rho_0 \ge 1$ such that $\frac{1}{2} a < \rho^{-e^{(m)}_{i_0}} z^{(m)}(\rho)_{i_0} < 2 a$ for all $\rho \ge \rho_0$. Taking $\rho = e^R$ gives $|\log z^{(m)}(e^R)_{i_0} - \bar{u} - e^{(m)}_{i_0} R| \le \max\bigl(|\log(a/(2\bar{z}))|, |\log(2a/\bar{z})|\bigr) =: K$. Hence for all $R > \max(\log \rho_0, 2K + 1)$, $|(T_{\log}^m(u_{\mathrm{c}}(R)))_{i_0} - \bar{u}| \ge 2R - K > \frac{3}{2} R > R$, proving $T_{\log}^m(u_{\mathrm{c}}(R)) \notin Q_R$. Finally, if $\max_i \sum_j |(\mathrm{D}(T^m)_{\log}(p))_{ij}| \le \frac{3}{2}$ held for all $p \in Q_R$, convexity of $Q_R$ and $T_{\log}^m(\bar{u}, \bar{u}, \bar{u}) = (\bar{u}, \bar{u}, \bar{u})$ would imply $\|T_{\log}^m(u_{\mathrm{c}}(R)) - (\bar{u}, \bar{u}, \bar{u})\|_\infty \le \frac{3}{2} \|u_{\mathrm{c}}(R) - (\bar{u}, \bar{u}, \bar{u})\|_\infty = \frac{3}{2} R$, a contradiction.
+\end{proof}
+
+\begin{remark}[Status of global attractivity for $\alpha C^2 > 1$]\label{rem:open-471a}
+While Theorem~\ref{thm:basin} establishes an explicit local pure-Thompson contraction basin for $\alpha C^2 > 1$, Theorem~\ref{thm:excursion} shows that any global convergence proof across all of $(0, \infty)^3$ must first absorb trajectories into an invariant compact box (for instance via the uniform eventual bounds of~\cite{HK2018}) or employ a state-dependent / Finsler metric adapted to the two-dimensional compound contraction of Theorem~\ref{thm:compound}. Global attractivity of $\bar{z}$ across all positive initial triples for every $\alpha C^2 > 1$ (\cite[Conjecture~4.7.1(a), p.~132]{CL}; cf.\ \cite[Problem~1, p.~10]{Zer2026}) remains an open problem.
+\end{remark}
+
+\section{Tropical Somos-4 and Periodic Pattern Repetition at Unit Spectral Radius}\label{sec:somos}
+
+\subsection{Context and Jordan-Block Integration Mechanism}
+
+In~\cite[\S2, pp.~888--903; Theorems~2.16--2.18, pp.~898--903]{HK2020}, Huang and Knopf established periodic pattern repetition for unbounded solutions of finite difference equations governed by periodic products of linear companion matrices in the hyperbolic regime $|\lambda| > 1$. Here we show how a homogeneous piecewise-linear max-plus recurrence can follow a strictly periodic, tie-free branch-selection sequence and diverge quadratically to $+\infty$ when the periodic linear companion product $\Pi$ has unit spectral radius $\rho(\Pi) = 1$.
+
+Consider the fourth-order tropical Somos-4 max-plus recurrence of Fordy and Hone~\cite[Proposition~3.2 and Example~3.6]{FH2014} (which governs the degree growth of cluster-algebra denominators for the classical Somos-4 recurrence $x_{n+4} x_n = x_{n+3} x_{n+1} + x_{n+2}^2$):
+\begin{equation}\label{eq:somos4}
+d_{n+4} + d_n = \max\bigl(d_{n+3} + d_{n+1},\; 2 d_{n+2}\bigr), \qquad n \ge 0.
+\end{equation}
+Clearly every initial quadruple $(a_0, a_1, a_2, a_3) \in \R^4$ determines a unique real sequence $(d_n)_{n \ge 0}$ solving~\eqref{eq:somos4} (\lean{tropical\_somos4\_exists\_unique}). Writing $v_n := (d_n, d_{n+1}, d_{n+2}, d_{n+3})^\top \in \R^4$, each step selects between the `$+$' branch ($d_{n+3} + d_{n+1} > 2 d_{n+2}$) and the `$-$' branch ($d_{n+3} + d_{n+1} < 2 d_{n+2}$), governed by the $4 \times 4$ companion matrices
+\[
+M_+ =
+\begin{pmatrix}
+0 & 1 & 0 & 0 \\
+0 & 0 & 1 & 0 \\
+0 & 0 & 0 & 1 \\
+-1 & 1 & 0 & 1
+\end{pmatrix}, \qquad
+M_- =
+\begin{pmatrix}
+0 & 1 & 0 & 0 \\
+0 & 0 & 1 & 0 \\
+0 & 0 & 0 & 1 \\
+-1 & 0 & 2 & 0
+\end{pmatrix}.
+\]
+
+\paragraph{Intuition.} Why can a periodic sequence of $M_+$ and $M_-$ steps produce quadratic growth $d_n \asymp c n^2$ without ever flipping a branch inequality? Along a block-quadratic sequence $d_{8k + r} = A k^2 + (B + 2 C r) k + c_r$ whose linear slope in $k$ increments linearly with the remainder $r$ ($2 C r$), the discrete second-difference combination $\Delta_n := (d_{n+3} + d_{n+1}) - 2 d_{n+2}$ cancels \emph{both} $A k^2$ and $(B + 2 C r) k$ identically! Thus $\Delta_n$ depends \emph{only} on $n \bmod 8$. Choosing $(0, 2, 3, 7)$ makes all eight residue-class gaps $\Delta_n$ strictly nonzero, locking the trajectory permanently into the period-$8$ branch word $+ - + + - + - -$ while the $8$-step companion product $\Pi$ acts on $v_{8k}$ via a unipotent Jordan block of size~$3$ ($(\Pi - I)^3 = 0$, $(\Pi - I)^2 \ne 0$).
+
+\subsection{Strict Tie-Free Period-8 Pattern and Quadratic Divergence}
+
+\begin{theorem}[Strict Period-8 Pattern and Quadratic Growth; \lean{tropical\_\allowbreak somos4\_\allowbreak strict\_\allowbreak periodic\_\allowbreak quadratic}]\label{thm:somos-strict}
+Let $(d_n)_{n \ge 0}$ be the solution of~\eqref{eq:somos4} with $(d_0, d_1, d_2, d_3) = (0, 2, 3, 7)$, and define the $8$-step companion product $\Pi := M_- M_- M_+ M_- M_+ M_+ M_- M_+$. Then:
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Zero ties and minimal period~$8$.)} For every $n \ge 0$, $2 d_{n+2} \ne d_{n+3} + d_{n+1}$, and $2 d_{n+2} < d_{n+3} + d_{n+1} \iff n \bmod 8 \in \{0, 2, 3, 5\}$ (pattern $+ - + + - + - -$). No $1 \le p < 8$ is a period of this branch pattern.
+\item \emph{(Unipotent Jordan structure of $\Pi$.)} Explicitly,
+\begin{equation}\label{eq:Pi8}
+\Pi =
+\begin{pmatrix}
+1 & -3 & -2 & 5 \\
+1 & -3 & -3 & 6 \\
+2 & -5 & -3 & 7 \\
+3 & -6 & -5 & 9
+\end{pmatrix}, \qquad \det(X I_4 - \Pi) = (X - 1)^4,
+\end{equation}
+every complex eigenpair $\Pi w = \mu w$ ($w \ne 0$) satisfies $\mu = 1$ ($|\mu| = 1$), $(\Pi - I_4)^3 = 0$, $(\Pi - I_4)^2 \ne 0$, and $v_{8(k+1)} = \Pi v_{8k}$ for every $k \ge 0$.
+\item \emph{(Quadratic divergence.)} For all $n \ge 0$, $d_n \ge n^2/8$, $\lim_{n \to \infty} d_n/n^2 = 1/8$, and $\lim_{n \to \infty} d_n = +\infty$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For $k \ge 0$ and $0 \le r \le 7$, define
+\begin{equation}\label{eq:strict-closed}
+\tilde{d}_{8k + r} := 8 k^2 + (15 + 2 r) k + c_r, \qquad (c_0, \dots, c_7) = (0, 2, 3, 7, 9, 12, 16, 18).
+\end{equation}
+At $k = 0$ and $r = 0, 1, 2, 3$ this gives $(0, 2, 3, 7)$. Checking each residue $r \in \{0, \dots, 7\}$ (wrapping $8k + s = 8(k+1) + (s - 8)$ when $s \ge 8$), the quadratic and linear terms in $k$ cancel in $(\tilde{d}_{8k+r+3} + \tilde{d}_{8k+r+1}) - 2 \tilde{d}_{8k+r+2}$, leaving the $k$-independent gap vector
+\[
+\bigl((\tilde{d}_{n+3} + \tilde{d}_{n+1}) - 2\tilde{d}_{n+2}\bigr)_{n \bmod 8 = 0, \dots, 7} = (3, -2, 1, 1, -2, 3, -1, -1).
+\]
+Every entry is nonzero, with positive entries precisely at $r \in \{0, 2, 3, 5\}$, and in each of the eight cases direct algebra verifies $\tilde{d}_{8k+r+4} + \tilde{d}_{8k+r} = \max(\tilde{d}_{8k+r+3} + \tilde{d}_{8k+r+1}, 2\tilde{d}_{8k+r+2})$. By uniqueness, $d_n = \tilde{d}_n$ for all $n \ge 0$. Minimality of period~$8$ follows because no non-trivial cyclic shift of $(+, -, +, +, -, +, -, -)$ fixes $\{0, 2, 3, 5\} \subset \Z/8\Z$ (shifts $1, 4, 6, 7$ move~$0$ outside the set; shifts $2, 5$ move~$2$ outside; shift~$3$ moves~$3$ to~$6$).
+
+Multiplying the eight $4 \times 4$ matrices in $M_- M_- M_+ M_- M_+ M_+ M_- M_+$ yields~\eqref{eq:Pi8}. Setting $N := \Pi - I_4$, direct multiplication gives $(N^2)_{00} = 8 \ne 0$ while $N^3 = 0$, and cofactor expansion gives $\det(X I_4 - \Pi) = X^4 - 4 X^3 + 6 X^2 - 4 X + 1 = (X - 1)^4$. If $\Pi w = \mu w$ with $w \in \C^4 \setminus \{0\}$, then $0 = N^3 w = (\mu - 1)^3 w$, so $\mu = 1$ and $|\mu| = 1$. Since $d_n$ follows $+ - + + - + - -$ strictly at $n = 8k, \dots, 8k + 7$, we have $v_{8(k+1)} = \Pi v_{8k}$. Finally, for $n = 8k + r$ ($0 \le r \le 7$), comparing $n^2/8 = 8k^2 + 2rk + r^2/8$ with~\eqref{eq:strict-closed} shows $d_{8k+r} - n^2/8 = 15 k + (c_r - r^2/8) \ge 0$ (as $c_r \ge r^2/8$ for $0 \le r \le 7$) and $d_{8k+r} \le n^2/8 + 2n + 4$, whence $d_n/n^2 \to 1/8$ and $d_n \to +\infty$.
+\end{proof}
+
+\begin{theorem}[Canonical Cluster Seed $(0, 0, 0, 1)$; \lean{tropical\_\allowbreak somos4\_\allowbreak cluster\_\allowbreak seed\_\allowbreak quadratic}]\label{thm:somos-cluster}
+Let $(d_n)_{n \ge 0}$ solve~\eqref{eq:somos4} with $(d_0, d_1, d_2, d_3) = (0, 0, 0, 1)$~\cite[Example~3.6]{FH2014}. Then the $8$-step blocks satisfy $v_{8(k+1)} = \Pi v_{8k}$ for $\Pi$ in~\eqref{eq:Pi8}, $(n^2 - 4)/16 \le d_n$ for all $n \ge 0$, $\lim_{n \to \infty} d_n/n^2 = 1/16$, and $\lim_{n \to \infty} d_n = +\infty$.
+\end{theorem}
+
+\begin{proof}
+For $k \ge 0$ and $0 \le r \le 7$, set $\hat{d}_{8k+r} := 4k^2 + (r + 1)k + \tilde{c}_r$ with $(\tilde{c}_0, \dots, \tilde{c}_7) = (0, 0, 0, 1, 1, 2, 3, 3)$. Along $\hat{d}_n$, the gaps $(\hat{d}_{n+3} + \hat{d}_{n+1}) - 2\hat{d}_{n+2}$ for $n \bmod 8 = 0, \dots, 7$ equal $(1, -1, 1, 0, -1, 2, -1, 0)$, and
+\[
+\hat{d}_{n+4} + \hat{d}_n = \max\bigl(\hat{d}_{n+3} + \hat{d}_{n+1},\; 2\hat{d}_{n+2}\bigr)
+\]
+holds in all eight cases, so $d_n = \hat{d}_n$ by uniqueness. Because ties occur at $r = 3, 7$, breaking both ties in favor of $M_+$ gives $+ - + + - + - -$ and $v_{8(k+1)} = \Pi v_{8k}$. Checking $-1/4 \le \tilde{c}_r - r^2/16 \le (2r + 4)/16$ for $0 \le r \le 7$ gives $(n^2 - 4)/16 \le d_n \le (n^2 + 2n + 4)/16$, whence $d_n/n^2 \to 1/16$ and $d_n \to +\infty$.
+\end{proof}
+
+\section{Five-Regime Classification and Stability of Positive Prime Two-Cycles for \texorpdfstring{$x_{n+2} = x_n^2 + b x_{n+1}^6$}{x\_\{n+2\} = x\_n\^{}2 + b x\_\{n+1\}\^{}6}}\label{sec:powerlaw}
+
+\subsection{Rational Ratio Parametrization and Bifurcation Intuition}
+
+For every $b > 0$ and $x_0, x_1 > 0$,~\eqref{eq:powerlaw} generates a unique strictly positive sequence $(x_n)_{n \ge 0}$ (\lean{powerlaw\_positive\_solution\_exists}). A positive prime two-cycle is an alternating orbit $u, v, u, v, \dots$ with $u \ne v$ and $u, v > 0$; up to the phase shift $(u, v) \leftrightarrow (v, u)$, each prime two-cycle has a unique \emph{ordered} representative $0 < v < u$ satisfying
+\begin{equation}\label{eq:two-cyc}
+u = u^2 + b v^6, \qquad v = v^2 + b u^6 \qquad (0 < v < u).
+\end{equation}
+
+\paragraph{Intuition.} Eliminating $b$ between the two equations of~\eqref{eq:two-cyc} in terms of the ratio $w := v/u \in (0, 1)$ cancels the $(1 - w)$ factor corresponding to fixed points $u = v$ and expresses $(u, v, b)$ as single-valued rational functions of $w \in (0, 1)$. As $w \uparrow 1$, the prime two-cycle branch collides with the positive fixed-point curve $x = x^2 + b x^6$ at $u = v = 7/8$ and $b_0 := 4096/16807 \approx 0.243708$, where the positive equilibrium transitions from repeller ($0 < b < b_0$) to saddle ($b > b_0$) as its negative multiplier crosses $-1$. Because $f'(1) = 0$ and $f'(w) < 0$ just below $w = 1$, this flip collision sends a repelling prime two-cycle branch ($w \in (w_*, 1)$) into $b > b_0$ before turning around at a unique saddle-node fold $w_* \approx 0.576628$, $b_* = f(w_*) \approx 0.258689 > b_0$, where it coalesces with the saddle prime two-cycle branch ($w \in (0, w_*)$), creating five distinct parameter regimes and a two-cycle coexistence window $b \in (b_0, b_*)$.
+
+Define the geometric-sum polynomials and branch functions
+\begin{align}\label{eq:S7S8f}
+S_7(w) &:= \sum_{k=0}^6 w^k, \qquad S_8(w) := \sum_{k=0}^7 w^k, \nonumber\\
+u(w) &:= \frac{S_7(w)}{S_8(w)}, \qquad v(w) := \frac{w S_7(w)}{S_8(w)}, \qquad f(w) := \frac{w S_8(w)^4}{S_7(w)^5}.
+\end{align}
+
+\begin{theorem}[Exact Ratio Bijection; \lean{powerlaw\_\allowbreak prime\_\allowbreak two\_\allowbreak cycle\_\allowbreak bijection}]\label{thm:bijection}
+For every $w \in (0, 1)$, the triple $\bigl(u(w), v(w), f(w)\bigr)$ satisfies $f(w) > 0$, $0 < v(w) < u(w)$, $1/2 < u(w) < 1$, and~\eqref{eq:two-cyc} with $b = f(w)$. Conversely, every solution $(u, v)$ of~\eqref{eq:two-cyc} for $b > 0$ with $0 < v < u$ has $w := v/u \in (0, 1)$, $u = u(w)$, $v = v(w)$, and $b = f(w)$. Moreover, $w \mapsto (u(w), v(w))$ is injective on $[0, \infty)$, $f(0) = 0$, $f(1) = b_0 := 4096/16807$, and $u(1) = v(1) = 7/8$ solves $7/8 = (7/8)^2 + b_0 (7/8)^6$.
+\end{theorem}
+
+\begin{proof}
+For $w \in (0, 1)$, $S_7(w) \ge 1$ and $S_8(w) = S_7(w) + w^7 > S_7(w) > 0$, so $0 < v(w) < u(w) < 1$, and $2 S_7(w) - S_8(w) = S_7(w) - w^7 > 1 - 1 = 0$ gives $u(w) > 1/2$. Using $S_8(w) - S_7(w) = w^7$ and $1 + w S_7(w) = S_8(w)$, we check
+\begin{align*}
+u(w)^2 + f(w) v(w)^6 &= \frac{S_7^2}{S_8^2} + \frac{w S_8^4}{S_7^5} \cdot \frac{w^6 S_7^6}{S_8^6} = \frac{S_7(S_7 + w^7)}{S_8^2} = \frac{S_7}{S_8} = u(w), \\
+v(w)^2 + f(w) u(w)^6 &= \frac{w^2 S_7^2}{S_8^2} + \frac{w S_8^4}{S_7^5} \cdot \frac{S_7^6}{S_8^6} = \frac{w S_7(w S_7 + 1)}{S_8^2} = \frac{w S_7}{S_8} = v(w).
+\end{align*}
+Conversely, suppose $0 < v < u$ solves~\eqref{eq:two-cyc}, and put $w := v/u \in (0, 1)$ ($v = w u$). Subtracting $w^6$ times the second equation from the first eliminates $b u^6 w^6$:
+\[
+u - w^7 u = u^2 - w^8 u^2 \implies 1 - u = w^7(1 - w u) \implies u(1 - w^8) = 1 - w^7.
+\]
+Factoring $1 - w^8 = (1 - w) S_8(w)$ and $1 - w^7 = (1 - w) S_7(w)$ and canceling $1 - w \ne 0$ gives $u = S_7(w)/S_8(w) = u(w)$, hence $v = w u(w) = v(w)$, and $b = (u - u^2)/v^6 = S_7 (S_8 - S_7)/(S_8^2 \cdot w^6 S_7^6 / S_8^6) = w S_8(w)^4 / S_7(w)^5 = f(w)$. Injectivity holds since $v(w)/u(w) = w$, and at $w = 1$, $S_7(1) = 7$ and $S_8(1) = 8$ give $u(1) = v(1) = 7/8$ and $f(1) = 8^4/7^5 = 4096/16807$.
+\end{proof}
+
+\subsection{Exact Derivative, Descartes Uniqueness, Fold Brackets, and Five-Regime Count}
+
+Define the reciprocal degree-$12$ polynomial
+\begin{equation}\label{eq:Qpoly}
+Q(w) := w^{12} + 2w^{11} + 2w^{10} - 5w^8 - 14w^7 - 28w^6 - 14w^5 - 5w^4 + 2w^2 + 2w + 1.
+\end{equation}
+
+\begin{theorem}[Derivative, Descartes Transform, and Fold Root; \lean{powerlaw\_\allowbreak branch\_\allowbreak derivative\_\allowbreak and\_\allowbreak descartes}, \lean{powerlaw\_\allowbreak unique\_\allowbreak fold\_\allowbreak and\_\allowbreak unimodality}]\label{thm:fold}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item For all $w \ge 0$, $f$ is differentiable at $w$ with exact derivative
+\begin{equation}\label{eq:fderiv}
+f'(w) = \frac{(1 - w)\, S_8(w)^3\, Q(w)}{S_7(w)^6}.
+\end{equation}
+\item Under $w = t/(1 + t)$ ($1 + t \ne 0$),
+\begin{align}\label{eq:descartes}
+(1 + t)^{12} Q\!\left(\frac{t}{1 + t}\right)
+&= -56 t^{12} - 336 t^{11} - 756 t^{10} - 700 t^9 + 240 t^8 + 1464 t^7 \nonumber\\
+&\quad + 2002 t^6 + 1638 t^5 + 910 t^4 + 350 t^3 + 90 t^2 + 14 t + 1,
+\end{align}
+whose coefficient list has a single sign change ($-700$ to $+240$).
+\item $Q$ has a unique root $w_* \in (0, 1)$. Setting $b_* := f(w_*)$, we have $b_0 = 4096/16807 < b_*$,
+\[
+0.5766279415 < w_* < 0.5766279416, \qquad 0.25868852 < b_* < 0.25868854,
+\]
+$f$ is strictly increasing on $[0, w_*]$, and $f$ is strictly decreasing on $[w_*, 1]$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a)--(b) By the quotient rule on $f(w) = w S_8(w)^4 / S_7(w)^5$, factoring out $S_8(w)^3 S_7(w)^4$ leaves the degree-$13$ polynomial $(S_8(w) + 4 w S_8'(w)) S_7(w) - 5 w S_8(w) S_7'(w)$, which expands identically to $(1 - w) Q(w)$, proving~\eqref{eq:fderiv}. Clearing $(1 + t)^{12}$ in $Q(t/(1 + t))$ expands directly to~\eqref{eq:descartes} (both verified over $\R$ in Lean~4 by \lean{ring} without external computer algebra).
+
+(c) Since $Q(0) = 1 > 0$ and $Q(1) = -56 < 0$, the intermediate value theorem gives a root $w_* \in (0, 1)$. For any $w \in (0, 1)$, $t = w/(1 - w) \in (0, \infty)$ is strictly increasing in $w$, and dividing~\eqref{eq:descartes} by $-t^8$ rewrites $-(1 + t)^{12} t^{-8} Q(w) = R_{\mathrm{up}}(t) - R_{\mathrm{dn}}(t^{-1})$, where $R_{\mathrm{up}}(t) = 56 t^4 + 336 t^3 + 756 t^2 + 700 t$ is strictly increasing on $(0, \infty)$ and $R_{\mathrm{dn}}(s) = 240 + 1464 s + 2002 s^2 + 1638 s^3 + 910 s^4 + 350 s^5 + 90 s^6 + 14 s^7 + s^8$ is strictly increasing on $(0, \infty)$. Thus $t \mapsto R_{\mathrm{up}}(t) - R_{\mathrm{dn}}(t^{-1})$ is strictly increasing on $(0, \infty)$, so $Q$ has at most one root in $(0, 1)$, with $Q > 0$ on $[0, w_*)$ and $Q < 0$ on $(w_*, 1]$. By~\eqref{eq:fderiv} and the mean value theorem, $f$ is strictly increasing on $[0, w_*]$ and strictly decreasing on $[w_*, 1]$; in particular $b_0 = f(1) < f(w_*) = b_*$.
+
+Evaluating $Q$ in exact rational arithmetic at $w_L = 5766279415/10^{10}$ and $w_R = 5766279416/10^{10}$ yields $Q(w_L) > 0 > Q(w_R)$, so $w_L < w_* < w_R$. Since $S_7$ and $S_8$ have positive coefficients and hence increase on $(0, \infty)$,
+\[
+0.25868852 < \frac{w_L S_8(w_L)^4}{S_7(w_R)^5} \le \frac{w_* S_8(w_*)^4}{S_7(w_*)^5} = b_* \le \frac{w_R S_8(w_R)^4}{S_7(w_L)^5} < 0.25868854. \qedhere
+\]
+\end{proof}
+
+Combining Theorems~\ref{thm:bijection} and~\ref{thm:fold} yields the exact five-regime count of ordered positive prime two-cycles $\mathcal{C}(b) := \{(u, v) \in \R^2 : 0 < v < u,\; u = u^2 + b v^6,\; v = v^2 + b u^6\}$:
+
+\begin{theorem}[Complete Five-Regime Classification; \lean{powerlaw\_\allowbreak five\_\allowbreak regime\_\allowbreak count}]\label{thm:five-regime}
+With $b_0 = 4096/16807$ and $b_* = f(w_*)$, the cardinality $|\mathcal{C}(b)|$ of distinct positive prime two-cycles for~\eqref{eq:powerlaw} is:
+\begin{enumerate}[label=(\arabic*)]
+\item $|\mathcal{C}(b)| = 1$ for $0 < b < b_0$ (with unique cycle ratio $v/u \in (0, w_*)$);
+\item $|\mathcal{C}(b_0)| = 1$ at $b = b_0$ (with unique cycle ratio $v/u \in (0, w_*)$);
+\item $|\mathcal{C}(b)| = 2$ for $b_0 < b < b_*$ (one cycle with $v_1/u_1 \in (0, w_*)$ and one with $v_2/u_2 \in (w_*, 1)$);
+\item $|\mathcal{C}(b_*)| = 1$ at $b = b_*$ (namely $(u(w_*), v(w_*))$);
+\item $|\mathcal{C}(b)| = 0$ for $b > b_*$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:bijection}, $w \mapsto (u(w), v(w))$ is a bijection from $\{w \in (0, 1) : f(w) = b\}$ onto $\mathcal{C}(b)$. By Theorem~\ref{thm:fold}(c), $f$ strictly increases on $[0, w_*]$ from $f(0) = 0$ to $f(w_*) = b_*$, and strictly decreases on $[w_*, 1]$ from $f(w_*) = b_*$ to $f(1) = b_0$. By the intermediate value theorem and strict monotonicity on each subinterval: for $0 < b \le b_0$, $f(w) = b$ has one solution in $(0, w_*)$ and none in $[w_*, 1)$ (since $f > b_0$ on $[w_*, 1)$); for $b_0 < b < b_*$, $f(w) = b$ has one solution in $(0, w_*)$, none at $w_*$, and one in $(w_*, 1)$; at $b = b_*$, $w = w_*$ is the unique solution; and for $b > b_* = \max_{[0,1]} f$, no solution exists.
+\end{proof}
+
+\subsection{Two-Step Jacobian Multipliers and Nonlinear Lyapunov Instability}
+
+Let $F_b(x_0, x_1) := (x_1, x_0^2 + b x_1^6)$ be the one-step planar map of~\eqref{eq:powerlaw}, and let $G_b = F_b \circ F_b$ be its second iterate:
+\[
+G_b(x_0, x_1) = \Bigl(x_0^2 + b x_1^6,\; x_1^2 + b(x_0^2 + b x_1^6)^6\Bigr).
+\]
+
+\begin{theorem}[Multipliers and Nonlinear Instability; \lean{powerlaw\_\allowbreak two\_\allowbreak step\_\allowbreak stability\_\allowbreak and\_\allowbreak instability}]\label{thm:powerlaw-stab}
+Let $(u, v) \in \mathcal{C}(b)$ be any ordered positive prime two-cycle ($b > 0$, $0 < v < u$, $w := v/u \in (0, 1)$).
+\begin{enumerate}[label=(\alph*)]
+\item $G_b$ fixes $(u, v)$ and is Fr\'echet differentiable at $(u, v)$ with Jacobian matrix
+\begin{equation}\label{eq:J2step}
+J := \mathrm{D}G_b(u, v) =
+\begin{pmatrix}
+2 u & 6 b v^5 \\
+12 b u^6 & 2 v + 36 b^2 (u v)^5
+\end{pmatrix},
+\end{equation}
+having $\operatorname{tr} J = 2(u + v) + 36 b^2 (u v)^5$, $\det J = 4 u v > 0$, and characteristic value at~$1$
+\begin{equation}\label{eq:Pw1}
+P_w(1) := 1 - \operatorname{tr} J + \det J = -\frac{(1 - w)^2\, Q(w)}{S_8(w)^2}.
+\end{equation}
+\item $\det(X I_2 - J) = (X - \mu_{\mathrm{small}})(X - \mu_{\mathrm{large}})$ has real distinct positive roots $0 < \mu_{\mathrm{small}} < \mu_{\mathrm{large}}$ satisfying $\mu_{\mathrm{large}} > 2 u > 1$, with:
+\begin{itemize}
+\item $0 < \mu_{\mathrm{small}} < 1 < \mu_{\mathrm{large}}$ (\emph{hyperbolic saddle}) whenever $w \in (0, w_*)$ ($Q(w) > 0$, covering Regimes~1--2 and the lower-ratio cycle of Regime~3);
+\item $1 = \mu_{\mathrm{small}} < \mu_{\mathrm{large}}$ (\emph{nonhyperbolic fold}) at $w = w_*$ ($Q(w) = 0$, Regime~4);
+\item $1 < \mu_{\mathrm{small}} < \mu_{\mathrm{large}}$ (\emph{hyperbolic repeller}) whenever $w \in (w_*, 1)$ ($Q(w) < 0$, the upper-ratio cycle of Regime~3).
+\end{itemize}
+\item \emph{(Nonlinear Lyapunov instability in every regime, including at $b = b_*$.)} For every $\delta > 0$, there exists $x^{(0)} \in (0, \infty)^2$ with $|x^{(0)}_0 - u| < \delta$ and $|x^{(0)}_1 - v| < \delta$ such that $\lim_{k \to \infty} (G_b^k(x^{(0)}))_0 = +\infty$ and $\lim_{k \to \infty} (G_b^k(x^{(0)}))_1 = +\infty$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Using $x_0^2 + b x_1^6 = u$ at $(u, v)$, differentiating $G_b$ gives $\partial_{x_0} (G_b)_1 = 6 b u^5 (2 u) = 12 b u^6$ and $\partial_{x_1} (G_b)_1 = 2 v + 6 b u^5 (6 b v^5) = 2 v + 36 b^2 (u v)^5$, confirming~\eqref{eq:J2step}. Expanding $\det J$ cancels $72 b^2 u^6 v^5$, leaving $\det J = 4 u v > 0$. Along the branch $u = S_7/S_8$, $v = w S_7/S_8$, $b = w S_8^4/S_7^5$, note the exact cancellation
+\[
+b^2 (u v)^5 = \frac{w^2 S_8^8}{S_7^{10}} \cdot \frac{w^5 S_7^{10}}{S_8^{10}} = \frac{w^7}{S_8(w)^2},
+\]
+which reduces $S_8(w)^2 (1 - \operatorname{tr} J + \det J) = S_8(w)^2 - 2(1 + w) S_7(w) S_8(w) - 36 w^7 + 4 w S_7(w)^2$; polynomial expansion shows this degree-$14$ expression equals $-(1 - w)^2 Q(w)$ identically, proving~\eqref{eq:Pw1}.
+
+(b) Let $\tau := \operatorname{tr} J > 0$ and $\Delta := \det J = 4 u v > 0$. Completing the square in the discriminant gives
+\[
+\tau^2 - 4\Delta = \bigl(2 u - (2 v + 36 b^2 (u v)^5)\bigr)^2 + 288 b^2 u^6 v^5 > \bigl(2 u - (2 v + 36 b^2 (u v)^5)\bigr)^2 \ge 0.
+\]
+Hence $s := \sqrt{\tau^2 - 4\Delta} > |2 u - (2 v + 36 b^2 (u v)^5)|$, and $s < \tau$ since $\Delta > 0$. Therefore $\mu_{\mathrm{small}} := (\tau - s)/2 > 0$, $\mu_{\mathrm{large}} := (\tau + s)/2 > (\tau + 2 u - (2 v + 36 b^2 (u v)^5))/2 = 2 u > 1$ (since $u(w) > 1/2$ by Theorem~\ref{thm:bijection}). Because $1 - \mu_{\mathrm{large}} < 0$ and $(1 - \mu_{\mathrm{small}})(1 - \mu_{\mathrm{large}}) = P_w(1) = -(1 - w)^2 Q(w)/S_8(w)^2$, the sign of $1 - \mu_{\mathrm{small}}$ coincides with the sign of $Q(w)$, establishing all three multiplier cases.
+
+(c) Given $\delta > 0$, set $\varepsilon := \min\bigl(\delta / (2 \max(u, v)),\, 1\bigr) > 0$ and $x^{(0)} := \bigl((1 + \varepsilon) u,\, (1 + \varepsilon) v\bigr)$, which satisfies $|x^{(0)}_0 - u| = \varepsilon u \le \delta/2 < \delta$ and $|x^{(0)}_1 - v| = \varepsilon v \le \delta/2 < \delta$. Whenever $t \ge 1$ and $x_0 \ge t u$, $x_1 \ge t v$, we have $t^6 \ge t^2 \ge t$, so
+\[
+(G_b(x))_0 = x_0^2 + b x_1^6 \ge t^2 u^2 + t^6 b v^6 \ge t^2 (u^2 + b v^6) = t^2 u \ge t u,
+\]
+and consequently $(G_b(x))_1 = x_1^2 + b(G_b(x))_0^6 \ge t^2 v^2 + b (t u)^6 \ge t^2 (v^2 + b u^6) = t^2 v$. Induction on $k \ge 0$ gives the super-exponential lower bounds $(G_b^k(x^{(0)}))_0 \ge (1 + \varepsilon)^{2^k} u \to +\infty$ and $(G_b^k(x^{(0)}))_1 \ge (1 + \varepsilon)^{2^k} v \to +\infty$.
+\end{proof}
+
+\appendix
+
+\section{Theorem-to-Lean Concordance}\label{app:concordance}
+
+{\sloppy Table~\ref{tab:concordance} maps every theorem of Sections~\ref{sec:intro}--\ref{sec:powerlaw} to its machine-checked declaration in \lean{lean/Statement.lean} (in namespace \lean{Case70AndPowerLawStatements}; all $25$ declarations are verified by \lean{\#statement\_constants} in \lean{lean/Audit.lean} to use pure Mathlib4/Init types) and its proof module in \lean{lean/Case70PowerLaw/}.\par}
+
+\begin{center}
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.29\textwidth}>{\raggedright\arraybackslash}p{0.40\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}@{}}
+\toprule
+Paper Statement & Plain Mathlib4 Declaration (\lean{Statement.lean}) & Proof Module \\
+\midrule
+\endhead
+Section~\ref{sec:intro} (positive orbits of~\eqref{eq:case70}) & \lean{Case70AndPowerLawStatements.\allowbreak case70\_positive\_solution\_exists} & \lean{Critical.lean} \\[3pt]
+Section~\ref{sec:intro} (non-vacuity at $(2,2,2)$) & \lean{Case70AndPowerLawStatements.\allowbreak solution\_exists} & \lean{Critical.lean} \\[3pt]
+Theorem~\ref{thm:crit-struct} ($\alpha C^2 = 1$ limit \& test) & \lean{Case70AndPowerLawStatements.\allowbreak critical\_limit\_structure} & \lean{Critical.lean} \\[3pt]
+Theorem~\ref{thm:crit-encl} (2-number enclosure) & \lean{Case70AndPowerLawStatements.\allowbreak critical\_limit\_enclosure} & \lean{Critical.lean} \\[3pt]
+Theorem~\ref{thm:crit-const} ($z_0=z_1=z_2=t$) & \lean{Case70AndPowerLawStatements.\allowbreak critical\_constant\_start} & \lean{Critical.lean} \\[3pt]
+Theorem~\ref{thm:crit-per} (periodic orbits) & \lean{Case70AndPowerLawStatements.\allowbreak critical\_periodic\_solutions} & \lean{Critical.lean} \\[3pt]
+Theorem~\ref{thm:crit-per} ($6$-cycle family) & \lean{Case70AndPowerLawStatements.\allowbreak critical\_six\_cycle\_family} & \lean{Critical.lean} \\[3pt]
+Theorem~\ref{thm:conj5701}(a) (Conj.~5.70.1) & \lean{Case70AndPowerLawStatements.\allowbreak conjecture\_5\_70\_1} & \lean{Orbit222.lean} \\[3pt]
+Theorem~\ref{thm:conj5701}(b) (monotonicity) & \lean{Case70AndPowerLawStatements.\allowbreak conjecture\_5\_70\_1\_monotone} & \lean{Orbit222.lean} \\[3pt]
+Theorem~\ref{thm:conj5701}(c) ($6$-digit limits) & \lean{Case70AndPowerLawStatements.\allowbreak conjecture\_5\_70\_1\_limits} & \lean{Orbit222.lean} \\[3pt]
+Theorem~\ref{thm:log-vol} ($\bar{z}$ \& $\det \mathrm{D}T_{\log}$) & \lean{Case70AndPowerLawStatements.\allowbreak case70\_equilibrium\_and\_\allowbreak log\_volume\_contraction} & \lean{Supercritical70.lean} \\[3pt]
+Theorem~\ref{thm:compound}(a) ($\bigwedge^2 \mathrm{D}T_{\log}$ \& $M^3>0$) & \lean{Case70AndPowerLawStatements.\allowbreak case70\_compound\_matrix\_\allowbreak nonneg\_and\_primitive} & \lean{Supercritical70.lean} \\[3pt]
+Theorem~\ref{thm:compound}(b) ($\alpha C^2 > 1$ threshold) & \lean{Case70AndPowerLawStatements.\allowbreak case70\_compound\_\allowbreak equilibrium\_threshold} & \lean{Supercritical70.lean} \\[3pt]
+Theorem~\ref{thm:basin} ($[67/20, 699/200]^3$ basin) & \lean{Case70AndPowerLawStatements.\allowbreak case70\_certified\_local\_\allowbreak thompson\_basin} & \lean{Supercritical70.lean} \\[3pt]
+Theorem~\ref{thm:excursion}(a) ($m=1$ excursion) & \lean{Case70AndPowerLawStatements.\allowbreak case70\_one\_step\_\allowbreak corner\_excursion} & \lean{Supercritical70.lean} \\[3pt]
+Theorem~\ref{thm:excursion}(b) ($\forall m \ge 1$ excursion) & \lean{Case70AndPowerLawStatements.\allowbreak case70\_general\_m\_\allowbreak corner\_excursion} & \lean{Supercritical70.lean} \\[3pt]
+Section~\ref{sec:somos} (existence/uniqueness) & \lean{Case70AndPowerLawStatements.\allowbreak tropical\_somos4\_exists\_unique} & \lean{TropicalSomos4.lean} \\[3pt]
+Theorem~\ref{thm:somos-strict} ($(0,2,3,7)$ Somos-4) & \lean{Case70AndPowerLawStatements.\allowbreak tropical\_somos4\_strict\_\allowbreak periodic\_quadratic} & \lean{TropicalSomos4.lean} \\[3pt]
+Theorem~\ref{thm:somos-cluster} ($(0,0,0,1)$ seed) & \lean{Case70AndPowerLawStatements.\allowbreak tropical\_somos4\_cluster\_\allowbreak seed\_quadratic} & \lean{TropicalSomos4.lean} \\[3pt]
+Section~\ref{sec:powerlaw} (positive orbits) & \lean{Case70AndPowerLawStatements.\allowbreak powerlaw\_positive\_\allowbreak solution\_exists} & \lean{PowerLaw26.lean} \\[3pt]
+Theorem~\ref{thm:bijection} (ratio bijection) & \lean{Case70AndPowerLawStatements.\allowbreak powerlaw\_prime\_two\_\allowbreak cycle\_bijection} & \lean{PowerLaw26.lean} \\[3pt]
+Theorem~\ref{thm:fold}(a)--(b) ($f'$ \& Descartes) & \lean{Case70AndPowerLawStatements.\allowbreak powerlaw\_branch\_derivative\_\allowbreak and\_descartes} & \lean{PowerLaw26.lean} \\[3pt]
+Theorem~\ref{thm:fold}(c) ($w_*, b_*$ \& unimodality) & \lean{Case70AndPowerLawStatements.\allowbreak powerlaw\_unique\_fold\_\allowbreak and\_unimodality} & \lean{PowerLaw26.lean} \\[3pt]
+Theorem~\ref{thm:five-regime} ($1,1,2,1,0$ regimes) & \lean{Case70AndPowerLawStatements.\allowbreak powerlaw\_five\_regime\_count} & \lean{PowerLaw26.lean} \\[3pt]
+Theorem~\ref{thm:powerlaw-stab} (multipliers \& escape) & \lean{Case70AndPowerLawStatements.\allowbreak powerlaw\_two\_step\_stability\_\allowbreak and\_instability} & \lean{PowerLaw26.lean} \\
+\bottomrule
+\caption{One-to-one map between mathematical theorems and Lean~4 declarations.}\label{tab:concordance}
+\end{longtable}
+\end{center}
+
+\clearpage
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{AL}
+A.~M. Amleh and G.~Ladas, \emph{Convergence to periodic solutions}, J.\ Difference Equ.\ Appl.\ \textbf{7} (2001), no.~4, 621--631, \texttt{doi:10.1080/10236190108808292}.
+
+\bibitem{CL}
+E.~Camouzis and G.~Ladas, \emph{Dynamics of Third-Order Rational Difference Equations with Open Problems and Conjectures}, Chapman \& Hall/CRC, Boca Raton, FL, 2008, \texttt{doi:10.1201/9781584887669}.
+
+\bibitem{FH2014}
+A.~P. Fordy and A.~N.~W. Hone, \emph{Discrete integrable systems and Poisson algebras from cluster maps}, Comm.\ Math.\ Phys.\ \textbf{325} (2014), no.~2, 527--584, \texttt{doi:10.1007/s00220-013-1867-y}.
+
+\bibitem{HK2018}
+Y.~S. Huang and P.~M. Knopf, \emph{On the boundedness of solutions of a class of third-order rational difference equations}, J.\ Difference Equ.\ Appl.\ \textbf{24} (2018), no.~10, 1541--1587, \texttt{doi:10.1080/10236198.2018.1506447}.
+
+\bibitem{HK2020}
+Y.~S. Huang and P.~M. Knopf, \emph{Periodic pattern repetition for unbounded solutions to finite difference equations}, J.\ Difference Equ.\ Appl.\ \textbf{26} (2020), no.~7, 871--912, \texttt{doi:10.1080/10236198.2020.1800660}.
+
+\bibitem{HK2026}
+Y.~S. Huang and P.~M. Knopf, \emph{Dynamics and bifurcation for a class of second-order nonlinear difference equations}, J.\ Math.\ Sci.\ Model.\ \textbf{9} (2026), no.~2, 94--106, \texttt{doi:10.33187/jmsm.1881364}.
+
+\bibitem{LN2012}
+B.~Lemmens and R.~Nussbaum, \emph{Nonlinear Perron--Frobenius Theory}, Cambridge Tracts in Mathematics, vol.~189, Cambridge University Press, Cambridge, 2012, \texttt{doi:10.1017/CBO9781139026079}.
+
+\bibitem{LM1996}
+M.~Y. Li and J.~S. Muldowney, \emph{A geometric approach to global-stability problems}, SIAM J.\ Math.\ Anal.\ \textbf{27} (1996), no.~4, 1070--1083, \texttt{doi:10.1137/S0036141094266449}.
+
+\bibitem{SZ2024}
+G.~Spahn and D.~Zeilberger, \emph{Experimenting with discrete dynamical systems}, J.\ Difference Equ.\ Appl.\ \textbf{30} (2024), no.~10, 1733--1746, \texttt{doi:10.1080/10236198.2023.2284829} (arXiv:\texttt{2306.11929}).
+
+\bibitem{Zer2026}
+R.~Zeraoulia, \emph{Critical period-six convergence for a third-order rational difference equation}, preprint, Preprints.org, posted 15~June 2026, \texttt{doi:10.20944/preprints202606.1084.v1}.
+
+\end{thebibliography}
+
+\end{document}

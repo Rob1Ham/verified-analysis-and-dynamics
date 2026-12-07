@@ -1,0 +1,272 @@
+name = "sphere_maximal_sqrt_n_log_n"
+defaultTargets = ["Statement", "Audit"]
+moreLeanArgs = ["-j2"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "AbelAndMellinSynthesis"
+
+[[lean_lib]]
+name = "AcuteCapKernel"
+
+[[lean_lib]]
+name = "AmbientSubordination"
+
+[[lean_lib]]
+name = "AngularCaps"
+
+[[lean_lib]]
+name = "AngularHeat"
+
+[[lean_lib]]
+name = "AngularIntegral"
+
+[[lean_lib]]
+name = "Audit"
+
+[[lean_lib]]
+name = "BallReplacement"
+
+[[lean_lib]]
+name = "CapCoordinates"
+
+[[lean_lib]]
+name = "CapEstimates"
+
+[[lean_lib]]
+name = "CapHeatMeans"
+
+[[lean_lib]]
+name = "CapLevelClosure"
+
+[[lean_lib]]
+name = "CapPoissonRanges"
+
+[[lean_lib]]
+name = "CapRanges"
+
+[[lean_lib]]
+name = "ClosedCaps"
+
+[[lean_lib]]
+name = "ConeSurface"
+
+[[lean_lib]]
+name = "CoordinateSplit"
+
+[[lean_lib]]
+name = "DenseDynamics"
+
+[[lean_lib]]
+name = "Dimension"
+
+[[lean_lib]]
+name = "DyadicExhaustion"
+
+[[lean_lib]]
+name = "DyadicHeat"
+
+[[lean_lib]]
+name = "FiniteObservations"
+
+[[lean_lib]]
+name = "FullSphere"
+
+[[lean_lib]]
+name = "GammaAndFactorial"
+
+[[lean_lib]]
+name = "GammaBound"
+
+[[lean_lib]]
+name = "GaussianPrimitive"
+
+[[lean_lib]]
+name = "GlobalSupersolution"
+
+[[lean_lib]]
+name = "HarmonicDensity"
+
+[[lean_lib]]
+name = "HarmonicIntegral"
+
+[[lean_lib]]
+name = "HarmonicPolynomials"
+
+[[lean_lib]]
+name = "HarmonicSimilarity"
+
+[[lean_lib]]
+name = "HarmonicTraces"
+
+[[lean_lib]]
+name = "HeatComparison"
+
+[[lean_lib]]
+name = "HeatMass"
+
+[[lean_lib]]
+name = "HeatMeans"
+
+[[lean_lib]]
+name = "HeatSymmetry"
+
+[[lean_lib]]
+name = "HeatTransition"
+
+[[lean_lib]]
+name = "HopfPositive"
+
+[[lean_lib]]
+name = "KernelComposition"
+
+[[lean_lib]]
+name = "KernelDensity"
+
+[[lean_lib]]
+name = "KernelHeight"
+
+[[lean_lib]]
+name = "KernelIntegrable"
+
+[[lean_lib]]
+name = "LargePoisson"
+
+[[lean_lib]]
+name = "MaximalAverages"
+
+[[lean_lib]]
+name = "MeasuredEstimates"
+
+[[lean_lib]]
+name = "PointwiseComparison"
+
+[[lean_lib]]
+name = "PoissonAverages"
+
+[[lean_lib]]
+name = "PoissonBoundary"
+
+[[lean_lib]]
+name = "PoissonJet"
+
+[[lean_lib]]
+name = "PoissonKernelMass"
+
+[[lean_lib]]
+name = "PoissonLaplacian"
+
+[[lean_lib]]
+name = "PoissonLaw"
+
+[[lean_lib]]
+name = "PoissonLocalization"
+
+[[lean_lib]]
+name = "PoissonMass"
+
+[[lean_lib]]
+name = "PoissonOrder"
+
+[[lean_lib]]
+name = "PolarAmbientSphere"
+
+[[lean_lib]]
+name = "PolynomialTraces"
+
+[[lean_lib]]
+name = "PositiveApproximation"
+
+[[lean_lib]]
+name = "PrefixMeans"
+
+[[lean_lib]]
+name = "PrintedWeak"
+
+[[lean_lib]]
+name = "ProjectiveSpacesAndErlang"
+
+[[lean_lib]]
+name = "PublishedPoisson"
+
+[[lean_lib]]
+name = "PureHeatKernel"
+
+[[lean_lib]]
+name = "QuadraticLaplacian"
+
+[[lean_lib]]
+name = "RadialMass"
+
+[[lean_lib]]
+name = "RadialSlices"
+
+[[lean_lib]]
+name = "Results"
+
+[[lean_lib]]
+name = "SampledHeat"
+
+[[lean_lib]]
+name = "ScalarTransform"
+
+[[lean_lib]]
+name = "SignedContraction"
+
+[[lean_lib]]
+name = "SmallPoisson"
+
+[[lean_lib]]
+name = "SphereOperators"
+
+[[lean_lib]]
+name = "SphereSymmetry"
+
+[[lean_lib]]
+name = "SphericalLpDichotomy"
+
+[[lean_lib]]
+name = "Statement"
+
+[[lean_lib]]
+name = "StrictComparison"
+
+[[lean_lib]]
+name = "SurfaceMassOrder"
+
+[[lean_lib]]
+name = "SurfaceSemigroup"
+
+[[lean_lib]]
+name = "TangentPlaneTransfer"
+
+[[lean_lib]]
+name = "TimeAverages"
+
+[[lean_lib]]
+name = "UniformHeat"
+
+[[lean_lib]]
+name = "UnimodalDensity"
+
+[[lean_lib]]
+name = "WeakMaximum"
+
+[[lean_lib]]
+name = "WindowSums"
+
+[[lean_lib]]
+name = "ZeroMass"
+
+[[lean_lib]]
+name = "ZonalMaximalBound"
+
+[[lean_lib]]
+name = "ZonalProjection"
+
+[[lean_lib]]
+name = "ZonalSeries"

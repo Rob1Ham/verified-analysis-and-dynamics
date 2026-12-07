@@ -1,0 +1,686 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Global Period-Two Convergence, Geometric Contraction, and Strict Normal Hyperbolicity for Critical Third-Order Rational Difference Equations (Cases 99 and 181)},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Emax}{E_{\max}}
+\newcommand{\Hbar}{\overline{H}}
+\newcommand{\Hhyp}{\mathcal{H}}
+\newcommand{\Mman}{\mathcal{M}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Global Period-Two Convergence,\\[4pt]
+Geometric Contraction, and Strict Normal\\[4pt]
+Hyperbolicity for Critical Third-Order\\[4pt]
+Rational Difference Equations\\[4pt]
+{\Large (Camouzis--Ladas Cases 99 and 181)}\par}
+\vspace{12pt}
+{\large Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{8pt}
+{\normalsize December 2026\par}
+\end{center}
+
+\vspace{6pt}
+\begin{abstract}
+\noindent
+Consider the five-parameter third-order rational difference equation
+\[
+x_{n+1} = \frac{\alpha + \gamma x_{n-1} + \delta x_{n-2}}{B x_n + D x_{n-2}}, \qquad n = 0, 1, \dots,
+\]
+with $\alpha \ge 0$, $\gamma, \delta, B, D > 0$, and arbitrary positive initial conditions $x_{-2}, x_{-1}, x_0 > 0$, unifying Equation~\#99 ($\alpha = 0$) and Equation~\#181 ($\alpha > 0$) in the monograph of Camouzis and Ladas (2008). At the critical parameter balance $\gamma = \delta$, we prove unconditionally---without assuming boundedness of the orbit---that for every positive initial triple, the even-indexed subsequence $(x_{2k})$ and the odd-indexed subsequence $(x_{2k+1})$ converge to finite strictly positive limits $U$ and $V$ satisfying $(B + D) U V = \alpha + \delta (U + V)$, so that $\dots, U, V, U, V, \dots$ is a (not necessarily prime) period-two solution. This resolves Conjectures~5.99.1(b) and~5.99.3 (pp.~279--280) together with Conjecture~5.181.2 (pp.~391--392) of Camouzis and Ladas (2008), and establishes unconditional persistence and boundedness at $\gamma = \delta$ for all $\alpha \ge 0$. The convergence proof rests on an exact secant-slope update $X_{n+2} = (1 - a_n)(X_{n+1} - X_n) + \ell_n X_n$ for the logarithmic same-parity ratios $X_n = \log(x_{n+2}/x_n)$, showing that the hexagonal chord energy $E_n = \max(|X_n|, |X_{n+1}|, |X_{n+1} - X_n|)$ is non-increasing and contracts every three steps by an explicit factor $q = 1 - \eta^2 \delta_0 \in (0, 1)$ independent of~$\alpha$. Addressing Open Problems~4.3.1--4.3.3 of Camouzis and Ladas (2008, p.~126) on how the limiting two-cycle depends on the initial data, we further compute the exact $3 \times 3$ Jacobian of the two-step map $G = T^2$ along the entire period-two hyperbola $\Hhyp_{\alpha, B}$, prove that its characteristic polynomial factors as $(z - 1)(z^2 - \tau z + \Delta)$ and satisfies all three Jury stability conditions strictly everywhere on $\Hhyp_{\alpha, B}$ (strict normal hyperbolicity $|\mu_2|, |\mu_3| < 1$), and combine \lean{energy\_geometric} with a noncommutative discrete Gr\"onwall inequality to prove that the limiting cycle-selection map $\Phi_\infty : (0, \infty)^3 \to \Hhyp_{\alpha, B}$ is real-analytic, satisfies an explicit compact-box Lipschitz bound, and foliates neighborhoods of the cycle curve into smooth codimension-$1$ isochron surfaces.
+\end{abstract}
+
+\smallskip
+\noindent\textbf{Methodology and Formal Verification Disclosure.}
+This exposition and its accompanying Lean~4 formalization were developed with AI assistance and verified mechanically against the Lean~4 kernel (\lean{leanprover/lean4:v4.36.0}, pinned Mathlib4 commit \lean{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}) with zero \lean{sorry} placeholders, zero custom axioms, and zero \lean{native\_decide} calls. All $27$ headline theorems in \lean{lean/Statement.lean} are stated exclusively in terms of definitions from Mathlib4 and the Lean~4 core libraries (verified mechanically in \lean{lean/Audit.lean}). Following standard practice when MathSciNet and zbMATH bibliographic checks have not yet been carried out, results established in this work are described as \emph{proved here} rather than claimed as priority results.
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Background: Equations \#99 and \#181 at the Critical Threshold}
+
+In the classification of third-order rational difference equations by Camouzis and Ladas~\cite{CL}, Equation~\#99 (\S5.99, pp.~279--280) and Equation~\#181 (\S5.181, pp.~391--392) form the two members with positive lag-two numerator coefficient and two-lag denominator $B x_n + D x_{n-2}$ having neither a current-state numerator term $\beta x_n$ nor a constant denominator term~$A$:
+\begin{equation}\label{eq:five-param}
+x_{n+1} = \frac{\alpha + \gamma x_{n-1} + \delta x_{n-2}}{B x_n + D x_{n-2}}, \qquad n = 0, 1, \dots,
+\end{equation}
+where $\gamma, \delta, B, D \in (0, \infty)$, $x_{-2}, x_{-1}, x_0 \in (0, \infty)$, and either $\alpha = 0$ (Equation~\#99) or $\alpha > 0$ (Equation~\#181). Rescaling $y_n = (D/\delta) x_n$ (Lemma~\ref{lem:coeff} below; cf.~\cite[p.~27]{HuangKnopf2012} for $\alpha = 0$) brings~\eqref{eq:five-param} to the normalized form studied in~\cite[Eqs.~(5.99.1) and~(5.181.1)]{CL}:
+\begin{equation}\label{eq:norm-gamma}
+x_{n+1} = \frac{\alpha + \gamma x_{n-1} + x_{n-2}}{B x_n + x_{n-2}}, \qquad n = 0, 1, \dots,
+\end{equation}
+with $(\alpha D/\delta^2,\, \gamma/\delta,\, B/D)$ in place of $(\alpha, \gamma, B)$. Under this rescaling, the parameter balance $\gamma = \delta$ in~\eqref{eq:five-param} corresponds to $\gamma = 1$ in~\eqref{eq:norm-gamma}:
+\begin{equation}\label{eq:crit}
+x_{n+1} = \frac{\alpha + x_{n-1} + x_{n-2}}{B x_n + x_{n-2}}, \qquad n = 0, 1, \dots \qquad (\alpha \ge 0,\; B > 0).
+\end{equation}
+
+Both equations sit inside the sixteen-case family of~\cite[Eqs.~(3.0.6)--(3.0.7), p.~77; Theorem~3.3.1, p.~90]{CL},
+\[
+x_{n+1} = \frac{\alpha + \beta x_n + \gamma x_{n-1} + \delta x_{n-2}}{A + B x_n + x_{n-2}},
+\]
+which admits unbounded positive solutions whenever $\gamma > \beta + \delta + A$ (giving $\gamma > 1$ in~\eqref{eq:norm-gamma}, or $\gamma > \delta$ in~\eqref{eq:five-param}). At the critical value $\gamma = \beta + \delta + A$, prime period-two solutions exist and sweep out a hyperbola~\cite[\S4.1, pp.~106--107]{CL}. However, the monograph's general period-two trichotomy~\cite[Theorem~4.3.1, p.~120]{CL} requires the algebraic degeneracy condition $\beta(\delta + D) = \delta(\beta + B) = 0$. For~\eqref{eq:five-param}, $\beta = 0$ while $\delta(\beta + B) = \delta B > 0$, so Theorem~4.3.1 of~\cite{CL} does not apply, and global period-two convergence at $\gamma = 1$ remained open in both sections of~\cite{CL}:
+
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Equation~\#99 ($\alpha = 0$), boundedness, and period-two conjectures.}
+The special case $\gamma = B = 1$ of~\eqref{eq:norm-gamma} with $\alpha = 0$ already appeared as Eq.~(12) of Amleh and Ladas~\cite[pp.~624--625]{AL} among recurrences where computer experiments suggested period-two convergence for which an analytic proof was not known, and the four-parameter form appeared as Case~29 of Camouzis, Gibbons, and Ladas~\cite[pp.~538--539]{CGL}. For equal denominator coefficients $B = 1$ ($B = D$), Camouzis, DeVault, and Papaschinopoulos~\cite[Lemmas~3.2--3.4 and Theorem~3.8, pp.~33--38]{CDP} proved conditional parity convergence for bounded persistent oscillatory orbits crossing~$1$ with adjacent low terms above~$1/2$, and posed boundedness as~\cite[Open Problem~3.9, p.~38]{CDP}. In~\cite[\S5.99, p.~280]{CL}, Camouzis and Ladas posed \emph{Open Problem~5.99.1} (whether $\gamma = B = 1, \alpha = 0$ has unbounded solutions), \emph{Conjecture~5.99.1(b)} ($0 < B \le 1 + \sqrt{2}, \gamma = 1 \implies$ every bounded solution converges to a not necessarily prime period-two solution), and \emph{Conjecture~5.99.3} (the same for all $B > 0$ at $\gamma = 1$).
+
+In 2012, Huang and Knopf~\cite[Theorem, pp.~27--28]{HuangKnopf2012} proved two foundational results for~\eqref{eq:five-param} at $\alpha = 0$: first, every positive solution is bounded whenever $0 < \gamma \le \delta$ (settling Open Problem~5.99.1, establishing $\gamma = \delta$ as the exact boundedness threshold, and rendering the word ``bounded'' in Conjectures~5.99.1(b) and~5.99.3 redundant); second, at $\gamma = 1$, every positive solution in the large-middle initial cone $x_{-1} \ge M' \ge \rho^\rho$, $x_{-2}, x_0 \le x_{-1}^{1/3}$ ($\rho = [2\max(1, B+1, 1/B)]^{30}$) converges to a prime period-two solution. (In fact, for the special case $\alpha = 0, B = D$, combining the boundedness theorem of~\cite[p.~28]{HuangKnopf2012} with an elementary adjacent-sum persistence bound and~\cite[Lemmas~3.2--3.4, Theorem~3.8]{CDP} already yields convergence; the general case $B \ne D$ and $\alpha > 0$ remained open.)
+
+\item \emph{Equation~\#181 ($\alpha > 0$) and collation of Camouzis (2006).}
+In~\cite[\S5.181, p.~391]{CL}, Camouzis and Ladas posed \emph{Conjecture~5.181.2}: at $\gamma = 1$, every bounded positive solution of~\eqref{eq:norm-gamma} with $\alpha, B > 0$ converges to a (not necessarily prime) period-two solution. Although~\cite[p.~391]{CL} remarks that ``the boundedness character of solutions of this equation was investigated in~[49]'' (Camouzis~\cite{Cam2006}), direct collation of~\cite{Cam2006} shows that its Theorems~2.1 (p.~70), 3.1 (p.~76), and~4.1 (p.~89) treat twenty-two equations whose denominators contain only a single delayed variable ($A + x_n$, $A + x_{n-1}$, or $A + x_{n-2}$), and Equation~\#181 (denominator $B x_n + x_{n-2}$) never appears in~\cite{Cam2006}. Consequently, at $\gamma = 1$ and $\alpha > 0$, even boundedness of all positive solutions was not established in the cited literature.
+
+\item \emph{Cycle selection and smooth dependence on initial data.}
+Whenever a critical rational difference equation possesses a one-parameter curve of two-cycles, Camouzis and Ladas~\cite[\S4.3, Open Problems~4.3.1--4.3.3, p.~126]{CL} (cf.\ Kulenovi\'c and Ladas~\cite[Open Problem~2.9.4, pp.~43--44]{KL2002} and the planar nonhyperbolic boundary-graph analysis of Kalikow, Knopf, Huang, and Nyerges~\cite{KKHN2007}) ask how the limiting two-cycle $(U, V)$ is determined by the initial triple $(x_{-2}, x_{-1}, x_0)$. Determining the real-analytic regularity, quantitative Lipschitz stability, and codimension-$1$ isochron foliation of the cycle-selection map $\Phi_\infty(x_{-2}, x_{-1}, x_0) = (U, V)$ on $(0, \infty)^3$ directly addresses these open problems for the unified critical family~\eqref{eq:crit}.
+\end{enumerate}
+
+\subsection{Summary of Main Theorems}
+
+In \lean{lean/Statement.lean} (namespace \lean{Critical\allowbreak PeriodTwo\allowbreak Statements}), sequence indices are shifted by~$2$ so that $x : \N \to \R$ represents $x(i) = x_{i-2}$ for $i \ge 0$, preserving even and odd parities. All seven main theorems below (save for the infinite-horizon analytic synthesis in Theorem~\ref{thm:foliation}) are verified mechanically in Lean~4 using pure Mathlib4 types.
+
+\begin{theorem}[Unified Critical Period-Two Convergence and Persistence]\label{thm:unified}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Normalized equation; \lean{critical\_case\_alpha\_nonneg}.)} Let $\alpha \ge 0$, $B > 0$, and $x_{-2}, x_{-1}, x_0 > 0$, and let $(x_n)_{n \ge -2}$ satisfy~\eqref{eq:crit} (whose existence for every real initial triple is recorded in \lean{solution\_exists}). Then the even and odd subsequences converge to finite strictly positive limits
+\[
+U = \lim_{k \to \infty} x_{2k} > 0, \qquad V = \lim_{k \to \infty} x_{2k+1} > 0
+\]
+satisfying the two-cycle equations and hyperbola relation
+\begin{equation}\label{eq:cycle-rel}
+V = \frac{\alpha + V + U}{B U + U}, \qquad U = \frac{\alpha + U + V}{B V + V}, \qquad (1 + B)\,U V = \alpha + U + V.
+\end{equation}
+\item \emph{(Original five coefficients; \lean{critical\_case\_original\_coefficients}.)} Let $\alpha \ge 0$, $\gamma = \delta > 0$, $B, D > 0$, and $x_{-2}, x_{-1}, x_0 > 0$ in~\eqref{eq:five-param}. Then $U = \lim_{k \to \infty} x_{2k} > 0$ and $V = \lim_{k \to \infty} x_{2k+1} > 0$ exist, form a period-two solution of~\eqref{eq:five-param}, and satisfy $(B + D)\,U V = \alpha + \delta (U + V)$.
+\item \emph{(Unconditional persistence and boundedness; \lean{bounded\_and\_persists\_at\_gamma\_eq\_delta}.)} Under the hypotheses of~(b), there exist constants $0 < m \le M < \infty$ such that $m \le x_n \le M$ for every $n \ge -2$.
+\end{enumerate}
+\end{theorem}
+
+Specializing Theorem~\ref{thm:unified} to $\alpha = 0$ and $\alpha > 0$ (and incorporating subcritical boundedness for $\alpha = 0, 0 < \gamma < \delta$) settles the open conjectures on Equations~\#99 and~\#181:
+
+\begin{theorem}[Resolution of Equation~\#99 Conjectures and Boundedness]\label{thm:case99}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Conjecture~5.99.3~\cite[p.~280]{CL}; \lean{conjecture\_5\_99\_3}, \lean{conjecture\_5\_99\_3\_as\_printed}.)} For every $B > 0$ and every positive solution of $x_{n+1} = (x_{n-1} + x_{n-2})/(B x_n + x_{n-2})$, $(x_{2k})$ and $(x_{2k+1})$ converge to positive limits $U, V > 0$ forming a period-two solution $p_n$ ($p_{n+2} = p_n$, $x_n - p_n \to 0$), without assuming boundedness.
+\item \emph{(Conjecture~5.99.1(b)~\cite[p.~280]{CL}; \lean{conjecture\_5\_99\_1\_b}.)} The same conclusion holds in particular whenever $0 < B \le 1 + \sqrt{2}$.
+\item \emph{(Four-coefficient form~\cite[\S5.99, p.~279]{CL}; \lean{case\_99\_original\_coefficients}.)} For $\gamma = \delta > 0$ and $B, D > 0$ in~\eqref{eq:five-param} with $\alpha = 0$, $U = \lim x_{2k} > 0$ and $V = \lim x_{2k+1} > 0$ satisfy $(B + D) U V = \delta(U + V)$.
+\item \emph{(Open Problem~5.99.1 and boundedness for $\gamma \le \delta$~\cite[pp.~27--28]{HuangKnopf2012}; \lean{open\_problem\_5\_99\_1}, \lean{subcritical\_gamma\_le\_one\_boundedness}, \lean{subcritical\_gamma\_le\_delta\_boundedness}.)} In~\eqref{eq:five-param} with $\alpha = 0$, every positive solution is bounded whenever $0 < \gamma \le \delta$ (and in~\eqref{eq:norm-gamma} with $\alpha = 0$ whenever $0 < \gamma \le 1$, including $\gamma = B = 1$).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Resolution of Conjecture~5.181.2 Without Boundedness]\label{thm:case181}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Conjecture~5.181.2~\cite[p.~391]{CL}; \lean{conjecture\_5\_181\_2}, \lean{conjecture\_5\_181\_2\_as\_printed}.)} For every $\alpha > 0$, $B > 0$, and every positive solution of $x_{n+1} = (\alpha + x_{n-1} + x_{n-2})/(B x_n + x_{n-2})$, $(x_{2k})$ and $(x_{2k+1})$ converge to positive limits $U, V > 0$ forming a period-two solution $p_n$ ($p_{n+2} = p_n$, $x_n - p_n \to 0$). No boundedness hypothesis is needed.
+\item \emph{(Original coefficients and persistence; \lean{conjecture\_5\_181\_2\_original\_coefficients}, \lean{bounded\_at\_gamma\_one}.)} The corresponding five-parameter convergence holds whenever $\alpha > 0, \gamma = \delta > 0, B, D > 0$, and every positive solution satisfies $0 < m \le x_n \le M$.
+\end{enumerate}
+\end{theorem}
+
+The quantitative engine driving Theorems~\ref{thm:unified}--\ref{thm:case181} is an explicit three-step contraction of logarithmic same-parity ratios:
+
+\begin{theorem}[Explicit Three-Step Contraction and Geometric Rate]\label{thm:rate}
+Under the hypotheses of Theorem~\ref{thm:unified}(a), define for $n \ge -2$
+\[
+X_n := \log\frac{x_{n+2}}{x_n}, \qquad E_n := \max\bigl(|X_n|,\, |X_{n+1}|,\, |X_{n+1} - X_n|\bigr), \qquad \Emax := E_{-2},
+\]
+and set, with $p := B/(1 + B) \in (0, 1)$,
+\begin{equation}\label{eq:rate-consts}
+\eta := \min\!\left\{\frac{1}{2},\; \frac{p\,e^{-\Emax}}{1 - p + p\,e^{\Emax}},\; \frac{1 - p}{1 - p + p\,e^{\Emax}}\right\}, \quad
+\delta_0 := \frac{e^{-\Emax/2}}{e^{-\Emax/2} + e^{\Emax}}, \quad
+q := 1 - \eta^2 \delta_0.
+\end{equation}
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Monotonicity and three-step contraction; \lean{energy\_contraction}.)} One has $0 < q < 1$, and for every $n \ge -2$,
+\[
+E_{n+1} \le E_n \qquad \text{and} \qquad E_{n+3} \le q\,E_n.
+\]
+\item \emph{(Explicit geometric decay and $\ell^1$ sum; \lean{energy\_geometric}.)} With $r := q^{1/3} \in (0, 1)$, one has for every $n \ge -2$
+\[
+|X_n| \le E_n \le \Emax, \qquad E_n \le \frac{\Emax}{r^2}\,r^{n+2}, \qquad \text{and} \qquad \sum_{n = -2}^{\infty} |X_n| \le \frac{3\,\Emax}{1 - q} < \infty.
+\]
+\end{enumerate}
+\end{theorem}
+
+Next, we characterize the period-two hyperbola $\Hhyp_{\alpha, B} := \{(U, V) \in (0, \infty)^2 : (1 + B) U V = \alpha + U + V\}$ and establish explicit non-periodic initial-data regimes selecting genuine prime two-cycles ($U \ne V$):
+
+\begin{theorem}[Hyperbola Geometry and Non-Equilibrium Prime Two-Cycle Criteria]\label{thm:selection-criteria}
+Fix $\alpha \ge 0$ and $B > 0$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Hyperbola parameterization and equilibrium; \lean{two\_cycle\_hyperbola\_characterization}.)} Every $(U, V) \in \Hhyp_{\alpha, B}$ satisfies $U > \frac{1}{1+B}$, $V > \frac{1}{1+B}$, and $V = \frac{\alpha + U}{(1 + B)U - 1}$, with $U = V$ if and only if $U = \bar{x}_{\alpha, B} := \frac{1 + \sqrt{1 + \alpha(1 + B)}}{1 + B}$. Conversely, every $U > \frac{1}{1+B}$ with $V = \frac{\alpha + U}{(1 + B)U - 1}$ defines a positive period-two solution of~\eqref{eq:crit}.
+\item \emph{(Log-limit enclosure and open-set prime two-cycle criterion; \lean{prime\_\allowbreak two\_\allowbreak cycle\_\allowbreak of\_\allowbreak small\_\allowbreak initial\_\allowbreak energy}.)} Every positive solution of~\eqref{eq:crit} satisfies the quantitative enclosure
+\begin{equation}\label{eq:log-encl}
+\left|\log\frac{U}{x_{-2}}\right| + \left|\log\frac{V}{x_{-1}}\right| \le \frac{3\,\Emax}{1 - q}.
+\end{equation}
+In particular, on the open set of positive initial triples satisfying $\frac{3\,\Emax}{1 - q} < \bigl|\log(x_{-1}/x_{-2})\bigr|$ (which contains an open neighborhood in $(0, \infty)^3$ of every prime period-two triple $(U_0, V_0, U_0)$ with $U_0 \ne V_0$), the limiting two-cycle has strict prime period two ($U \ne V$).
+\item \emph{(Large-middle prime two-cycle cone~\cite[p.~28]{HuangKnopf2012}; \lean{large\_middle\_prime\_two\_cycle}.)} For $\alpha = 0$ and $\rho := [2\max(1, B+1, 1/B)]^{30}$, every positive solution with $x_{-1} \ge M \ge \rho^\rho$ and $x_{-2}, x_0 \le x_{-1}^{1/3}$ converges to a prime period-two limit satisfying $0 < U < V$.
+\item \emph{(Realization of both prime and constant limits; \lean{case\_99\_\allowbreak limits\_\allowbreak can\_\allowbreak differ}, \lean{case\_181\_\allowbreak limits\_\allowbreak can\_\allowbreak differ}, \lean{equilibrium\_\allowbreak limits\_\allowbreak can\_\allowbreak coincide}.)} Both prime two-cycles ($U \ne V$, e.g.\ $(\frac{3}{1+B}, \frac{3}{2(1+B)})$ for $\alpha = 0$ and $(\frac{2}{1+B}, \alpha + \frac{2}{1+B})$ for $\alpha > 0$) and constant solutions ($U = V = \bar{x}_{\alpha, B}$) occur for all admissible parameters.
+\end{enumerate}
+\end{theorem}
+
+Finally, to resolve the regularity and local geometric structure of the limiting cycle-selection map $\Phi_\infty(x_{-2}, x_{-1}, x_0) = (U, V)$ behind Open Problems~4.3.1--4.3.3 of~\cite[p.~126]{CL}, we formalize in Lean~4 the exact linearization of the two-step state map $G = T^2$ along $\Hhyp_{\alpha, B}$ together with scalar and noncommutative discrete Gr\"onwall bounds:
+
+\begin{theorem}[Exact Two-Step Jacobian and Strict Jury Normal Hyperbolicity]\label{thm:hyperbolicity}
+Fix $\alpha \ge 0$ and $B > 0$, let $T : \R^3 \to \R^3$ be the one-step map $T(x_0, x_1, x_2) := \bigl(x_1, x_2, \frac{\alpha + x_1 + x_0}{B x_2 + x_0}\bigr)$, and put $G := T \circ T$. At every point $(U, V) \in \Hhyp_{\alpha, B}$, define
+\[
+p := \frac{B}{1 + B}, \quad u := (1 + B)U, \quad v := (1 + B)V, \quad a_u := 1 - \frac{1}{u}, \quad a_v := 1 - \frac{1}{v},
+\]
+and
+\begin{equation}\label{eq:tau-delta}
+\tau := p^2 + 1 - (a_u + a_v), \qquad \Delta := (p - a_u)(p - a_v).
+\end{equation}
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Exact Fr\'echet Jacobian and characteristic polynomial; \lean{two\_cycle\_jacobian\_charpoly}.)} The point $x_* = (U, V, U)$ satisfies $G(x_*) = x_*$, $G$ is Fr\'echet differentiable at $x_*$, and its $3 \times 3$ Jacobian matrix $J = \mathrm{D}G(x_*)$ fixes the nonzero hyperbola tangent vector $w_{\mathrm{tan}} = \bigl(U - \frac{1}{1+B},\, -(V - \frac{1}{1+B}),\, U - \frac{1}{1+B}\bigr)$ and has characteristic polynomial
+\[
+\det(z I_3 - J) = (z - 1)(z^2 - \tau z + \Delta).
+\]
+\item \emph{(Strict Jury inequalities and normal hyperbolicity; \lean{two\_cycle\_normal\_hyperbolicity}.)} Everywhere on $\Hhyp_{\alpha, B}$, one has $u > 1$, $v > 1$, and all three Jury stability conditions hold strictly:
+\begin{equation}\label{eq:jury}
+|\Delta| < 1, \qquad 1 + \Delta - \tau = (1 - p)(a_u + a_v) + a_u a_v > 0, \qquad 1 + \Delta + \tau > (1 - p)^2 + p^2 \ge \frac{1}{2}.
+\end{equation}
+Consequently, $\mu_1 = 1$ is a simple eigenvalue ($1 - \tau + \Delta \ne 0$) and every complex root $z \in \C$ of $z^2 - \tau z + \Delta = 0$ satisfies $|z| < 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Discrete Gr\"onwall Product and Iterated Jacobian Bounds]\label{thm:gronwall}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Scalar discrete Gr\"onwall product bound; \lean{discrete\_gronwall\_prod\_le\_exp}.)} For all real numbers $C \ge 0$ and $0 \le r < 1$ and every integer $m \ge 0$,
+\[
+\prod_{k=0}^{m-1} \bigl(1 + C r^k\bigr) \le \exp\!\left(\frac{C}{1 - r}\right).
+\]
+\item \emph{(Noncommutative operator-product bound; \lean{iterated\_jacobian\_gronwall\_bound}.)} Let $E$ be any real seminormed space, let $A : E \to_L E$ satisfy $\sup_{j \ge 0} \|A^j\| \le C_2$, and let $(E_k)_{k \ge 0}$ in $E \to_L E$ satisfy $\|E_k\| \le C_1 L (r^2)^k$ with $C_1, L \ge 0$ and $0 \le r < 1$. Then the iterated operator products $P_0 = \mathrm{id}_E$, $P_{k+1} = (A + E_k) \circ P_k$ satisfy, for all $m \ge 0$,
+\begin{equation}\label{eq:op-gronwall}
+\|P_m\|_{\mathrm{op}} \le C_2 \exp\!\left(\frac{C_1 C_2 L}{1 - r^2}\right).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+In Section~\ref{sec:hyperbolicity} (Theorem~\ref{thm:foliation}), we combine Theorems~\ref{thm:rate}, \ref{thm:hyperbolicity}, and~\ref{thm:gronwall} to prove that the limiting cycle-selection map $\Phi_\infty : (0, \infty)^3 \to \Hhyp_{\alpha, B}$ is real-analytic ($C^\omega$), obeys the explicit compact-box Lipschitz estimate $\|\Phi_\infty(x) - \Phi_\infty(y)\|_2 \le L_{\mathrm{Lip}}(K)\|x - y\|_2$ on every $K = [m_0, M_0]^3 \subset (0, \infty)^3$, and foliates a neighborhood of the period-two curve into real-analytic codimension-$1$ stable isochrons $\Phi_\infty^{-1}(U, V)$.
+
+\section{Unified Logarithmic Same-Parity Contraction}\label{sec:contraction}
+
+\subsection{Why Naive Approaches Fail and How the Proof Works}
+
+Two structural obstacles rule out standard difference-equation tools on~\eqref{eq:crit}:
+\begin{itemize}
+\item \emph{No isolated global attractor:} Because every point of the one-dimensional hyperbola $\Hhyp_{\alpha, B}$ generates a stationary two-cycle of $G = T^2$, any global Lyapunov functional must vanish identically along the entire curve $\Mman_{\alpha, B} = \{(U, V, U) : (U, V) \in \Hhyp_{\alpha, B}\}$ while still contracting transversely across all scales in $(0, \infty)^3$.
+\item \emph{Failure of componentwise monotonicity:} The update map $(u, v, w) \mapsto (\alpha + v + w)/(B u + w)$ has partial derivative $\partial_w = (B u - \alpha - v)/(B u + w)^2$, which changes sign across $(0, \infty)^3$. Consequently, monotone-operator trichotomy theorems (such as Burgi\'c, Kalabu\v{s}i\'c, and Kulenovi\'c~\cite{BKK2008}) do not apply.
+\end{itemize}
+
+\noindent\textbf{Geometric intuition.}
+Track parity defects via the logarithmic same-parity ratio $X_n = \log(x_{n+2}/x_n)$ (cf.\ \cite[p.~28]{HuangKnopf2012}), which vanishes identically if and only if $(x_n)$ has period two. After scaling $t_n = (1 + B) x_n$, the denominator of~\eqref{eq:crit} becomes a convex combination $p t_n + (1 - p) t_{n-2}$ ($p = B/(1+B)$). Dividing step $n+1$ by step $n$ cancels all dimensional scales because $\gamma = 1$ gives $x_{n-1}$ and $x_{n-2}$ equal unit weights in the numerator, allowing $s = (1 + B)\alpha$ to group cleanly with $t_{n+1}$ inside the modified height $H_n = (s + t_{n+1})/t_n$. Taking logarithms and applying the Mean Value Theorem produces the linear-convex update
+\[
+\begin{aligned}
+X_{n+2} &= (1 - a_n)(X_{n+1} - X_n) + \ell_n X_n \\
+&= (1 - a_n)(1 - \ell_n)(X_{n+1} - X_n) + a_n(1 - \ell_n)\cdot 0 + (1 - a_n)\ell_n X_{n+1} + a_n\ell_n X_n
+\end{aligned}
+\]
+with $a_n, \ell_n \in (0, 1)$. Geometrically, in the $(X, Y)$-plane the unit ball of $E(X, Y) = \max(|X|, |Y|, |Y - X|)$ is a centrally symmetric hexagon, and $(X_n, X_{n+1}) \mapsto (X_{n+1}, X_{n+2})$ pulls the state inward toward the origin whenever the weight $a_n(1 - \ell_n)$ on~$0$ is bounded away from~$0$. Monotonicity $E_n \le \Emax$ traps the denominator slope $a_n \in [\eta, 1 - \eta]$ at \emph{every} step; meanwhile $H_n H_{n+1} \ge (t_{n+1}/t_n)(t_{n+2}/t_{n+1}) = e^{X_n} \ge e^{-\Emax}$ forces at least one of every two consecutive modified heights to exceed $e^{-\Emax/2}$, giving $1 - \ell_n \ge \delta_0$ at least once every two steps and contracting all three components of $E$ within three steps.
+
+\subsection{Step-by-Step Proof of Theorems~\ref{thm:unified}, \ref{thm:case99}(a--c), \ref{thm:case181}, and~\ref{thm:rate}}
+
+Throughout this subsection, fix $\alpha \ge 0$, $B > 0$, and $x_{-2}, x_{-1}, x_0 > 0$, and let $(x_n)_{n \ge -2}$ solve~\eqref{eq:crit}. Put $p := B/(1 + B) \in (0, 1)$, $s := (1 + B)\alpha \ge 0$, $t_n := (1 + B) x_n$, $h_n := t_{n+1}/t_n$, and $H_n := (s + t_{n+1})/t_n$.
+
+\begin{lemma}[Positivity and Normalization]\label{lem:pos-norm}
+(\lean{Case181Aux.pos\_of\_rec\_one}, \lean{Case181Aux.\allowbreak normalized\_orbit}.) For all $n \ge -2$, one has $x_n > 0$ and $t_n > 0$, and $(t_n)$ satisfies
+\begin{equation}\label{eq:t-rec}
+t_{n+1} = \frac{s + t_{n-1} + t_{n-2}}{p\,t_n + (1 - p)\,t_{n-2}}, \qquad n = 0, 1, \dots.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Since $\alpha \ge 0$ and $B > 0$, positivity of $x_{n-2}, x_{n-1}, x_n$ makes both numerator and denominator of~\eqref{eq:crit} strictly positive, giving $x_n > 0$ (hence $t_n > 0$) for all $n \ge -2$ by strong induction. Multiplying~\eqref{eq:crit} by $1 + B$ and rewriting $B x_n + x_{n-2} = (B t_n + t_{n-2})/(1 + B) = p t_n + (1 - p) t_{n-2}$ yields~\eqref{eq:t-rec}.
+\end{proof}
+
+\begin{lemma}[Five-Term Ratio and Logarithmic Secant Rule; \lean{Case181Parity.ratio\_of\_five}, \lean{Case181Parity.log\_update}]\label{lem:five-Z}
+Let $a_0, b, c, d, e > 0$ be five consecutive terms of $(t_n)$, and set $r := c/a_0$, $v := d/b$, $H := (s + b)/a_0$, $X := \log r$, $Y := \log v$, and $Z := \log(e/c)$. Then
+\begin{equation}\label{eq:five-ratio}
+\frac{e}{c} = \frac{v}{r}\cdot \frac{1 - p + p\,r}{1 - p + p\,v}\cdot \frac{H + r}{1 + H},
+\end{equation}
+and there exist $\xi \in [\min(X, Y), \max(X, Y)]$ and $\zeta \in [\min(0, X), \max(0, X)]$ such that
+\begin{equation}\label{eq:Z-secant}
+Z = (1 - a)(Y - X) + \ell X, \qquad a = \frac{p\,e^{\xi}}{1 - p + p\,e^{\xi}} \in (0, 1), \qquad \ell = \frac{e^{\zeta}}{H + e^{\zeta}} \in (0, 1).
+\end{equation}
+\end{lemma}
+\begin{proof}
+From~\eqref{eq:t-rec}, $d(p c + (1 - p) a_0) = s + a_0 + b$ and $e(p d + (1 - p) b) = s + b + c$. Dividing the second equation by the first gives
+\[
+\frac{e}{d} = \frac{(s + b) + c}{(s + b) + a_0}\cdot \frac{a_0(1 - p + p r)}{b(1 - p + p v)} = \frac{H + r}{H + 1}\cdot \frac{a_0(1 - p + p r)}{b(1 - p + p v)}.
+\]
+Multiplying both sides by $d/c$ and substituting $(d/c)(a_0/b) = v/r$ yields~\eqref{eq:five-ratio}. Taking logarithms in~\eqref{eq:five-ratio} with $f(u) := \log(1 - p + p e^u)$ and $g(u) := \log(H + e^u)$ gives
+\[
+Z = (Y - X) - \bigl[f(Y) - f(X)\bigr] + \bigl[g(X) - g(0)\bigr].
+\]
+Both $f$ and $g$ are smooth on $\R$ with derivatives $f'(u) = p e^u / (1 - p + p e^u) \in (0, 1)$ and $g'(u) = e^u / (H + e^u) \in (0, 1)$. By the Mean Value Theorem (taking $\xi = X$ if $X = Y$ and $\zeta = 0$ if $X = 0$), $f(Y) - f(X) = f'(\xi)(Y - X)$ and $g(X) - g(0) = g'(\zeta) X$, proving~\eqref{eq:Z-secant}.
+\end{proof}
+
+\begin{lemma}[One-Step Convex Decompositions and Propagation; \lean{Case181Parity.one\_step}, \lean{Case99Parity.Estimates.propagate\_reduced\_coordinate}]\label{lem:convex-prop}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item For any $X, Y \in \R$, $a, \ell \in [0, 1]$, $Z = (1 - a)(Y - X) + \ell X$, and $E = \max(|X|, |Y|, |Y - X|)$, one has the exact convex decompositions
+\begin{align}
+Z &= \ell\bigl[(1 - a)Y + a X\bigr] + (1 - \ell)\bigl[(1 - a)(Y - X)\bigr], \label{eq:conv1}\\
+Z - Y &= \ell\bigl[a(X - Y)\bigr] + (1 - \ell)\bigl[-\bigl(a Y + (1 - a)X\bigr)\bigr], \label{eq:conv2}
+\end{align}
+and hence $|Z| \le \bigl[1 - a(1 - \ell)\bigr] E$, $|Z - Y| \le \bigl[1 - \ell(1 - a)\bigr] E$, and $E(Y, Z) \le E(X, Y)$.
+\item Suppose $Y, Z \in \R$, $E \ge 0$, $0 \le \kappa \le 1$, $\eta \ge 0$, $\eta \le \beta \le 1 - \eta$, and $0 \le \tau \le 1$ satisfy $|Y| \le E$, $|Z| \le (1 - \kappa) E$, and $|Z - Y| \le E$. Then $W := (1 - \beta)(Z - Y) + \tau Y$ satisfies
+\[
+|W| \le (1 - \eta\kappa) E \qquad \text{and} \qquad |W - Z| \le (1 - \eta\kappa) E.
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For~(a), expanding~\eqref{eq:conv1}--\eqref{eq:conv2} verifies both polynomial identities. By the triangle inequality, $|(1 - a)Y + a X| \le (1 - a)|Y| + a|X| \le E$ and $|a Y + (1 - a)X| \le E$, while $|(1 - a)(Y - X)| \le (1 - a)E$ and $|a(X - Y)| \le a E$. Taking absolute values in~\eqref{eq:conv1}--\eqref{eq:conv2} gives $|Z| \le \ell E + (1 - \ell)(1 - a)E = [1 - a(1 - \ell)]E \le E$ and $|Z - Y| \le \ell a E + (1 - \ell)E = [1 - \ell(1 - a)]E \le E$; since $|Y| \le E$, $E(Y, Z) \le E$.
+
+For~(b), applying~\eqref{eq:conv1}--\eqref{eq:conv2} to $(Y, Z, W, \beta, \tau)$ expresses $W$ and $W - Z$ as convex combinations (weights $\tau, 1 - \tau$) of four brackets. Using $\eta \le \beta \le 1 - \eta$ and $0 \le \kappa \le 1$, we bound each bracket:
+\begin{align*}
+|(1 - \beta)Z + \beta Y| &\le (1 - \beta)(1 - \kappa)E + \beta E = \bigl[1 - (1 - \beta)\kappa\bigr]E \le (1 - \eta\kappa)E,\\
+|(1 - \beta)(Z - Y)| &\le (1 - \beta)E \le (1 - \eta)E \le (1 - \eta\kappa)E,\\
+|\beta(Y - Z)| &\le \beta E \le (1 - \eta)E \le (1 - \eta\kappa)E,\\
+|-\bigl(\beta Z + (1 - \beta)Y\bigr)| &\le \beta(1 - \kappa)E + (1 - \beta)E = (1 - \beta\kappa)E \le (1 - \eta\kappa)E.
+\end{align*}
+Convexity of $|\cdot|$ yields $|W| \le (1 - \eta\kappa)E$ and $|W - Z| \le (1 - \eta\kappa)E$.
+\end{proof}
+
+\begin{lemma}[Slope Bounds and Good-Step Alternation]\label{lem:slopes}
+(\lean{Case181Parity.eta\_bounds}, \lean{Case181Parity.\allowbreak height\_pair}, \lean{Case99Parity.height\_gain}.) Let $\eta, \delta_0$ be defined by~\eqref{eq:rate-consts} and $\Hbar := e^{-\Emax/2}$. Along $(t_n)$, for every $n \ge -2$:
+\begin{enumerate}[label=(\alph*)]
+\item $E_{n+1} \le E_n$, $|X_n| \le E_n \le \Emax$, and the denominator slope $a_n$ satisfies $\eta \le a_n \le 1 - \eta$;
+\item $H_n \ge h_n$, $H_n H_{n+1} \ge h_n h_{n+1} = e^{X_n} \ge e^{-\Emax} = \Hbar^2$, and hence either $H_n \ge \Hbar$ or $H_{n+1} \ge \Hbar$;
+\item whenever $H_n \ge \Hbar$, the numerator slope $\ell_n$ satisfies $1 - \ell_n \ge \delta_0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Applying Lemmas~\ref{lem:five-Z} and~\ref{lem:convex-prop}(a) to $(t_n, \dots, t_{n+4})$ gives $E_{n+1} \le E_n$ and hence $|X_n| \le E_n \le E_{-2} = \Emax$ by induction. Since $\xi_n \in [\min(X_n, X_{n+1}), \max(X_n, X_{n+1})] \subseteq [-\Emax, \Emax]$, we have $e^{-\Emax} \le e^{\xi_n} \le e^{\Emax}$, so
+\[
+a_n = \frac{p\,e^{\xi_n}}{1 - p + p\,e^{\xi_n}} \ge \frac{p\,e^{-\Emax}}{1 - p + p\,e^{\Emax}} \ge \eta, \qquad
+1 - a_n = \frac{1 - p}{1 - p + p\,e^{\xi_n}} \ge \frac{1 - p}{1 - p + p\,e^{\Emax}} \ge \eta,
+\]
+proving~(a). For~(b), $s \ge 0$ implies $H_n = (s + t_{n+1})/t_n \ge t_{n+1}/t_n = h_n > 0$, and $h_n h_{n+1} = t_{n+2}/t_n = e^{X_n} \ge e^{-\Emax} = \Hbar^2$; if both $H_n < \Hbar$ and $H_{n+1} < \Hbar$, then $H_n H_{n+1} < \Hbar^2$, a contradiction. For~(c), $\zeta_n \le \max(0, X_n) \le \Emax$ gives $e^{\zeta_n} \le e^{\Emax}$; since $u \mapsto u/(u + m)$ is increasing on $(0, \infty)$ for $m > 0$, $H_n \ge \Hbar$ yields
+\[
+1 - \ell_n = \frac{H_n}{H_n + e^{\zeta_n}} \ge \frac{H_n}{H_n + e^{\Emax}} \ge \frac{\Hbar}{\Hbar + e^{\Emax}} = \delta_0. \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:rate}]
+(a) Monotonicity $E_{n+1} \le E_n$ holds by Lemma~\ref{lem:slopes}(a). Since $0 < \eta \le \frac{1}{2}$ and $0 < \delta_0 < 1$, we have $\kappa := \eta\delta_0 \in (0, \frac{1}{2}) \subset (0, 1]$ and $q = 1 - \eta\kappa = 1 - \eta^2 \delta_0 \in (0, 1)$. Suppose first that $H_n \ge \Hbar$. By Lemma~\ref{lem:convex-prop}(a) and Lemma~\ref{lem:slopes}(a,c),
+\[
+|X_{n+2}| \le \bigl[1 - a_n(1 - \ell_n)\bigr] E_n \le (1 - \kappa) E_n.
+\]
+Since $|X_{n+1}| \le E_n$ and $|X_{n+2} - X_{n+1}| \le E_{n+1} \le E_n$, applying Lemma~\ref{lem:convex-prop}(b) to step $n+1$ ($\beta = a_{n+1} \in [\eta, 1 - \eta]$, $\tau = \ell_{n+1} \in (0, 1)$) gives $|X_{n+3}| \le (1 - \eta\kappa) E_n = q E_n$ and $|X_{n+3} - X_{n+2}| \le q E_n$, while $|X_{n+2}| \le (1 - \kappa) E_n \le (1 - \eta\kappa) E_n = q E_n$. Thus $E_{n+2} \le q E_n$ whenever $H_n \ge \Hbar$. For general $n \ge -2$, Lemma~\ref{lem:slopes}(b) gives either $H_n \ge \Hbar$ (so $E_{n+3} \le E_{n+2} \le q E_n$) or $H_{n+1} \ge \Hbar$ (so $E_{n+3} \le q E_{n+1} \le q E_n$).
+
+(b) Write $n + 2 = 3m + j$ with $m \ge 0$ and $j \in \{0, 1, 2\}$. Iterating $E_{k+3} \le q E_k$ $m$ times from $j - 2$ and using $E_{j-2} \le \Emax$ gives
+\begin{equation}\label{eq:block-q}
+E_{3m + j - 2} \le q^m E_{j-2} \le q^m \Emax.
+\end{equation}
+Since $r = q^{1/3} \in (0, 1)$ and $3m = n + 2 - j \ge n$, we have $q^m = r^{3m} \le r^n = r^{-2} r^{n+2}$, proving $E_n \le (\Emax/r^2) r^{n+2}$. Summing $|X_{3m + j - 2}| \le E_{3m + j - 2} \le q^m \Emax$ over $j \in \{0, 1, 2\}$ and $m \ge 0$ yields
+\[
+\sum_{n = -2}^{\infty} |X_n| = \sum_{m = 0}^{\infty} \bigl(|X_{3m-2}| + |X_{3m-1}| + |X_{3m}|\bigr) \le \sum_{m = 0}^{\infty} 3\,\Emax\,q^m = \frac{3\,\Emax}{1 - q} < \infty. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Coefficient Scaling; \lean{Case181Parity.orbit\_of\_four\_coefficients}]\label{lem:coeff}
+If $(x_n)_{n \ge -2}$ is a positive solution of~\eqref{eq:five-param} with $\alpha \ge 0$, $\gamma = \delta > 0$, and $B, D > 0$, then $t_n := \frac{B + D}{\delta} x_n$ solves~\eqref{eq:t-rec} with $p = \frac{B}{B + D} \in (0, 1)$ and $s = \frac{\alpha(B + D)}{\delta^2} \ge 0$.
+\end{lemma}
+\begin{proof}
+Substituting $x_k = \frac{\delta}{B + D} t_k$ into~\eqref{eq:five-param} at $\gamma = \delta$ gives numerator $\alpha + \frac{\delta^2}{B + D}(t_{n-1} + t_{n-2}) = \frac{\delta^2}{B + D}(s + t_{n-1} + t_{n-2})$ and denominator $\frac{\delta}{B + D}(B t_n + D t_{n-2}) = \delta(p t_n + (1 - p) t_{n-2})$; multiplying the quotient by $(B + D)/\delta$ yields~\eqref{eq:t-rec}.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:unified}, \ref{thm:case99}(a--c), and~\ref{thm:case181}]
+For Theorem~\ref{thm:unified}(a), fix $j \in \{0, 1\}$ and set $\sigma_k := \log x_{2k + j}$ ($k \ge -1$). Since $\sigma_{k+1} - \sigma_k = X_{2k+j}$ and $\sum_{k \ge -1} |X_{2k+j}| \le \sum_{n \ge -2} |X_n| < \infty$ by Theorem~\ref{thm:rate}(b), $(\sigma_k)$ is Cauchy in $\R$ and converges to a finite limit $L_j \in \R$. Continuity of $\exp$ gives $x_{2k} \to U := e^{L_0} > 0$ and $x_{2k+1} \to V := e^{L_1} > 0$. Clearing denominators in~\eqref{eq:crit} at $n = 2k$ and $n = 2k + 1$,
+\[
+x_{2k+1}(B x_{2k} + x_{2k-2}) = \alpha + x_{2k-1} + x_{2k-2}, \qquad x_{2k+2}(B x_{2k+1} + x_{2k-1}) = \alpha + x_{2k} + x_{2k-1},
+\]
+and letting $k \to \infty$ gives $V(B U + U) = \alpha + V + U$ and $U(B V + V) = \alpha + U + V$, both equivalent to $(1 + B) U V = \alpha + U + V$ since $U, V > 0$.
+
+For Theorem~\ref{thm:unified}(b), Lemma~\ref{lem:coeff} reduces~\eqref{eq:five-param} at $\gamma = \delta$ to~\eqref{eq:t-rec} via $t_n = \frac{B + D}{\delta} x_n$, whose parities converge to $u, v > 0$ satisfying $u v = s + u + v$; rescaling $U = \frac{\delta}{B + D} u$, $V = \frac{\delta}{B + D} v$ yields $(B + D) U V = \alpha + \delta(U + V)$ and both five-coefficient cycle equations.
+
+For Theorem~\ref{thm:unified}(c), since $\log x_{2k} \to \log U$ and $\log x_{2k+1} \to \log V$, both parity sequences in $\R$ are bounded below and above, say $a \le \log x_n \le b$ for all $n \ge -2$, so $0 < e^a \le x_n \le e^b$. Setting $p_n := U$ ($n$ even) and $p_n := V$ ($n$ odd) gives $p_{n+2} = p_n$ and $x_n - p_n \to 0$, proving Theorems~\ref{thm:case99}(a--c) ($\alpha = 0$) and~\ref{thm:case181} ($\alpha > 0$).
+\end{proof}
+
+\section{Subcritical Boundedness, Hyperbola Geometry, and Prime Two-Cycle Criteria}\label{sec:selection-criteria}
+
+\subsection{Subcritical Boundedness ($0 < \gamma < 1$, Theorem~\ref{thm:case99}(d))}
+
+\noindent\textbf{Geometric intuition.}
+When $\alpha = 0$ and $0 < \gamma < 1$ in~\eqref{eq:norm-gamma}, the logarithmic energy $E_n$ is no longer monotone, so a direct parity-window argument is needed (formalized in \lean{PositiveBounds.lean}, \lean{PositiveWindows.lean}, and \lean{PositiveRun.lean}). First, adjacent sums $y_n + y_{n+1}$ stay bounded away from~$0$, preventing two consecutive terms from collapsing simultaneously and yielding a uniform positive floor $y_n \ge m_0 > 0$. Second, whenever one parity stays above a high threshold $R \gg 1$ for $2J$ consecutive returns, the opposing low parity ratchets upward geometrically past $\theta = \frac{\gamma}{B+1} + \frac{1-\gamma}{2} > \frac{\gamma}{B+1}$, turning the next high-parity step into a strict affine contraction $H_{s+2J+1} \le 1 + c H_{s+2J}$ with $c = \frac{\gamma}{(B+1)\theta} < 1$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:case99}(d)]
+By Lemma~\ref{lem:coeff} at $\alpha = 0$ ($y_n = (D/\delta) x_n$), it suffices to treat $y_{n+3} = (\gamma y_{n+1} + y_n)/(B y_{n+2} + y_n)$ with $B > 0$ and $0 < \gamma \le 1$; the critical endpoint $\gamma = 1$ (including Open Problem~5.99.1 at $\gamma = B = 1$) is already covered by Theorem~\ref{thm:unified}(c), so assume $0 < \gamma < 1$.
+
+\emph{Step 1: Adjacent-sum persistence and uniform positive lower bound (\lean{PositiveBounds.\allowbreak lower\_bound}).}
+Put $s_0 := \min\{1,\, \gamma/B,\, y_0 + y_1,\, y_1 + y_2\} > 0$. Suppose $y_{n+1} + y_{n+2} \ge s_0$. If $y_{n+2} \ge s_0$, then $y_{n+2} + y_{n+3} > s_0$ trivially; if $y_{n+2} < s_0$, then $B y_{n+2} \le B s_0 \le \gamma$, $s_0 - y_{n+2} \le y_{n+1}$, and $s_0 - y_{n+2} \le s_0 \le 1$, so
+\[
+(B y_{n+2} + y_n)(s_0 - y_{n+2}) \le \gamma(s_0 - y_{n+2}) + y_n(s_0 - y_{n+2}) \le \gamma y_{n+1} + y_n \implies y_{n+2} + y_{n+3} \ge s_0.
+\]
+By induction, $y_n + y_{n+1} \ge s_0$ for all $n \ge 0$. Next set $r_0 := 1 - \frac{B\gamma}{B+1} > 0$ (since $\gamma < 1$), $t_0 := \min(r_0/2, \gamma) > 0$, and $m_0 := \min\{y_0, y_1, y_2, y_3, r_0/2, s_0 t_0 / B\} > 0$. Whenever $y_n \ge m_0$ and $y_{n+2} \ge m_0$, we have $B y_{n+2} + y_n \ge (B + 1) m_0$, whence $m_0 y_{n+3} \le \frac{\gamma}{B+1} y_{n+1} + m_0$. Using $t_0(y_{n+1} + y_{n+2}) \ge t_0 s_0 \ge B m_0$, $t_0 \le r_0 - m_0$, and $t_0 \le \gamma$, we obtain
+\[
+m_0(B y_{n+3} + y_{n+1}) \le \left(\frac{B\gamma}{B+1} + m_0\right) y_{n+1} + B m_0 \le (1 - t_0) y_{n+1} + t_0(y_{n+1} + y_{n+2}) \le y_{n+1} + \gamma y_{n+2},
+\]
+so $y_{n+4} = (\gamma y_{n+2} + y_{n+1})/(B y_{n+3} + y_{n+1}) \ge m_0$. Strong induction gives $y_n \ge m_0 > 0$ for all $n \ge 0$.
+
+\emph{Step 2: Finite low-parity warmup and high-parity window cap (\lean{Positive\allowbreak Bounds.\allowbreak bounded\_\allowbreak subcritical}).}
+Put $\theta := \frac{\gamma}{B+1} + \frac{1-\gamma}{2} > \frac{\gamma}{B+1}$, $R := 1 + \frac{2 B \theta}{1 - \gamma} > 0$, and $m := \min(m_0, \theta) > 0$. A direct algebraic check gives $D_\theta := B\gamma + (1 + B/R)(B+1)\theta < B + 1$, so $f := (B + 1)/D_\theta > 1$. Fix either parity $i \in \{0, 1\}$, and write $L_k := y_{2k+i} \ge m$ and $H_k := y_{2k+i+1} \ge m$. Whenever $L_k, L_{k+1} \ge w$ ($0 < w \le \theta$) and $H_k \ge R$, substituting the formula for $H_{k+1}$ into $L_{k+2} = (\gamma L_{k+1} + H_k)/(B H_{k+1} + H_k)$ yields
+\[
+\begin{aligned}
+L_{k+2} &\ge \frac{H_k}{B\,\frac{\gamma H_k + L_k}{B L_{k+1} + L_k} + H_k} = \frac{B L_{k+1} + L_k}{B\gamma + B L_{k+1} + L_k + B L_k / H_k} \\
+&\ge \frac{(B + 1) w}{B\gamma + (1 + B/R)(B+1) w} \ge \min(\theta,\, f w).
+\end{aligned}
+\]
+Choosing $J \in \N$ with $f^J m \ge \theta$, any run of $2J + 1$ consecutive indices $H_{s}, \dots, H_{s+2J} \ge R$ drives $L_{s+2J}, L_{s+2J+1} \ge \theta$, at which point $H_{s+2J+1} = (\gamma H_{s+2J} + L_{s+2J})/(B L_{s+2J+1} + L_{s+2J}) \le 1 + c H_{s+2J}$ with $c := \frac{\gamma}{(B+1)\theta} < 1$. Meanwhile, at every step $k$, $L_k, L_{k+1} \ge m$ gives $H_{k+1} \le 1 + \frac{\gamma}{(B+1)m} H_k \le K_0 H_k$ with $K_0 := 1 + \frac{1}{m} + \frac{\gamma}{(B+1)m} \ge 1$. Inducting on $k$ shows $H_k \le \max\bigl(\frac{1}{1-c},\, \max(R, H_0) K_0^{2J+1}\bigr)$ for all $k \ge 0$ (\lean{PositiveBounds.from\_windows}), bounding both parities of $(y_n)$.
+\end{proof}
+
+\subsection{Hyperbola Geometry and Non-Equilibrium Prime Two-Cycle Criteria (Proof of Theorem~\ref{thm:selection-criteria})}
+
+\begin{proof}[Proof of Theorem~\ref{thm:selection-criteria}]
+(a) Multiply $(1 + B) U V = \alpha + U + V$ by $1 + B$ and put $u = (1 + B)U > 0$, $v = (1 + B)V > 0$:
+\begin{equation}\label{eq:uv-hyperbola}
+(u - 1)(v - 1) = 1 + (1 + B)\alpha \ge 1.
+\end{equation}
+Since $u v - u - v = (1 + B)\alpha \ge 0$, neither $u \le 1$ (which would imply $u v \le v < u + v$) nor $v \le 1$ can occur; thus $u > 1$ and $v > 1$, i.e.\ $U, V > \frac{1}{1+B}$, and solving $(1 + B)U V - V = \alpha + U$ gives $V = \frac{\alpha + U}{(1 + B)U - 1}$. Moreover, $U = V$ holds in~\eqref{eq:uv-hyperbola} if and only if $(u - 1)^2 = 1 + (1 + B)\alpha$; since $u - 1 > 0$, this is equivalent to $u = 1 + \sqrt{1 + \alpha(1 + B)}$, i.e.\ $U = \bar{x}_{\alpha, B}$. Conversely, any $U > \frac{1}{1+B}$ makes $V = \frac{\alpha + U}{(1 + B)U - 1} > 0$ satisfy $(1 + B)U V = \alpha + U + V$, hence both cycle equations in~\eqref{eq:cycle-rel}.
+
+(b) For every integer $K \ge 1$, telescoping the parity log-ratios $X_{2k} = \log(x_{2k+2}/x_{2k})$ and $X_{2k+1} = \log(x_{2k+3}/x_{2k+1})$ for $-1 \le k \le K - 2$ gives
+\[
+\left|\log\frac{x_{2K-2}}{x_{-2}}\right| + \left|\log\frac{x_{2K-1}}{x_{-1}}\right| = \left|\sum_{k=-1}^{K-2} X_{2k}\right| + \left|\sum_{k=-1}^{K-2} X_{2k+1}\right| \le \sum_{n=-2}^{2K-3} |X_n| \le \frac{3\,\Emax}{1 - q}
+\]
+by Theorem~\ref{thm:rate}(b). Letting $K \to \infty$ proves~\eqref{eq:log-encl}. If $U = V$, the triangle inequality gives
+\[
+\left|\log\frac{x_{-1}}{x_{-2}}\right| = \left|\log\frac{U}{x_{-2}} - \log\frac{U}{x_{-1}}\right| \le \left|\log\frac{U}{x_{-2}}\right| + \left|\log\frac{V}{x_{-1}}\right| \le \frac{3\,\Emax}{1 - q},
+\]
+contradicting $\frac{3\,\Emax}{1 - q} < |\log(x_{-1}/x_{-2})|$. (At any prime two-cycle $(U_0, V_0, U_0)$ with $U_0 \ne V_0$, $\Emax = 0$ and $q = 1 - \eta^2 \delta_0 < 1$, so $\frac{3\,\Emax}{1 - q} = 0 < |\log(V_0/U_0)|$, and continuity of $\Emax, q$ on $(0, \infty)^3$ yields an open neighborhood around $(U_0, V_0, U_0)$ on which $U \ne V$.)
+
+(c) Let $\alpha = 0$ and put $K_B := 2\max(1, B+1, 1/B) \ge 2$, $V_B := K_B^2 \ge 4$, $T_B := \frac{V_B}{(B+1)V_B - 1} \in (0, 1]$ ($T_B < V_B$), $\rho := K_B^{30}$, and $N := \lceil K_B^6 \rceil$ (\lean{JournalSeparation} in \lean{Separation.lean}). Since $2N + 10 \le 2 K_B^6 + 12 \le 10 K_B^{30} = 10\rho$, the hypothesis $x_{-1} \ge M \ge \rho^\rho = K_B^{30\rho}$ implies $h := x_{-1}^{1/3} \ge K_B^{10\rho} \ge K_B^{2N+10}$, while $x_{-2}, x_0 \le h$. Tracking the first four iterates (\lean{enters}):
+\begin{itemize}
+\item $B x_0 + x_{-2} \le (B + 1) h \le K_B h$, so $x_1 = (x_{-1} + x_{-2})/(B x_0 + x_{-2}) \ge h^3 / (K_B h) = h^2 / K_B$, and $B x_1 \ge B h^2 / K_B \ge h$ (since $B K_B \ge 2$ and $h \ge K_B^2$);
+\item $x_2 = (x_0 + x_{-1})/(B x_1 + x_{-1}) \le (h + x_{-1})/(h + x_{-1}) = 1$;
+\item $B x_2 + x_0 \le B + h \le K_B h$, so $x_3 = (x_1 + x_0)/(B x_2 + x_0) \ge (h^2/K_B)/(K_B h) = h/K_B^2 \ge K_B^{2N+6}$;
+\item $B x_3 \ge B K_B \ge 1 \ge x_2$, so $x_4 = (x_2 + x_1)/(B x_3 + x_1) \le 1$.
+\end{itemize}
+Now follow $L_j := x_{2j+2}$ and $H_j := x_{2j+3}$ ($j \ge 0$), starting from $L_0, L_1 \le 1$ and $H_0 \ge K_B^{2N+6}$. As long as $L_i, L_{i+1} \le u \in [T_B, 1]$ and $H_i \ge K_B^5$ (\lean{descent}), putting $D := (B+1)u \le K_B$ gives $H_{i+1} = (H_i + L_i)/(B L_{i+1} + L_i) \ge H_i / D \ge H_i / K_B$, and substituting $H_{i+1} \ge H_i/D$ into $L_{i+2} = (L_{i+1} + H_i)/(B H_{i+1} + H_i)$ gives
+\[
+L_{i+2} \le \frac{(1 + u/H_i) D}{D + B} = u - \frac{u(D - 1 - D/H_i)}{D + B} \le u - \frac{1}{K_B^6}
+\]
+(using $D - 1 \ge (B+1)T_B - 1 = T_B/V_B \ge K_B^{-3}$ and $D/H_i \le K_B^{-4} \le \frac{1}{2} K_B^{-3}$). Applying $N = \lceil K_B^6 \rceil$ pairs of steps (\lean{finite\_entry}) drives $L_{2N}, L_{2N+1} \le \max(T_B, 1 - N/K_B^6) = T_B$ while retaining $H_{2N} \ge K_B^6 \ge V_B$. Once $L_m, L_{m+1} \le T_B$ and $H_m \ge V_B$ (\lean{invariant}), $(B+1)T_B V_B = V_B + T_B$ forces $H_{m+1} \ge (V_B + T_B)/((B+1)T_B) = V_B$ and $L_{m+2} \le (T_B + H_m)/(B V_B + H_m) \le T_B$ for all subsequent $m \ge 2N$. Passing to the limit yields $U \le T_B < V_B \le V$.
+
+(d) Direct substitution verifies that $(\frac{3}{1+B}, \frac{3}{2(1+B)})$ solves~\eqref{eq:cycle-rel} for $\alpha = 0$, $(\frac{2}{1+B}, \alpha + \frac{2}{1+B})$ solves~\eqref{eq:cycle-rel} for $\alpha > 0$, and the constant sequence $\bar{x}_{\alpha, B}$ solves~\eqref{eq:crit} for all $\alpha \ge 0, B > 0$.
+\end{proof}
+
+\section{Normal Hyperbolicity, Quantitative Lipschitz Continuity, and Real-Analytic Isochron Foliation}\label{sec:hyperbolicity}
+
+\subsection{Exact Two-Step Jacobian and Jury Stability Along $\Hhyp_{\alpha, B}$ (Proof of Theorem~\ref{thm:hyperbolicity})}
+
+\noindent\textbf{Geometric intuition.}
+Why does the cycle-selection map $\Phi_\infty(x_{-2}, x_{-1}, x_0) = (U, V)$ enjoy $C^\omega$ smoothness and explicit Lipschitz bounds on every compact set without requiring non-explicit \L{}ojasiewicz exponents? Because along the entire one-dimensional period-two curve $\Mman_{\alpha, B} = \{(U, V, U) : (U, V) \in \Hhyp_{\alpha, B}\} \subset (0, \infty)^3$, the two-step map $G = T^2$ is \emph{strictly normally hyperbolic}: one eigenvalue $\mu_1 = 1$ points along $\Mman_{\alpha, B}$, while both transverse eigenvalues $\mu_2, \mu_3$ lie strictly inside the open unit disk $\{|z| < 1\}$ at every single point of $\Hhyp_{\alpha, B}$, arbitrarily far out along both asymptotic branches $U \downarrow \frac{1}{1+B}$ and $U \to \infty$. Conjugating $\mathrm{D}G(U, V, U)$ by $\operatorname{diag}(U, V, U)$ (which corresponds to passing to logarithmic coordinates $w_i = \log x_i$) converts the two-step Jacobian into a product of two companion matrices whose characteristic polynomial factors cleanly over $\mathbb{Z}[p, a_u, a_v]$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:hyperbolicity}]
+(a) For any $x = (a, b, c) \in \R^3$ with $B c + a \ne 0$, the third component $F(a, b, c) = (\alpha + b + a)/(B c + a)$ of $T$ is a quotient of affine functions with partial derivatives
+\[
+\frac{\partial F}{\partial a}(a, b, c) = \frac{B c - \alpha - b}{(B c + a)^2}, \qquad
+\frac{\partial F}{\partial b}(a, b, c) = \frac{1}{B c + a}, \qquad
+\frac{\partial F}{\partial c}(a, b, c) = \frac{-B(\alpha + b + a)}{(B c + a)^2}.
+\]
+Thus $T$ is Fr\'echet differentiable at $(a, b, c)$ with Jacobian matrix
+\[
+J_T(a, b, c) = \begin{pmatrix}
+0 & 1 & 0 \\
+0 & 0 & 1 \\
+\dfrac{B c - \alpha - b}{(B c + a)^2} & \dfrac{1}{B c + a} & \dfrac{-B(\alpha + b + a)}{(B c + a)^2}
+\end{pmatrix}
+\]
+(\lean{NormalHyperbolicity.hasFDerivAt\_stepMap}). At $(U, V) \in \Hhyp_{\alpha, B}$, $(1 + B)U V = \alpha + U + V$ implies $T(U, V, U) = (V, U, V)$ and $T(V, U, V) = (U, V, U)$, so $G(x_*) = x_*$ for $x_* = (U, V, U)$. By the chain rule (\lean{NormalHyperbolicity.hasFDerivAt\_twoStepMap}), $G$ is Fr\'echet differentiable at $x_*$ with Jacobian matrix $J = J_T(V, U, V) J_T(U, V, U)$.
+
+Using $B U + U = u$, $\alpha + V + U = u V$, and $B U - \alpha - V = u(1 - V)$ (and symmetrically for $V$), let $D_U := \operatorname{diag}(U, V, U)$. Conjugating $J_T(U, V, U)$ and $J_T(V, U, V)$ into logarithmic coordinates gives
+\[
+\operatorname{diag}(V^{-1}, U^{-1}, V^{-1})\,J_T(U, V, U)\,\operatorname{diag}(U, V, U)
+= \begin{pmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ p - a_v & 1 - a_u & -p \end{pmatrix} =: J_{\mathrm{even}},
+\]
+and $\operatorname{diag}(U^{-1}, V^{-1}, U^{-1})\,J_T(V, U, V)\,\operatorname{diag}(V, U, V) =: J_{\mathrm{odd}}$ (obtained by swapping $a_u \leftrightarrow a_v$). Multiplying the two relations yields $J = D_U M D_U^{-1}$ (\lean{NormalHyperbolicity.\allowbreak twoStepJac\_eq\_\allowbreak conj\_logMat}), where
+\begin{equation}\label{eq:M-log}
+M := J_{\mathrm{odd}} J_{\mathrm{even}} = \begin{pmatrix}
+0 & 0 & 1 \\
+p - a_v & 1 - a_u & -p \\
+-p(p - a_v) & (p - a_u) - p(1 - a_u) & (1 - a_v) + p^2
+\end{pmatrix}.
+\end{equation}
+Applying $M$ to $w_{\mathrm{log}} := (a_u, -a_v, a_u)^\top$ gives $(a_u,\, (p - a_v)a_u - (1 - a_u)a_v - p a_u,\, -p(p - a_v)a_u - (p - a_u - p + p a_u)a_v + (1 - a_v + p^2)a_u)^\top = (a_u, -a_v, a_u)^\top$. Multiplying by $D_U$ shows that $J = D_U M D_U^{-1}$ fixes $D_U w_{\mathrm{log}} = (U - \frac{1}{1+B}, -(V - \frac{1}{1+B}), U - \frac{1}{1+B})^\top = w_{\mathrm{tan}}$, which is nonzero since $U > \frac{1}{1+B}$ by Theorem~\ref{thm:selection-criteria}(a).
+
+Since $J = D_U M D_U^{-1}$ is similar to $M$, $\det(z I_3 - J) = \det(z I_3 - M)$. Expanding $\det(z I_3 - M)$ from~\eqref{eq:M-log} gives:
+\begin{itemize}
+\item $\operatorname{tr} M = 0 + (1 - a_u) + (1 - a_v + p^2) = 1 + \tau$;
+\item sum of $2 \times 2$ principal minors: $p(p - a_v) + (1 - a_u)(1 - a_v + p^2) + p(p - a_u - p(1 - a_u)) = (1 - a_u)(1 - a_v) + p(2p - a_u - a_v) = \tau + \Delta$;
+\item $\det M = 1 \cdot \bigl[(p - a_v)((p - a_u) - p(1 - a_u)) + p(p - a_v)(1 - a_u)\bigr] = (p - a_u)(p - a_v) = \Delta$.
+\end{itemize}
+Therefore $\det(z I_3 - J) = z^3 - (1 + \tau) z^2 + (\tau + \Delta) z - \Delta = (z - 1)(z^2 - \tau z + \Delta)$.
+
+(b) By Theorem~\ref{thm:selection-criteria}(a), $u > 1$ and $v > 1$, so $a_u = 1 - 1/u \in (0, 1)$ and $a_v = 1 - 1/v \in (0, 1)$, while $p = B/(1 + B) \in (0, 1)$. Thus $|p - a_u| < 1$ and $|p - a_v| < 1$, giving $|\Delta| = |p - a_u||p - a_v| < 1$. Next, expanding~\eqref{eq:tau-delta} yields the two exact polynomial identities
+\begin{align*}
+1 + \Delta - \tau &= (1 - p)(a_u + a_v) + a_u a_v > 0,\\
+1 + \Delta + \tau - \bigl((1 - p)^2 + p^2\bigr) &= (1 - a_u)(1 - a_v) + p\bigl((1 - a_u) + (1 - a_v)\bigr) > 0,
+\end{align*}
+together with $(1 - p)^2 + p^2 = \frac{1}{2} + 2(p - \frac{1}{2})^2 \ge \frac{1}{2}$, proving~\eqref{eq:jury}. In particular, $1^2 - \tau\cdot 1 + \Delta = 1 + \Delta - \tau > 0$, so $z = 1$ is not a root of $z^2 - \tau z + \Delta = 0$.
+
+Finally, let $z = x + i y \in \C$ ($x, y \in \R$) satisfy $z^2 - \tau z + \Delta = 0$ (\lean{NormalHyperbolicity.\allowbreak norm\_lt\_one\_\allowbreak of\_jury\_quadratic}). Taking real and imaginary parts gives
+\[
+x^2 - y^2 - \tau x + \Delta = 0 \qquad \text{and} \qquad (2x - \tau) y = 0.
+\]
+If $y \ne 0$, then $x = \tau/2$, so $|z|^2 = x^2 + y^2 = 2x^2 - \tau x + \Delta = \Delta < 1$. If $y = 0$, then $x^2 - \tau x + \Delta = 0$. Could $x \ge 1$? Then $x - 1 \ge 0$, $x - \Delta > 1 - 1 = 0$, and $(1 + \Delta - \tau) x > 0$, contradicting the identity $(x - 1)(x - \Delta) + (1 + \Delta - \tau) x = x^2 - \tau x + \Delta = 0$. Could $x \le -1$? Then $x + 1 \le 0$ and $x + \Delta < -1 + 1 = 0$, so $(x + 1)(x + \Delta) \ge 0$ while $-(1 + \Delta + \tau) x > 0$, contradicting $(x + 1)(x + \Delta) - (1 + \Delta + \tau) x = x^2 - \tau x + \Delta = 0$. Hence $-1 < x < 1$, giving $|z|^2 = x^2 < 1$ and $|z| < 1$ in all cases.
+\end{proof}
+
+\subsection{Discrete Gr\"onwall Bounds, Compact-Box Lipschitz Continuity, and Isochrons}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gronwall}]
+(a) Since $C \ge 0$ and $r \ge 0$, each factor satisfies $0 < 1 + C r^k \le \exp(C r^k)$. Multiplying over $0 \le k < m$ and using $0 \le r < 1$ gives
+\[
+\prod_{k=0}^{m-1} (1 + C r^k) \le \exp\!\left(C \sum_{k=0}^{m-1} r^k\right) = \exp\!\left(C\,\frac{1 - r^m}{1 - r}\right) \le \exp\!\left(\frac{C}{1 - r}\right).
+\]
+
+(b) Fix $m \ge 0$ and $v \in E$, and note $C_2 \ge \|A^0\| \ge 0$. For each $0 \le N \le m$ and $w \in E$, define the finite-horizon adapted seminorm
+\[
+\Phi_N(w) := \max_{0 \le j \le N} \|A^j w\|.
+\]
+Clearly $\Phi_0(w) = \|w\|$ and $\Phi_m(v) \le C_2 \|v\|$. For any $0 \le N < m$, $k \ge 0$, and $0 \le j \le N$,
+\[
+\begin{aligned}
+\|A^j(A + E_k)w\| &\le \|A^{j+1} w\| + \|A^j\| \cdot \|E_k\| \cdot \|w\| \\
+&\le \Phi_{N+1}(w) + C_2 \|E_k\| \Phi_{N+1}(w) = \bigl(1 + C_2 \|E_k\|\bigr)\Phi_{N+1}(w),
+\end{aligned}
+\]
+since $j + 1 \le N + 1$ and $\|w\| = \|A^0 w\| \le \Phi_{N+1}(w)$. Taking the maximum over $0 \le j \le N$ yields $\Phi_N((A + E_k) w) \le (1 + C_2 \|E_k\|) \Phi_{N+1}(w)$. Inducting on $k = 0, \dots, m$ from $P_0 = \mathrm{id}_E$ gives
+\[
+\|P_m v\| = \Phi_0(P_m v) \le \left(\prod_{k=0}^{m-1} \bigl(1 + C_2 \|E_k\|\bigr)\right) \Phi_m(v) \le \left(\prod_{k=0}^{m-1} \bigl(1 + C_1 C_2 L (r^2)^k\bigr)\right) C_2 \|v\|.
+\]
+Applying part~(a) with $C = C_1 C_2 L$ and ratio $r^2 \in [0, 1)$ yields~\eqref{eq:op-gronwall}.
+\end{proof}
+
+We now assemble Theorems~\ref{thm:rate}, \ref{thm:hyperbolicity}, and~\ref{thm:gronwall} to establish the global smoothness, quantitative compact-box Lipschitz regularity, and isochron foliation of the cycle-selection map $\Phi_\infty : (0, \infty)^3 \to \Hhyp_{\alpha, B}$, $\Phi_\infty(x_{-2}, x_{-1}, x_0) := (U, V)$ (proved below as a complete analytical theorem; see Appendix~\ref{app:concordance} for the exact boundary between the Lean-verified theorems above and this infinite-horizon corollary).
+
+\begin{theorem}[Quantitative Compact-Box Lipschitz Continuity, Real-Analyticity, and Codimension-$1$ Isochrons]\label{thm:foliation}
+Fix $\alpha \ge 0$ and $B > 0$, and define $P_\infty : (0, \infty)^3 \to \Mman_{\alpha, B}$ by $P_\infty(x) := \bigl(U(x), V(x), U(x)\bigr)$ and $\Phi_\infty(x) := \bigl(U(x), V(x)\bigr) \in \Hhyp_{\alpha, B}$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Explicit compact-box Lipschitz constant.)} Let $K = [m_0, M_0]^3 \subset (0, \infty)^3$ ($0 < m_0 \le M_0$). Set $\bar{E}_K := \sup_{x \in K} E_{-2}(x) < \infty$, $\bar{q}_K := 1 - \eta(p, \bar{E}_K)^2 \delta_0(\bar{E}_K) \in (0, 1)$, $\bar{r}_K := \bar{q}_K^{1/3} \in (0, 1)$, $m_{\mathrm{box}} := m_0 \exp\!\bigl(-\frac{3\bar{E}_K}{1 - \bar{q}_K}\bigr)$, and $M_{\mathrm{box}} := M_0 \exp\!\bigl(\frac{3\bar{E}_K}{1 - \bar{q}_K}\bigr)$. Then:
+\begin{enumerate}[label=(\roman*)]
+\item Every orbit starting in $K$ remains in $B_K := [m_{\mathrm{box}}, M_{\mathrm{box}}]^3$ for all $k \ge 0$, satisfies $P_\infty(x) \in \Mman_K := \Mman_{\alpha, B} \cap B_K$, and obeys $\|G^k(x) - P_\infty(x)\|_2 \le C_1(K)\,\bar{r}_K^{2k}$ for all $k \ge 0$ with $C_1(K) := \frac{\sqrt{3}\,M_{\mathrm{box}}\,\bar{E}_K}{\bar{r}_K^2(1 - \bar{r}_K^2)}$.
+\item There exists a finite constant $C_2(K) := \sup_{p_* \in \Mman_K,\, j \ge 0} \|\mathrm{D}G(p_*)^j\|_{\mathrm{op}} < \infty$, and with $L_{DG}(K) := \sup_{y \in B_K} \|\mathrm{D}^2 G(y)\|_{\mathrm{op}} < \infty$, one has for all $m \ge 0$ and $x \in K$:
+\begin{equation}\label{eq:lip-const}
+\|\mathrm{D}(G^m)(x)\|_{\mathrm{op}} \le L_{\mathrm{Lip}}(K) := C_2(K)\,\exp\!\left(\frac{C_1(K)\,C_2(K)\,L_{DG}(K)}{1 - \bar{r}_K^2}\right) < \infty.
+\end{equation}
+\item As $m \to \infty$, $G^m \to P_\infty$ and $\mathrm{D}(G^m) \to \mathrm{D}P_\infty$ uniformly on $K$. Consequently, $\Phi_\infty$ is continuously differentiable on $(0, \infty)^3$ and satisfies
+\begin{equation}\label{eq:lip-bound}
+\|\Phi_\infty(x) - \Phi_\infty(y)\|_2 \le L_{\mathrm{Lip}}(K)\,\|x - y\|_2 \qquad \forall x, y \in K = [m_0, M_0]^3.
+\end{equation}
+\end{enumerate}
+\item \emph{(Real-analyticity and codimension-$1$ isochron foliation.)} The map $\Phi_\infty : (0, \infty)^3 \to \Hhyp_{\alpha, B}$ is real-analytic ($C^\omega$) on all of $(0, \infty)^3$. On an open tubular neighborhood $\mathcal{U}_0$ of $\Mman_{\alpha, B}$ in $(0, \infty)^3$---and more generally on the open dense full-measure complement $\Omega := \{x \in (0, \infty)^3 : \mathrm{D}\Phi_\infty(x) \ne 0\} \supseteq \mathcal{U}_0$ of a proper real-analytic critical subvariety---$\mathrm{D}\Phi_\infty(x)$ has rank~$1$, so the level sets $\mathcal{I}_{U, V} := \Phi_\infty^{-1}(U, V) \cap \mathcal{U}_0$ form a real-analytic foliation by two-dimensional stable isochron surfaces meeting $\Mman_{\alpha, B}$ transversely at $(U, V, U)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) On $K = [m_0, M_0]^3$, $x \mapsto E_{-2}(x)$ is continuous, so $\bar{E}_K < \infty$. Since $E \mapsto \eta(p, E)$ and $E \mapsto \delta_0(E)$ are positive and non-increasing on $[0, \infty)$, every $x \in K$ has $q(x) \le \bar{q}_K < 1$ and $r(x) \le \bar{r}_K < 1$. For any $x \in K$ and $k \ge 0$, telescoping $X_{2j-2} = \log(x_{2j}/x_{2j-2})$ from $x_{-2} \in [m_0, M_0]$ and $X_{2j-1} = \log(x_{2j+1}/x_{2j-1})$ from $x_{-1} \in [m_0, M_0]$ via Theorem~\ref{thm:rate}(b) gives $|\log(x_{2k-2}/x_{-2})| \le \frac{3\bar{E}_K}{1 - \bar{q}_K}$ and $|\log(x_{2k-1}/x_{-1})| \le \frac{3\bar{E}_K}{1 - \bar{q}_K}$, trapping every iterate $x_n$ ($n \ge -2$) inside $[m_{\mathrm{box}}, M_{\mathrm{box}}]$; hence $G^k(x) \in B_K$ and $P_\infty(x) \in \Mman_K$. Moreover, for each component $j \in \{0, 1, 2\}$ of $G^k(x) = (x_{2k-2}, x_{2k-1}, x_{2k})$,
+\[
+|\log G^k(x)_j - \log P_\infty(x)_j| \le \sum_{s = k}^{\infty} |X_{2s + j - 2}| \le \frac{\bar{E}_K}{\bar{r}_K^2}\sum_{s=k}^{\infty} \bar{r}_K^{2s + j} \le \frac{\bar{E}_K}{\bar{r}_K^2(1 - \bar{r}_K^2)}\,\bar{r}_K^{2k}.
+\]
+Since $|e^a - e^b| \le M_{\mathrm{box}} |a - b|$ on $(-\infty, \log M_{\mathrm{box}}]$, summing the three coordinates gives $\|G^k(x) - P_\infty(x)\|_2 \le C_1(K) \bar{r}_K^{2k}$.
+
+Next, at every $p_* = (U, V, U) \in \Mman_K$, Theorem~\ref{thm:hyperbolicity} shows that $\mathrm{D}G(p_*)$ has simple eigenvalue $\mu_1 = 1$ and transverse eigenvalues $|\mu_2|, |\mu_3| < 1$. Thus the Riesz/eigenprojection $\Pi(p_*)$ onto $\ker(\mathrm{D}G(p_*) - I_3) = \R w_{\mathrm{tan}}(p_*)$ along $\operatorname{Im}(\mathrm{D}G(p_*) - I_3)$ varies continuously with $p_* \in \Mman_K$, while $Q(p_*) := \mathrm{D}G(p_*)(I_3 - \Pi(p_*))$ has spectral radius $\rho(Q(p_*)) = \max(|\mu_2|, |\mu_3|) < 1$. By compactness of $\Mman_K$ and upper semicontinuity of spectral radius (or continuity of $\tau, \Delta$), $\bar{\rho}_K := \max_{p_* \in \Mman_K} \rho(Q(p_*)) < 1$. Choosing $\rho_1 \in (\bar{\rho}_K, 1)$, compactness of $\Mman_K$ yields $M_Q < \infty$ with $\|Q(p_*)^j\|_{\mathrm{op}} \le M_Q \rho_1^j \le M_Q$ for all $p_* \in \Mman_K$ and $j \ge 1$; since $\mathrm{D}G(p_*)^j = \Pi(p_*) + Q(p_*)^j$ for $j \ge 1$, $C_2(K) := \max\bigl(1,\, \sup_{p_* \in \Mman_K} \|\Pi(p_*)\|_{\mathrm{op}} + M_Q\bigr) < \infty$ bounds $\|\mathrm{D}G(p_*)^j\|_{\mathrm{op}}$ uniformly.
+
+For any $x \in K$, set $A := \mathrm{D}G(P_\infty(x))$ and $E_k := \mathrm{D}G(G^k(x)) - A$. By smoothness of $G$ on the convex compact box $B_K$, $\|E_k\|_{\mathrm{op}} \le L_{DG}(K) \|G^k(x) - P_\infty(x)\|_2 \le C_1(K) L_{DG}(K) (\bar{r}_K^2)^k$. By the chain rule, $P_m := \mathrm{D}(G^m)(x)$ satisfies $P_0 = I_3$ and $P_{k+1} = (A + E_k) P_k$, so Theorem~\ref{thm:gronwall}(b) proves~\eqref{eq:lip-const} for all $m \ge 0$ and $x \in K$. Writing $P_{m+1} - P_m = (A - I_3) P_m + E_m P_m$, iterating from any index $k_0$, and noting that $(A - I_3) A^n = Q(p_*)^n (Q(p_*) - (I_3 - \Pi(p_*)))$ decays as $O(\rho_1^n)$ uniformly on $\Mman_K$ while $\sum_{k \ge k_0} \|E_k\|_{\mathrm{op}} = O(\bar{r}_K^{2k_0})$ shows that $(\mathrm{D}(G^m))_{m \ge 0}$ is uniformly Cauchy on $K$. Standard calculus on the convex set $K$ implies that $P_\infty \in C^1(K, \R^3)$ with $\mathrm{D}P_\infty(x) = \lim_{m \to \infty} \mathrm{D}(G^m)(x)$ and $\|\mathrm{D}P_\infty(x)\|_{\mathrm{op}} \le L_{\mathrm{Lip}}(K)$, giving $\|P_\infty(x) - P_\infty(y)\|_2 \le L_{\mathrm{Lip}}(K) \|x - y\|_2$; since $\|\Phi_\infty(x) - \Phi_\infty(y)\|_2 \le \|P_\infty(x) - P_\infty(y)\|_2$, \eqref{eq:lip-bound} follows.
+
+(b) Fix $p_* = \gamma(U_*) \in \Mman_{\alpha, B}$, where $\gamma(w) := \bigl(w,\, \frac{\alpha + w}{(1 + B)w - 1},\, w\bigr)$ parameterizes the complexified period-two curve holomorphically near $U_* > \frac{1}{1+B}$ with $G(\gamma(w)) = \gamma(w)$ identically. Because $\mu_1 = 1$ is a simple eigenvalue of $\mathrm{D}G(\gamma(w))$, the Riesz projection $\Pi(\gamma(w))$ onto $\C\gamma'(w)$ along $\operatorname{Im}(\mathrm{D}G(\gamma(w)) - I_3) = \ker \Pi(\gamma(w))$ is holomorphic near $U_*$; choosing a basis $e_1, e_2$ of $\ker\Pi(p_*)$, $E(w) := \bigl[(I_3 - \Pi(\gamma(w)))e_1,\; (I_3 - \Pi(\gamma(w)))e_2\bigr]$ forms a holomorphic frame for $\ker\Pi(\gamma(w))$, and $(w, \eta) \mapsto z = \gamma(w) + E(w)\eta$ maps $D(U_*, \varepsilon) \times B_{\C^2}(0, \rho_0)$ biholomorphically onto an open neighborhood $W_{p_*} \subset \C^3$ of $p_*$. Since $G(\gamma(w)) = \gamma(w)$, $\Pi(\gamma(w))E(w) = 0$, and $\mathrm{D}G(\gamma(w))E(w) = E(w)\widehat{Q}(w)$ (where $\widehat{Q}(w) \in \C^{2 \times 2}$ represents $Q(\gamma(w))|_{\ker\Pi(\gamma(w))}$), Taylor expansion around $\eta = 0$ gives $w_{m+1} = w_m + O(\|\eta_m\|^2)$ and $\eta_{m+1} = \widehat{Q}(w_m)\eta_m + O(\|\eta_m\|^2)$ uniformly on $\overline{D(U_*, \varepsilon)} \times \overline{B_{\C^2}(0, \rho_0)}$. Equipping $\C^2$ with an adapted norm for $\widehat{Q}(U_*)$ so that $\|\widehat{Q}(w)\| \le \theta < 1$ across $\overline{D(U_*, \varepsilon)}$ (Theorem~\ref{thm:hyperbolicity}(b)), choosing $\delta \in (0, \rho_0)$ sufficiently small ensures for all $|w_0 - U_*| < \varepsilon/2$ and $\|\eta_0\| < \delta$ that $\|\eta_m\| \le \bigl(\frac{1 + \theta}{2}\bigr)^m \|\eta_0\|$ and $\sum_{m \ge 0} |w_{m+1} - w_m| \le C\sum_{m \ge 0} \|\eta_m\|^2 < \varepsilon/2$. This traps $G^m(z)$ inside $W_{p_*}$ on the smaller neighborhood $W'_{p_*}$ corresponding to $D(U_*, \varepsilon/2) \times B_{\C^2}(0, \delta)$ and makes $G^m$ converge uniformly on $W'_{p_*}$, by Weierstrass's theorem, to a holomorphic limit $\widetilde{P}_\infty$ agreeing with $P_\infty$ on $W'_{p_*} \cap \R^3$. Thus $P_\infty$ is real-analytic on an open neighborhood $\mathcal{U} := \bigcup_{p_* \in \Mman_{\alpha, B}} (W'_{p_*} \cap (0, \infty)^3)$ of $\Mman_{\alpha, B}$. For an arbitrary $x_0 \in (0, \infty)^3$, Theorem~\ref{thm:unified}(a) gives $G^k(x_0) \to P_\infty(x_0) \in \Mman_{\alpha, B}$, so $G^k(x_0) \in \mathcal{U}$ for some $k \ge 1$; since $P_\infty = P_\infty \circ G^k$ near $x_0$ and $G^k$ is rational with positive denominators on $(0, \infty)^3$, $P_\infty$ (and hence $\Phi_\infty$) is real-analytic everywhere on $(0, \infty)^3$. Finally, for $p_* \in \Mman_{\alpha, B}$, $P_\infty|_{\Mman_{\alpha, B}} = \mathrm{id}_{\Mman_{\alpha, B}}$ gives $\mathrm{D}P_\infty(p_*) = \lim_{m \to \infty} \mathrm{D}G(p_*)^m = \Pi(p_*)$, so $\mathrm{D}\Phi_\infty(p_*) w_{\mathrm{tan}}(p_*) = \bigl(U - \frac{1}{1+B}, -(V - \frac{1}{1+B})\bigr) \ne (0, 0)$. Since $\dim \Hhyp_{\alpha, B} = 1$, $\operatorname{rank}\mathrm{D}\Phi_\infty(x) \le 1$ everywhere, and because $\Phi_\infty$ is real-analytic on the connected open set $(0, \infty)^3$ with $\mathrm{D}\Phi_\infty|_{ \Mman_{\alpha, B}} \ne 0$, the critical locus $\{x \in (0, \infty)^3 : \mathrm{D}\Phi_\infty(x) = 0\}$ is a proper real-analytic subvariety (closed, empty interior, Lebesgue measure zero) disjoint from $\Mman_{\alpha, B}$. Consequently $\operatorname{rank}\mathrm{D}\Phi_\infty(x) = 1$ on its open dense full-measure complement $\Omega \supseteq \mathcal{U}_0$ around $\Mman_{\alpha, B}$; by the real-analytic submersion theorem, the fibers $\Phi_\infty^{-1}(U, V) \cap \mathcal{U}_0$ form a real-analytic foliation of $\mathcal{U}_0$ by two-dimensional stable manifolds.
+\end{proof}
+
+\section{Worked Examples and Remarks on Critical Transients}\label{sec:examples}
+
+\begin{example}[Side-by-Side Comparison of Cases \#99 and \#181]\label{ex:worked}
+Fix $B = 2$ ($p = \frac{2}{3}$) and initial triple $(x_{-2}, x_{-1}, x_0) = (1, 3, \frac{1}{2})$, and compare $\alpha = 0$ (Equation~\#99) against $\alpha = 1$ (Equation~\#181, $s = 3$):
+\begin{itemize}
+\item \emph{Exact rational iterates and five-term identity.}
+For $\alpha = 0$, $x_1 = 2$, $x_2 = \frac{1}{2}$, $x_3 = \frac{5}{3}$, $x_4 = \frac{15}{32}$; with $t = 3x$, $(t_{-2}, \dots, t_2) = (3, 9, \frac{3}{2}, 6, \frac{3}{2})$ has $r = \frac{1}{2}$, $v = \frac{2}{3}$, $H = h = 3$, and~\eqref{eq:five-ratio} reads $\frac{e}{c} = \frac{4}{3}\cdot\frac{6}{7}\cdot\frac{7}{8} = 1$. For $\alpha = 1$, $x_1 = \frac{5}{2}$, $x_2 = \frac{9}{16}$, $x_3 = \frac{32}{13}$; with $t = 3x$, $(t_{-2}, \dots, t_2) = (3, 9, \frac{3}{2}, \frac{15}{2}, \frac{27}{16})$ has $r = \frac{1}{2}$, $v = \frac{5}{6}$, modified height $H = (3 + 9)/3 = 4$, and~\eqref{eq:five-ratio} reads $\frac{e}{c} = \frac{5}{3}\cdot\frac{3}{4}\cdot\frac{9}{10} = \frac{9}{8}$ (whereas the unmodified height $h = 3$ would give $\frac{35}{32} \ne \frac{9}{8}$).
+\item \emph{Contraction constants and parity limits.}
+In both runs $\Emax = E_{-2} = \log 2 \approx 0.693147$ ($e^{\Emax} = 2$), giving identical guaranteed constants $\eta = \frac{1}{5}$, $\Hbar = 2^{-1/2} \approx 0.707107$, $\delta_0 = \frac{2^{-1/2}}{2^{-1/2} + 2} \approx 0.261204$, $q = 1 - \frac{1}{25}\delta_0 \approx 0.989552$, and $r = q^{1/3} \approx 0.996505$. Table~\ref{tab:worked} displays the rapid decay of $E_n$ toward the prime two-cycle limits $(U_{99}, V_{99}) \approx (0.442318627, 1.352838874)$ ($3 U_{99} V_{99} = U_{99} + V_{99} \approx 1.795157501$) and $(U_{181}, V_{181}) \approx (0.546843176, 2.414944364)$ ($3 U_{181} V_{181} = 1 + U_{181} + V_{181} \approx 3.961787540$). At $(U_{181}, V_{181})$, Theorem~\ref{thm:hyperbolicity} gives $\tau \approx 0.192033$, $\Delta \approx -0.053948$, and transverse Floquet multiplier modulus $\max(|\mu_2|, |\mu_3|) \approx 0.347347 < 1$.
+\end{itemize}
+\end{example}
+
+\begin{table}[!htbp]
+\centering
+\caption{Comparison of Equation~\#99 ($\alpha = 0$) and Equation~\#181 ($\alpha = 1$) at $B = 2$, $(x_{-2}, x_{-1}, x_0) = (1, 3, \frac{1}{2})$ (guaranteed three-step factor $q = 0.989552$; reproduced by \lean{checks/verify\_cases\_99\_181.py}).}\label{tab:worked}
+\small
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Equation~\#99 ($\alpha = 0$)} & & \multicolumn{3}{c}{Equation~\#181 ($\alpha = 1$)} \\
+\cmidrule{2-4} \cmidrule{6-8}
+$n$ & $x_n$ & $E_n$ & $E_{n+3}/E_n$ & & $x_n$ & $E_n$ & $E_{n+3}/E_n$ \\
+\midrule
+$-2$ & $1.000000$ & $0.693147$ & $0.2630$ & & $1.000000$ & $0.693147$ & $0.0396$ \\
+$-1$ & $3.000000$ & $0.405465$ & $0.2480$ & & $3.000000$ & $0.300105$ & $0.0914$ \\
+$0$  & $0.500000$ & $0.182322$ & $0.5515$ & & $0.500000$ & $0.133287$ & $0.1084$ \\
+$1$  & $2.000000$ & $0.182322$ & $0.2857$ & & $2.500000$ & $0.027431$ & $0.1590$ \\
+$2$  & $0.500000$ & $0.100541$ & $0.5181$ & & $0.562500$ & $0.027431$ & $0.1261$ \\
+$3$  & $1.666667$ & $0.100541$ & $0.2692$ & & $2.461538$ & $0.014448$ & $0.0969$ \\
+$4$  & $0.468750$ & $0.052088$ & $0.5197$ & & $0.547280$ & $0.004362$ & $0.3211$ \\
+$5$  & $1.507246$ & $0.052088$ & $0.2687$ & & $2.428421$ & $0.003459$ & $0.1318$ \\
+$10$ & $0.445980$ & $0.007228$ & $0.5159$ & & $0.546932$ & $0.000163$ & $0.3428$ \\
+$20$ & $0.442452$ & $0.000263$ & $0.5154$ & & $0.546844$ & $0.000001$ & $0.3474$ \\
+$21$ & $1.353574$ & $0.000263$ & $0.2656$ & & $2.414947$ & $0.000001$ & $0.1207$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Dependence of $q$ on $B$ and $\Emax$, Boundary Regime $B = 0$, and Neighboring Critical Equations]\label{rem:scope}
+\leavevmode
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Orbit-dependent transients.} As $B \to \infty$ or $\Emax \to \infty$, $\eta \asymp (1 + B)^{-1} e^{-2\Emax}$ and $\delta_0 \asymp e^{-3\Emax/2}$ force $1 - q = \eta^2 \delta_0 \to 0^+$. For large $B$ and strongly unbalanced initial triples, slow transients genuinely occur in~\eqref{eq:crit}, although every orbit ultimately enters the rapid normally hyperbolic regime near $\Mman_{\alpha, B}$.
+\item \emph{Boundary $B = 0$.} At $B = 0$, $p = 0$ gives $a_n = 0$ and $\eta = 0$, so Theorem~\ref{thm:rate}(a) yields $E_{n+1} \le E_n$ without contraction; period-two convergence of $x_{n+1} = (\alpha + x_{n-1} + x_{n-2})/x_{n-2}$ holds instead by Theorem~1(b) of Camouzis, Ladas, and Voulov~\cite[pp.~731--732]{CLV} (see also Patula and Voulov~\cite{PV2003} at $\alpha = 0$).
+\item \emph{Other critical members and subcritical $\gamma < 1$.} Adding a constant $A > 0$ to the denominator destroys the convex-combination form of~\eqref{eq:t-rec}, while adding $\beta x_n$ ($\beta > 0$) to the numerator breaks the $(s + b)$ cancellation in Lemma~\ref{lem:five-Z}, so $E_n$ need not be monotone when $\beta + A > 0$. Likewise, for $0 < \gamma < 1$ with $\alpha > 0$ (Conjectures~5.181.3--5.181.4 of~\cite[pp.~391--392]{CL}), global behavior remains open.
+\end{enumerate}
+\end{remark}
+
+\appendix
+
+\section{Theorem-to-Lean Concordance}\label{app:concordance}
+
+Table~\ref{tab:concordance} maps every theorem in Section~\ref{sec:intro} and the supporting lemmas of Sections~\ref{sec:contraction}--\ref{sec:hyperbolicity} to their machine-checked declarations in \lean{lean/Statement.lean} (all $27$ verified by \lean{\#statement\_constants} to use pure Mathlib4/Init types) and \lean{lean/CriticalPeriodTwo/}. Note that Theorem~\ref{thm:foliation} (infinite-horizon $C^1$/$C^\omega$ smoothness and submersion foliation built from Theorems~\ref{thm:rate}, \ref{thm:hyperbolicity}, and~\ref{thm:gronwall}), Example~\ref{ex:worked}, and Remark~\ref{rem:scope} are analytical and numerical complements to the formalization.
+
+\begin{center}
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.40\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}@{}}
+\toprule
+Paper Statement & Plain Mathlib4 Declaration (\lean{Statement.lean}) & Proof Module \\
+\midrule
+\endhead
+Non-vacuity of~\eqref{eq:crit} & \lean{CriticalPeriodTwoStatements.\allowbreak solution\_exists} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:unified}(a) ($\alpha \ge 0$ normalized) & \lean{CriticalPeriodTwoStatements.\allowbreak critical\_case\_alpha\_nonneg} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:unified}(b) ($\gamma = \delta$ 5-param) & \lean{CriticalPeriodTwoStatements.\allowbreak critical\_case\_\allowbreak original\_coefficients} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:unified}(c) ($0 < m \le x_n \le M$) & \lean{CriticalPeriodTwoStatements.\allowbreak bounded\_and\_persists\_\allowbreak at\_gamma\_eq\_delta} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:case99}(a) (Conj.~5.99.3) & \lean{CriticalPeriodTwoStatements.\allowbreak conjecture\_5\_99\_3} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:case99}(a) (printed sequence) & \lean{CriticalPeriodTwoStatements.\allowbreak conjecture\_5\_99\_3\_as\_printed} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:case99}(b) (Conj.~5.99.1(b)) & \lean{CriticalPeriodTwoStatements.\allowbreak conjecture\_5\_99\_1\_b} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:case99}(c) (\#99 4-param) & \lean{CriticalPeriodTwoStatements.\allowbreak case\_99\_original\_coefficients} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:case99}(d) (Open Prob.~5.99.1) & \lean{CriticalPeriodTwoStatements.\allowbreak open\_problem\_5\_99\_1} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:case99}(d) ($\gamma \le 1$ bounded) & \lean{CriticalPeriodTwoStatements.\allowbreak subcritical\_gamma\_le\_one\_\allowbreak boundedness} & \lean{PositiveRun.lean} \\[3pt]
+Theorem~\ref{thm:case99}(d) ($\gamma \le \delta$ bounded) & \lean{CriticalPeriodTwoStatements.\allowbreak subcritical\_gamma\_le\_delta\_\allowbreak boundedness} & \lean{PositiveRun.lean} \\[3pt]
+Theorem~\ref{thm:case181}(a) (Conj.~5.181.2) & \lean{CriticalPeriodTwoStatements.\allowbreak conjecture\_5\_181\_2} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:case181}(a) (printed sequence) & \lean{CriticalPeriodTwoStatements.\allowbreak conjecture\_5\_181\_2\_as\_printed} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:case181}(b) (\#181 5-param) & \lean{CriticalPeriodTwoStatements.\allowbreak conjecture\_5\_181\_2\_\allowbreak original\_coefficients} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:case181}(b) (\#181 persistence) & \lean{CriticalPeriodTwoStatements.\allowbreak bounded\_at\_gamma\_one} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:rate}(a) ($E_{n+3} \le q E_n$) & \lean{CriticalPeriodTwoStatements.\allowbreak energy\_contraction} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:rate}(b) ($r = q^{1/3}$ \& $\ell^1$ sum) & \lean{CriticalPeriodTwoStatements.\allowbreak energy\_geometric} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:selection-criteria}(a) (hyperbola \& $\bar{x}$) & \lean{CriticalPeriodTwoStatements.\allowbreak two\_cycle\_hyperbola\_\allowbreak characterization} & \lean{NormalHyper\allowbreak bolicity.lean} \\[3pt]
+Theorem~\ref{thm:selection-criteria}(b) (open prime set) & \lean{CriticalPeriodTwoStatements.\allowbreak prime\_two\_cycle\_of\_\allowbreak small\_initial\_energy} & \lean{Case181Parity.lean} \\[3pt]
+Theorem~\ref{thm:selection-criteria}(c) (large-middle $U < V$) & \lean{CriticalPeriodTwoStatements.\allowbreak large\_middle\_prime\_\allowbreak two\_cycle} & \lean{Separation.lean} \\[3pt]
+Theorem~\ref{thm:selection-criteria}(d) (\#99 prime cycle) & \lean{CriticalPeriodTwoStatements.\allowbreak case\_99\_limits\_can\_differ} & \lean{Statement.lean} \\[3pt]
+Theorem~\ref{thm:selection-criteria}(d) (\#181 prime cycle) & \lean{CriticalPeriodTwoStatements.\allowbreak case\_181\_limits\_can\_differ} & \lean{Statement.lean} \\[3pt]
+Theorem~\ref{thm:selection-criteria}(d) ($U = V = \bar{x}_{\alpha, B}$) & \lean{CriticalPeriodTwoStatements.\allowbreak equilibrium\_limits\_can\_coincide} & \lean{Statement.lean} \\[3pt]
+Theorem~\ref{thm:hyperbolicity}(a) ($\mathrm{D}G$ \& charpoly) & \lean{CriticalPeriodTwoStatements.\allowbreak two\_cycle\_jacobian\_charpoly} & \lean{NormalHyper\allowbreak bolicity.lean} \\[3pt]
+Theorem~\ref{thm:hyperbolicity}(b) (Jury \& $|z| < 1$) & \lean{CriticalPeriodTwoStatements.\allowbreak two\_cycle\_normal\_hyperbolicity} & \lean{NormalHyper\allowbreak bolicity.lean} \\[3pt]
+Theorem~\ref{thm:gronwall}(a) (scalar Gr\"onwall) & \lean{CriticalPeriodTwoStatements.\allowbreak discrete\_gronwall\_prod\_le\_exp} & \lean{NormalHyper\allowbreak bolicity.lean} \\[3pt]
+Theorem~\ref{thm:gronwall}(b) (operator Gr\"onwall) & \lean{CriticalPeriodTwoStatements.\allowbreak iterated\_jacobian\_gronwall\_bound} & \lean{NormalHyper\allowbreak bolicity.lean} \\
+\bottomrule
+\caption{One-to-one map between mathematical theorems and Lean~4 declarations.}\label{tab:concordance}
+\end{longtable}
+\end{center}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{AL}
+A.~M. Amleh and G.~Ladas, \emph{Convergence to periodic solutions}, J.\ Difference Equ.\ Appl.\ \textbf{7} (2001), no.~4, 621--631, \texttt{doi:10.1080/10236190108808292}.
+
+\bibitem{BKK2008}
+D\v{z}.~Burgi\'c, S.~Kalabu\v{s}i\'c, and M.~R.~S. Kulenovi\'c, \emph{Period-two trichotomies of a difference equation of order higher than two}, Sarajevo J.\ Math.\ \textbf{4(16)} (2008), no.~1, 73--90.
+
+\bibitem{Cam2006}
+E.~Camouzis, \emph{On the boundedness of some rational difference equations}, J.\ Difference Equ.\ Appl.\ \textbf{12} (2006), no.~1, 69--94, \texttt{doi:10.1080/10236190500405166}.
+
+\bibitem{CDP}
+E.~Camouzis, R.~DeVault, and G.~Papaschinopoulos, \emph{On the recursive sequence $x_{n+1} = (\gamma x_{n-1} + \delta x_{n-2})/(x_n + x_{n-2})$}, Adv.\ Difference Equ.\ \textbf{2005} (2005), no.~1, 31--40, \texttt{doi:10.1155/ADE.2005.31}.
+
+\bibitem{CGL}
+E.~Camouzis, C.~H. Gibbons, and G.~Ladas, \emph{On period-two convergence in rational equations}, J.\ Difference Equ.\ Appl.\ \textbf{9} (2003), no.~5, 535--540, \texttt{doi:10.1080/1023619031000076533}.
+
+\bibitem{CL}
+E.~Camouzis and G.~Ladas, \emph{Dynamics of Third-Order Rational Difference Equations with Open Problems and Conjectures}, Chapman \& Hall/CRC, Boca Raton, FL, 2008, \texttt{doi:10.1201/9781584887669}.
+
+\bibitem{CLV}
+E.~Camouzis, G.~Ladas, and H.~D. Voulov, \emph{On the dynamics of $x_{n+1} = (\alpha + \gamma x_{n-1} + \delta x_{n-2})/(A + x_{n-2})$}, J.\ Difference Equ.\ Appl.\ \textbf{9} (2003), no.~8, 731--738, \texttt{doi:10.1080/1023619021000042153}.
+
+\bibitem{HuangKnopf2012}
+Y.~S. Huang and P.~M. Knopf, \emph{Boundedness and some convergence properties of the difference equation $x_{n+1} = (\gamma x_{n-1} + \delta x_{n-2})/(B x_n + D x_{n-2})$}, J.\ Difference Equ.\ Appl.\ \textbf{18} (2012), no.~1, 27--55, \texttt{doi:10.1080/10236198.2010.491826}.
+
+\bibitem{KKHN2007}
+S.~Kalikow, P.~M. Knopf, Y.~S. Huang, and G.~Nyerges, \emph{Convergence properties in the nonhyperbolic case $x_{n+1} = x_{n-1}/(1 + f(x_n))$}, J.\ Math.\ Anal.\ Appl.\ \textbf{326} (2007), no.~1, 456--467, \texttt{doi:10.1016/j.jmaa.2006.03.018}.
+
+\bibitem{KL2002}
+M.~R.~S. Kulenovi\'c and G.~Ladas, \emph{Dynamics of Second Order Rational Difference Equations with Open Problems and Conjectures}, Chapman \& Hall/CRC, Boca Raton, FL, 2002, \texttt{doi:10.1201/9781420035384}.
+
+\bibitem{PV2003}
+W.~T. Patula and H.~D. Voulov, \emph{On the oscillation and periodic character of a third order rational difference equation}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{131} (2003), no.~3, 905--909, \texttt{doi:10.1090/S0002-9939-02-06611-X}.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,594 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=0.95in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\DeclareFontFamily{OMS}{lmsy}{\skewchar\font48 }
+\DeclareFontShape{OMS}{lmsy}{m}{n}{<-> lmsy10}{}
+\DeclareFontShape{OMS}{lmsy}{b}{n}{<-> lmsy10}{}
+\DeclareFontFamily{U}{euf}{}
+\DeclareFontShape{U}{euf}{m}{n}{<-> eufm10}{}
+\DeclareFontShape{U}{euf}{b}{n}{<-> eufm10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={An O(sqrt(n) log n) Weak-Type (1,1) Bound and Companion Geometry for Maximal Operators on the Unit Sphere},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\Ric}{\operatorname{Ric}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2.5em}
+
+\begin{document}
+
+\vspace*{-24pt}
+\begin{center}
+{\Large\bfseries An $O(\sqrt{n}\log n)$ Weak-Type $(1,1)$ Bound and Companion\\[2pt]
+Geometry for Maximal Operators on the Unit Sphere $S^{n-1}$\par}
+\vspace{5pt}
+{\normalsize Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{2pt}
+{\small December 2026\par}
+\end{center}
+
+\vspace{-2pt}
+\begin{abstract}
+\noindent
+Let $S^{n-1} \subset \R^n$ ($n = d + 1 \ge 2$) carry standard surface measure $\sigma$, centered spherical-cap maximal operator $\mathcal{M}_{S^{n-1}}$, and Laplace--Beltrami heat maximal operator $\mathcal{H}^*_{S^{n-1}} f = \sup_{t>0}|e^{t\Delta_{S^{n-1}}} f|$. Combining spherical heat-semigroup subordination (Stein~1970; Knopf~1987; H.-Q.~Li~2013) with the Euclidean partial-balayage program of Spector and Stockdale~(2026), we establish an $O(\sqrt{n-1}\log n)$ weak-type $(1,1)$ bound for $\mathcal{M}_{S^{n-1}}$ and an $O(\log n)$ weak-type $(1,1)$ bound for $\mathcal{H}^*_{S^{n-1}}$ across all $n \ge 2$, together with five companion results: (i)~a sharp pointwise majorization $\mathcal{M}_{S^{n-1}} f \le 2\sqrt{\pi e}\sqrt{n-1}\,\mathcal{H}^*_{S^{n-1}}|f|$ ($n \ge 3$) and reverse domination $\mathcal{H}^*_{S^{n-1}} f \le \mathcal{M}_{S^{n-1}} f$ ($n \ge 2$); (ii)~a dimension-free weak-type $(1,1)$ bound $\le 4$ on all pole-zonal functions in $L^1(S^{n-1},\sigma)$ ($n \ge 2$) and an ambient Euclidean-ball bound $< 5.35\,\sigma(S^{n-1})$ with polar $L\log L(S^{n-1}) \to L^{1,\infty}(\R^n)$ factorization ($n \ge 3$); (iii)~the Sherman--Morrison metric, coordinate Laplace--Beltrami formula, and constant-$1$ Euclidean-to-sphere weak-$(1,1)$ and strong-$L^p$ transfers in the orthogonal-graph chart on $S^d_+$; (iv)~shifted Bernstein subordination $\Phi_n(\ell(\ell+n-2)) = \ell$, a dimension-free antipodal-hole cap witness $\ge (1 + \frac{1}{p}(1-\frac{1}{p})^{p-1})^{1/p}$ ($= \frac{\sqrt{5}}{2}$ at $p=2$), and the spherical $L^p$ norm dichotomy ($= p'$ on $S^1$ vs.\ $> p'$ on $S^{n-1}$ for $n \ge 3$); and (v)~quotient maximal transfers to $\R\mathrm{P}^{n-1}, \C\mathrm{P}^m, \mathbb{H}\mathrm{P}^m$ and $N$-fold Erlang kernel comparisons $< \sqrt{e}$.
+\end{abstract}
+
+\vspace{-4pt}
+{\small\noindent\textbf{Methodology and Formal Verification Disclosure.}
+This paper and its Lean~4 formalization were developed with AI assistance and verified in the Lean~4 kernel (\lean{leanprover/\allowbreak lean4:\allowbreak v4.36.0}, Mathlib4 \lean{fc4f59e577\allowbreak feb1a49566\allowbreak 71bc04ac18\allowbreak aaaf8cd842}) with zero \lean{sorry}, zero custom axioms, and zero \lean{native\_decide}; every theorem in \lean{lean/Statement.lean} uses only Mathlib4 and Lean~4 core declarations (\lean{lean/Audit.lean}). \emph{Scope vs.\ explicit hypotheses:} Proved \emph{unconditionally} in Lean~4 are: the Poisson--Taylor heat kernel properties and harmonic eigenmode reproduction, ambient-Gaussian subordination, two-sided cap/heat comparison, $S^1$/$S^2$ Vitali bounds, Gamma/Stirling, Abel--Schur, complex-Gamma Mellin, and global heat supersolution PDE/decay bounds (Theorem~\ref{thm:stage1}); heat-to-cap weak-$(1,1)$ transfer (Theorem~\ref{thm:stage2}(a)); the zonal weak-$(1,1)$ bound $\le 4$ for all $n \ge 2$ (Theorem~\ref{thm:zonal}); the ambient sphere bound $< 5.35$ and polar $L\log L$ factorization for $n \ge 3$ (Theorem~\ref{thm:polar}); the Sherman--Morrison metric, coordinate/intrinsic Laplace--Beltrami formulas, measure sandwich, and constant-$1$ weak-$(1,1)$ and strong-$(p,p)$ transfers $c_d(\R^d) \le \|\mathcal{M}_{S^d}\|_{1\to 1,\infty}$ and $\|\mathcal{M}_{\R^d}\|_{p\to p} \le \|\mathcal{M}_{S^d}\|_{p\to p}$ (Theorem~\ref{thm:tangent}(a)--(b)); Bernstein complete monotonicity of $\Phi_n$, ball-Poisson subordination, and the antipodal-hole $L^p$ witness (Theorem~\ref{thm:lp}(a)); and projective cap-pair dichotomy, pointwise $\R\mathrm{P}^{n-1}$ domination, $\R\mathrm{P}^{n-1}$ zonal $\le 4$ bound, $\C\mathrm{P}^m$/$\mathbb{H}\mathrm{P}^m$ ball volumes, constant-fiber submersion transfer, $N$-fold Erlang unit mass and $< \sqrt{e}$ domination, and windowed Gaussian bounds (Theorem~\ref{thm:proj-erlang}). Three families of PDE/external inputs enter as explicit \lean{Prop} hypotheses in \lean{Statement.lean} (never as axioms): (1)~in Theorem~\ref{thm:stage2}(b), \lean{hStage2} (\lean{SphericalStage2Estimates}) packages the $d \ge 3$ obstacle open set $\Omega$ ($\sigma(\Omega) \le \mathfrak{m}/\kappa$) and log-time Fourier high-frequency ($|\xi|>2d$) $L^1$ and low-frequency ($|\xi|\le B$) weighted $L^2$ bounds, proved analytically in \S\S\ref{sec:balayage}--\ref{sec:mellin} (with conditional $\R\mathrm{P}^{n-1}$/Hopf/Erlang corollaries under \lean{hStage2} and \lean{HopfSubmersionCapLift} in \lean{ProjectiveSpacesAndErlang.lean}); (2)~in Theorem~\ref{thm:tangent}(c), \lean{hBlowup} packages short-time parabolic convergence on $S^d$ (proved in \S\ref{sec:tangent}); and (3)~in Theorem~\ref{thm:lp}(b), the circular Rising-Sun $S^1$ upper bound (proved in \S\ref{sec:lp}) and the Euclidean $L^p$ lower bounds of Madrid~(2026) and Ciccone--Hormozi--Madrid--Niksi\'nski--Wr\'obel~(2026) enter explicitly. Absent full MathSciNet/zbMATH checks, results are described as \emph{proved here}.\par}
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Background and Context}
+
+On Euclidean space $\R^n$, Stein and Str\"omberg~\cite{SteinStromberg1983} proved that the centered Euclidean-ball Hardy--Littlewood maximal operator satisfies a dimension-free $L^p(\R^n)$ bound for every $1 < p \le \infty$ and an $O(n)$ weak-type $(1,1)$ bound at $p = 1$ (see also Bourgain~\cite{Bourgain1986,Bourgain2014} for symmetric convex bodies and cubes, and Naor and Tao~\cite{NaorTao2010} for weak-type $(1,1)$ localization). On the unit sphere $S^{n-1} := \{x \in \R^n : |x| = 1\}$ ($n \ge 2$) equipped with standard $(n-1)$-dimensional Hausdorff surface measure $\sigma$ ($\sigma(S^{n-1}) = 2\pi^{n/2}/\Gamma(n/2)$), the centered spherical-cap maximal operator $\mathcal{M}_{S^{n-1}}$ is defined for $f \in L^1(S^{n-1}, \sigma)$ and $x \in S^{n-1}$ by
+\begin{equation}\label{eq:def-cap-max}
+\mathcal{M}_{S^{n-1}} f(x) := \sup_{0 < r \le 2} \frac{1}{\sigma(S(x, r))} \int_{S(x, r)} |f(y)|\,d\sigma(y)
+= \sup_{\theta \in (0, \pi]} \frac{1}{\sigma(C(x, \theta))} \int_{C(x, \theta)} |f(y)|\,d\sigma(y),
+\end{equation}
+where $S(x, r) := \{y \in S^{n-1} : |y - x| \le r\} = \{y \in S^{n-1} : d_{S^{n-1}}(x, y) \le \theta\} =: C(x, \theta)$ under $r = 2\sin(\theta/2)$.
+
+Dimension dependence for maximal operators on $S^{n-1}$ was investigated by Knopf~\cite[Main Theorem, p.~105; Corollaries~1--2, pp.~106--107]{Knopf1986Ark}, who proved a radial harmonic-measure projection variant of Hall's lemma on the unit ball $B_n \subset \R^n$, yielding an $O(\sqrt{n})$ weak-type $(1,1)$ bound for the radial ball-Poisson maximal operator $u^*$, an $O(n^{3/2})$ weak-type $(1,1)$ bound for $\mathcal{M}_{S^{n-1}}$, and an independent potential-theoretic derivation of Stein and Str\"omberg's $O(n)$ Euclidean ball theorem via tangent-hyperplane comparison as the sphere radius tends to infinity~\cite[pp.~116--118]{Knopf1986Ark}. Subsequently, Knopf~\cite[Theorem~(3), p.~78; Lemmas~1--4, pp.~78--83]{Knopf1987} (with the middle-cap volume ratio refined by H.-Q.~Li~\cite{Li2013}; cf.\ also~\cite{Knopf1980} on weak-type multipliers) improved the weak-type $(1,1)$ bound for $\mathcal{M}_{S^{n-1}}$ to $O(n)$ by subordinating the unit-ball Poisson integral to the spherical heat semigroup $H_t = e^{t\Delta_{S^{n-1}}}$ and integrating by parts against Ces\`aro ergodic heat averages via the Hopf--Dunford--Schwartz theorem (cf.\ Stein~\cite{Stein1970}).
+
+Recently, on flat Euclidean space $\R^n$, Spector and Stockdale~\cite{SpectorStockdale2026} improved Stein and Str\"omberg's $O(n)$ weak-type $(1,1)$ bound to $O(\sqrt{n}\log n)$ by combining Stein's $O(\sqrt{n})$ ball-by-heat domination~\cite{Stein1970,SteinStromberg1983} with an $O(\log n)$ weak-type $(1,1)$ bound for the unaveraged heat maximal operator, proved via Newtonian partial balayage (cf.\ Gustafsson and Roos~\cite{GustafssonRoos2018} on manifolds), a killed Schr\"odinger--Abel resolvent expansion, and the exact closed-form Mellin transform of the Euclidean Gaussian kernel. Transplanting this program to compact positively curved $S^{n-1}$ encounters four genuinely spherical phenomena resolved in \S\S\ref{sec:stage1}--\ref{sec:mellin}:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em,itemsep=1pt]
+\item \emph{All-angle positive curvature cancellation (\S\ref{sec:stage1}):} Subordinating the ambient-Gaussian radial-projection kernel $q_\tau(x\cdot y) = \int_0^\infty (4\pi\tau)^{-n/2} e^{-|ry - x|^2/(4\tau)} r^{n-1}\,dr$ to $H_t$ via an annular Trotter--Kato splitting and Newtonian harmonic barrier, and evaluating at $\tau_\theta = \frac{\tan^2\theta}{2(n-1)}$ ($\theta \in (0, \pi/2)$), cancels the linear drift $\pm (n-1)s\cos\theta$ identically and avoids exponential Cheeger--Yau cap-volume loss across the entire acute hemisphere, while obtuse caps $\theta \in [\pi/2, \pi]$ are controlled by $\lim_{t\to\infty} H_t|f| = \sigma(S^{n-1})^{-1}\|f\|_{L^1}$.
+\item \emph{Compact harmonic kernel and self-contained $L^p$-penalized balayage (\S\ref{sec:balayage}):} On compact $S^{n-1}$, $\int_{S^{n-1}}(-\Delta_{S^{n-1}} u)\,d\sigma = 0$ forbids $-\Delta_{S^{n-1}} u + \kappa\mathbf{1}_\Omega = \nu$ when $\kappa \le \mathfrak{m}/\sigma(S^{n-1})$. Splitting thresholds at $\frac{4 L_d\mathfrak{m}}{\sigma(S^{n-1})}$ ($d = n - 1$, $L_d = \log(2ed)$) bounds low thresholds directly via $\sigma(S^d) < \infty$, while high thresholds satisfy $\sigma(\Omega) = \mathfrak{m}/\kappa < \frac{1}{2}\sigma(S^d)$, unlocking both a self-contained $L^p$-penalized obstacle construction without external free-boundary regularity theorems and a sub-hemispherical Dirichlet Poincar\'e gap $\lambda_1(-\Delta_{\Omega, S^d}) \ge \frac{d}{2}$.
+\item \emph{Zero-mode sign cancellation and log-derivative Mellin transfer (\S\ref{sec:abel} \& \S\ref{sec:mellin}):} As $s \to 0^+$, $A_s^N = s^N(s - \Delta_{S^d})^{-N} \to \Pi_0$ (projection onto constants) rather than $0$; in the zero-layer energy identity, $+\mathfrak{m}^2/\sigma(S^d) \ge 0$ enters with a favorable minus sign, while low Mellin frequencies are transferred via $\partial_v(H_{e^v}\eta)$, which annihilates constants identically.
+\item \emph{Global spherical heat supersolution and complex-time contour shift (\S\ref{sec:mellin}):} Because $p_t^{S^d}$ has no closed-form Mellin transform, we construct an explicit global real-time supersolution $W(\cos\theta, t)$ solving $(\partial_t - \Delta_{S^d})W = \beta(t)^2(1 - \cos\theta)^2 W \ge 0$, extend off-diagonal Gaussian decay to $|\arg\zeta| \le \frac{\pi}{3}$ via Davies perturbation, and shift the log-time Fourier contour to $\R \mp i\frac{\pi}{4}$, extracting $e^{-\frac{\pi^2}{2}|\xi|}$ with exact cancellation of $\Gamma(\frac{d}{2}+1)$ and $\sigma(S^d)^{-1}$. Furthermore, positive Ricci curvature $\Ric_{S^{n-1}} = (n-2)g$ extinguishes the absorbed-heat collar identically for $t \ge \frac{\log(2n)}{n-1}$ and damps mesoscopic gradients via Bakry--Gentil--Ledoux reverse log-Sobolev inequalities~\cite{BGL2014}.
+\end{enumerate}
+
+\subsection{Statements of Main Theorems}
+
+Throughout, for $n \ge 2$ and $t > 0$, the spherical heat kernel $p_t^{S^{n-1}}(x, y)$ with respect to $\sigma$ has the pure-calculus Poisson--Taylor series representation (\lean{PureHeatKernel.lean})
+\begin{equation}\label{eq:pure-heat-kernel}
+p_t^{S^{n-1}}(x, y) = \sum_{k=0}^\infty e^{-k(k + n - 2)t}\,\frac{1}{k!}\left.\frac{d^k}{dr^k}\right|_{r=0}\!\left(\frac{1 - r^2}{\sigma(S^{n-1})\,|r x - y|^n}\right),
+\end{equation}
+and the weak-$L^1$ quasi-norm on a measure space $(X, \mu)$ is $\|F\|_{L^{1,\infty}(\mu)} := \sup_{a > 0} a\,\mu(\{x : |F(x)| > a\})$.
+
+\begin{theorem}[Heat Kernel, Pointwise Cap-to-Heat Comparison, and Stage-2 Components]\label{thm:stage1}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Poisson--Taylor heat kernel; \lean{pure\_\allowbreak spherical\_\allowbreak heat\_\allowbreak kernel\_\allowbreak properties}, unconditional.)} For every $n \ge 2$ and $t > 0$, $p_t^{S^{n-1}}(x, y)$ in~\eqref{eq:pure-heat-kernel} satisfies $p_t^{S^{n-1}}(x, y) \ge 0$, $p_t^{S^{n-1}}(x, y) = p_t^{S^{n-1}}(y, x)$, $\int_{S^{n-1}} p_t^{S^{n-1}}(x, y)\,d\sigma(y) = 1$, zonal monotonicity $\langle x, y_2\rangle \le \langle x, y_1\rangle \implies p_t^{S^{n-1}}(x, y_2) \le p_t^{S^{n-1}}(x, y_1)$, and $\int_{S^{n-1}} p_t^{S^{n-1}}(x, y) h(y)\,d\sigma(y) = e^{-\ell(\ell+n-2)t} h(x)$ for every degree-$\ell$ homogeneous function $h : \R^n \to \R$ harmonic on a neighborhood of $B_{\R^n}(0, 1)$.
+\item \emph{(Ambient-Gaussian subordination, two-sided comparison, and $S^1$/$S^2$ Vitali bounds; \lean{spherical\_\allowbreak pointwise\_\allowbreak cap\_\allowbreak to\_\allowbreak heat\_\allowbreak and\_\allowbreak vitali}, unconditional.)} For every $d \ge 2$ and $\tau > 0$, $q_\tau(\xi\cdot\eta)$ in~\eqref{eq:q-tau} has unit surface integral and satisfies $\int_{S^d} q_\tau(\xi_0\cdot\eta)|f(\eta)|\,d\sigma(\eta) \le \mathcal{H}^*_{S^d}|f|(\xi_0)$ for all $f \in L^1(S^d, \sigma)$. Consequently, for all $n \ge 3$, $f \in L^1(S^{n-1}, \sigma)$, and $x \in S^{n-1}$,
+\begin{equation}\label{eq:pointwise-comparison}
+\mathcal{M}_{S^{n-1}} f(x) \le 2\sqrt{\pi e}\,\sqrt{n - 1}\,\mathcal{H}^*_{S^{n-1}}|f|(x),
+\end{equation}
+while $\mathcal{H}^*_{S^{n-1}} f(x) \le \mathcal{M}_{S^{n-1}} f(x)$ holds for all $n \ge 2$, with $\|\mathcal{M}_{S^1}\|_{L^1 \to L^{1,\infty}} \le \frac{3\pi}{2} < 5$ and $\|\mathcal{M}_{S^2}\|_{L^1 \to L^{1,\infty}} \le 9$.
+\item \emph{(Gamma/Stirling, Abel--Schur, complex Gamma Mellin, and supersolution bounds; \lean{abel\_\allowbreak schur\_\allowbreak mellin\_\allowbreak and\_\allowbreak supersolution\_\allowbreak bounds}, unconditional.)}
+\begin{enumerate}[label=(\roman*)]
+\item $\Gamma(\frac{m}{2}+1) \le \sqrt{\frac{\pi e}{2}}\sqrt{m}(\frac{m}{2e})^{m/2}$ ($m \ge 1$) and $e^{-j}j^j/j! \le (2\pi j)^{-1/2}$ ($j \ge 1$);
+\item $0 \le N a^N(1 - a) \le 1$ ($N \ge 1$, $a \in [0, 1]$), $0 \le N a^{N-j}(1-a) \le 2$ ($1 \le j < \lceil N/2\rceil$, $a \in [0, 1]$), and the high-layer Schur kernel ($a_{s,\lambda} := \frac{s}{s+\lambda}$)
+\begin{equation}\label{eq:def-schur-kernel}
+K_{N,\lambda}(s, t) := \mathbf{1}_{0 < s < t}\,N a_{s,\lambda}(1 - a_{s,\lambda})\sum_{j=\lceil N/2\rceil}^{N-1} \binom{N-1}{j}\left(\frac{s}{t}\right)^j\left(a_{s,\lambda}\left(1 - \frac{s}{t}\right)\right)^{N-1-j}
+\end{equation}
+satisfies $K_{N,0}(s, t) = 0$, $\int_0^t K_{N,\lambda}(s, t)\,\frac{ds}{s} \le 1$, and $\int_s^\infty K_{N,\lambda}(s, t)\,\frac{dt}{t} \le 2$ ($N \ge 1$, $\lambda, s, t > 0$);
+\item $\bigl|\Gamma(N + 2\pi i\xi)/\Gamma(N)\bigr|^2 \ge e^{-1/2}$ whenever $N \ge 1$ and $(2\pi\xi)^2 \le N/4$;
+\item for $d \ge 1$ and $0 < t \le 1/d$, $W_d(\langle\xi,\eta\rangle, t) := \bigl(\frac{d}{4\pi(1 - e^{-dt})}\bigr)^{d/2}\exp\bigl(-\frac{d(1 - \langle\xi,\eta\rangle)}{2(e^{dt}-1)}\bigr) \le (2\pi t)^{-d/2}\exp\bigl(-\frac{d_{S^d}(\xi,\eta)^2}{2\pi^2 t}\bigr)$.
+\end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Heat-to-Cap Transfer and Stage-2 $O(\sqrt{n-1}\log n)$ Maximal Bound]\label{thm:stage2}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Unconditional operator-norm transfer; \lean{heat\_\allowbreak to\_\allowbreak cap\_\allowbreak weak\_\allowbreak one\_\allowbreak one\_\allowbreak transfer}.)} If there exists $C_0 > 0$ such that $\|\mathcal{H}^*_{S^{n-1}} f\|_{L^{1,\infty}(S^{n-1},\sigma)} \le C_0 \log n\,\|f\|_{L^1(S^{n-1},\sigma)}$ for all $n \ge 2$ and $f \in L^1(S^{n-1},\sigma)$, then there exists $C > 0$ such that $\|\mathcal{M}_{S^{n-1}} f\|_{L^{1,\infty}(S^{n-1},\sigma)} \le C\sqrt{n - 1}\log n\,\|f\|_{L^1(S^{n-1},\sigma)}$ for all $n \ge 2$ and $f \in L^1(S^{n-1},\sigma)$.
+\item \emph{(Stage-2 synthesis; \lean{spherical\_\allowbreak heat\_\allowbreak and\_\allowbreak cap\_\allowbreak maximal\_\allowbreak of\_\allowbreak stage2}, proved analytically in \S\S\ref{sec:balayage}--\ref{sec:mellin} and verified in Lean under explicit hypothesis \lean{hStage2}.)} Suppose there exist constants $C_{\mathrm{high}}, C_{\mathrm{low}} > 0$ such that for every integer $d \ge 3$, every $f \in L^1(S^d, \sigma)$ with $\mathfrak{m} := \int_{S^d}|f|\,d\sigma > 0$, and every threshold $\alpha > \frac{4 L_d\mathfrak{m}}{\sigma(S^d)}$ ($L_d := \log(2ed)$, $\kappa := \frac{\alpha}{2L_d}$), there exist a measurable set $\Omega \subseteq S^d$ and a jointly measurable profile $\widehat{F} : S^d \times \R \to \C$ satisfying $\sigma(\Omega) \le \mathfrak{m}/\kappa$,
+\begin{equation}\label{eq:stage2-hyp}
+\mathcal{H}^*_{S^d} f(x) > \alpha \implies \frac{\alpha}{2} \le \int_{|\xi|\le 2d} \frac{2\pi|\xi|}{\sqrt{1 + 4\pi^2\xi^2}}\bigl|\widehat{F}(x, \xi)\bigr|\,d\xi + \int_{|\xi| > 2d} \bigl|\widehat{F}(x, \xi)\bigr|\,d\xi \quad (\forall\,x \in \Omega^c),
+\end{equation}
+$\int_{\Omega^c}\int_{|\xi|>2d} |\widehat{F}(x,\xi)|\,d\xi\,d\sigma(x) \le C_{\mathrm{high}}\mathfrak{m}$, and $\int_{\Omega^c}\int_{|\xi|\le B} (2\pi\xi)^2|\widehat{F}(x,\xi)|^2\,d\xi\,d\sigma(x) \le C_{\mathrm{low}} B\kappa\mathfrak{m}$ for all $B \ge 1$. Then there exist $C_0, C > 0$ (explicitly $C_0 = 2.15 \times 10^5$ and $C = 1.2 \times 10^6$ in \S\ref{sec:mellin}) such that for all $n \ge 2$ and $f \in L^1(S^{n-1}, \sigma)$,
+\begin{align}\label{eq:main-bounds}
+\bigl\|\mathcal{H}^*_{S^{n-1}} f\bigr\|_{L^{1,\infty}(S^{n-1}, \sigma)} &\le C_0 \log n\,\|f\|_{L^1(S^{n-1}, \sigma)}, \nonumber\\
+\bigl\|\mathcal{M}_{S^{n-1}} f\bigr\|_{L^{1,\infty}(S^{n-1}, \sigma)} &\le C\sqrt{n - 1}\log n\,\|f\|_{L^1(S^{n-1}, \sigma)}.
+\end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Unconditional Dimension-Free Weak-$(1,1)$ Bound $\le 4$ on Zonal Functions]\label{thm:zonal}
+\emph{(\lean{zonal\_\allowbreak spherical\_\allowbreak cap\_\allowbreak and\_\allowbreak heat\_\allowbreak weak\_\allowbreak le\_\allowbreak four}, unconditional.)} For every integer $n \ge 2$, every pole $p \in S^{n-1}$, and every $p$-zonal function $f \in L^1(S^{n-1}, \sigma)$ ($\langle y_1, p\rangle = \langle y_2, p\rangle \implies f(y_1) = f(y_2)$),
+\begin{equation}\label{eq:zonal-four}
+\bigl\|\mathcal{H}^*_{S^{n-1}} f\bigr\|_{L^{1,\infty}(S^{n-1}, \sigma)}
+\le \bigl\|\mathcal{M}_{S^{n-1}} f\bigr\|_{L^{1,\infty}(S^{n-1}, \sigma)}
+\le 4\,\|f\|_{L^1(S^{n-1}, \sigma)}.
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Unconditional Ambient Sphere Surface Bound $< 5.35$ and Polar $L\log L$ Factorization]\label{thm:polar}
+\emph{(\lean{ambient\_\allowbreak sphere\_\allowbreak surface\_\allowbreak and\_\allowbreak polar\_\allowbreak factorization}, unconditional.)} For every integer $n \ge 3$:
+\begin{enumerate}[label=(\alph*)]
+\item For every $b > 0$, the Euclidean-ball maximal function of surface measure on $\R^n$,
+\[
+\mathcal{M}^{(n)}\sigma(x) := \sup_{r > 0} \frac{\sigma(B_{\R^n}(x, r) \cap S^{n-1})}{\mathrm{vol}(B_{\R^n}(x, r))},
+\]
+satisfies $b\,\mathrm{vol}(\{x \in \R^n : \mathcal{M}^{(n)}\sigma(x) > b\}) \le \frac{535}{100}\,\sigma(S^{n-1})$.
+\item For every measurable $f : S^{n-1} \to [0, \infty]$ and $a > 0$, setting
+\[
+\mathcal{M}^{(n)}(f\,d\sigma)(x) := \sup_{r>0} \frac{1}{\mathrm{vol}(B_{\R^n}(x, r))} \int_{B_{\R^n}(x,r)\cap S^{n-1}} f\,d\sigma,
+\]
+one has
+\begin{equation}\label{eq:polar-factorization}
+a\,\mathrm{vol}\Bigl(\bigl\{x \in \R^n : \mathcal{M}^{(n)}(f\,d\sigma)(x) > a\bigr\}\Bigr)
+\le \frac{535}{100}\int_{S^{n-1}} \mathcal{M}_{S^{n-1}} f(\theta)\,d\sigma(\theta).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Orthogonal-Graph Sherman--Morrison Metric, Laplace--Beltrami, and Euclidean Transfers]\label{thm:tangent}
+Let $d \ge 1$ and parameterize $S^d_+ \subset \R^{d+1}$ by the orthogonal-graph chart $\Phi(w) := \bigl(\sqrt{1 - |w|^2}, w\bigr)$ ($w \in B_{\R^d}(0, 1)$; cf.~\cite[pp.~116--118]{Knopf1986Ark}).
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Metric, Laplace--Beltrami, and measure sandwich; \lean{orthogonal\_\allowbreak graph\_\allowbreak metric\_\allowbreak and\_\allowbreak laplace\_\allowbreak beltrami}, unconditional.)} For $|w| < 1$, $g_{ij}(w) := \langle\partial_i\Phi(w), \partial_j\Phi(w)\rangle = \delta_{ij} + \frac{w_i w_j}{1 - |w|^2}$ and $g^{ij}(w) := \delta_{ij} - w_i w_j$ satisfy $g(w)g^{-1}(w) = g^{-1}(w)g(w) = I_d$, $\det g^{-1}(w) = 1 - |w|^2$, $\det g(w) = (1 - |w|^2)^{-1}$, and for every $h : \R^d \to \R$ that is $C^2$ at $w$,
+\begin{equation}\label{eq:chart-lb}
+\begin{aligned}
+&\sqrt{1 - |w|^2}\sum_{i=1}^d \partial_i\!\left(\frac{1}{\sqrt{1 - |w|^2}}\sum_{j=1}^d g^{ij}(w)\,\partial_j h(w)\right) \\
+&\qquad = \Delta_{\R^d} h(w) - \sum_{i,j=1}^d w_i w_j\,\partial_i\partial_j h(w) - d\sum_{j=1}^d w_j\,\partial_j h(w).
+\end{aligned}
+\end{equation}
+Moreover, for $0 \le \delta \le \frac{1}{4}$ and measurable $A \subseteq \overline{B_{\R^d}(0, \delta)}$, $(1 - 2\delta)^{d+1}\mathrm{vol}(A) \le \sigma(\Phi(A)) \le (1 + 4\delta)^d\mathrm{vol}(A)$.
+\item \emph{(Constant-$1$ cap-to-ball norm transfers; \lean{euclidean\_\allowbreak to\_\allowbreak spherical\_\allowbreak weakL1\_\allowbreak and\_\allowbreak Lp\_\allowbreak transfer}, unconditional.)} For all $d \ge 1$ and $1 \le p < \infty$,
+\begin{align}\label{eq:constant-1-transfer}
+\bigl\|\mathcal{M}_{\R^d}\bigr\|_{L^1(\R^d) \to L^{1,\infty}(\R^d)} &\le \bigl\|\mathcal{M}_{S^d}\bigr\|_{L^1(S^d,\sigma) \to L^{1,\infty}(S^d,\sigma)}, \nonumber\\
+\bigl\|\mathcal{M}_{\R^d}\bigr\|_{L^p(\R^d) \to L^p(\R^d)} &\le \bigl\|\mathcal{M}_{S^d}\bigr\|_{L^p(S^d,\sigma) \to L^p(S^d,\sigma)}.
+\end{align}
+\item \emph{(Heat weak-$(1,1)$ transfer; \lean{euclidean\_\allowbreak to\_\allowbreak spherical\_\allowbreak heat\_\allowbreak weakL1\_\allowbreak transfer}, proved in \S\ref{sec:tangent} and verified in Lean under explicit blowup hypothesis \lean{hBlowup}.)} Suppose (\lean{hBlowup}) that for every $F \in L^1(\R^d)$ and $\lambda, \eta > 0$ there exist $\varepsilon > 0$ and $f_\varepsilon \in L^1(S^d, \sigma)$ satisfying $\|f_\varepsilon\|_{L^1(S^d,\sigma)} \le (1 + \eta)\varepsilon^d\|F\|_{L^1(\R^d)}$ and
+\begin{equation}\label{eq:hblowup}
+(1 - \eta)\varepsilon^d\,\mathrm{vol}\Bigl(\bigl\{x \in \R^d : \mathcal{H}^*_{\R^d} F(x) > \lambda\bigr\}\Bigr)
+\le \sigma\Bigl(\bigl\{z \in S^d : \mathcal{H}^*_{S^d} f_\varepsilon(z) > (1 - \eta)\lambda\bigr\}\Bigr).
+\end{equation}
+Then for any $M \in [0, \infty]$, $\|\mathcal{H}^*_{S^d} f\|_{L^{1,\infty}(S^d,\sigma)} \le M\|f\|_{L^1(S^d,\sigma)}$ ($\forall\,f \in L^1(S^d,\sigma)$) implies $\|\mathcal{H}^*_{\R^d} F\|_{L^{1,\infty}(\R^d)} \le M\|F\|_{L^1(\R^d)}$ for all $F \in L^1(\R^d)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Shifted Bernstein Subordination, Antipodal-Hole Witness, and Spherical $L^p$ Dichotomy]\label{thm:lp}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Bernstein spectral function and antipodal-hole lower bound; \lean{shifted\_\allowbreak bernstein\_\allowbreak and\_\allowbreak antipodal\_\allowbreak cap\_\allowbreak Lp\_\allowbreak witness}, unconditional.)} For $n \ge 2$, $\Phi_n(\lambda) := \sqrt{\lambda + (\frac{n-2}{2})^2} - \frac{n-2}{2}$ satisfies $\Phi_n(0) = 0$, $\Phi_n(\ell(\ell + n - 2)) = \ell$ ($\ell \in \N$), $\lim_{\lambda\to\infty}\Phi_n(\lambda) = +\infty$, and $(-1)^{k-1}\Phi_n^{(k)}(\lambda) > 0$ ($k \ge 1$, $\lambda > 0$). Moreover, for every $n \ge 2$, $x \in S^{n-1}$, and $1 < p < \infty$, there exists $r_p \in (0, 2)$ such that $A_p := S(x, r_p)$ has $\sigma(A_p) = (1 - \frac{1}{p})\sigma(S^{n-1})$, and every $L^p(S^{n-1},\sigma)$ bound $C$ for $\mathcal{M}_{S^{n-1}}$ satisfies
+\begin{equation}\label{eq:antipodal-witness}
+C \ge \frac{\|\mathcal{M}_{S^{n-1}}\mathbf{1}_{A_p}\|_{L^p(S^{n-1},\sigma)}}{\|\mathbf{1}_{A_p}\|_{L^p(S^{n-1},\sigma)}}
+\ge \left(1 + \frac{1}{p}\left(1 - \frac{1}{p}\right)^{p-1}\right)^{1/p} > 1
+\qquad \left(=\frac{\sqrt{5}}{2}\text{ at }p = 2\right).
+\end{equation}
+\item \emph{(Spherical $L^p$ norm dichotomy; \lean{spherical\_\allowbreak Lp\_\allowbreak norm\_\allowbreak dichotomy}, proved in \S\ref{sec:lp} and verified in Lean under explicit Rising-Sun and Euclidean $L^p$ lower-bound hypotheses.)} Let $1 < p < \infty$ and $p' := \frac{p}{p-1}$. Assuming $\|\mathcal{M}_{S^1}\|_{p\to p} \le p'$ and $\|\mathcal{M}_{\R}\|_{p\to p} \ge p'$, the exact $L^p(S^1)$ norm of $\mathcal{M}_{S^1}$ is $p'$; assuming for $n \ge 3$ that $\|\mathcal{M}_{\R^{n-1}}\|_{p\to p} \ge c > p'$, every $L^p(S^{n-1})$ bound $C$ for $\mathcal{M}_{S^{n-1}}$ satisfies $C \ge c > p'$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Compact Rank-One Symmetric Spaces and $N$-Fold Erlang Kernel Bounds]\label{thm:proj-erlang}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Projective maximal bounds and geodesic volumes; \lean{real\_\allowbreak and\_\allowbreak hopf\_\allowbreak projective\_\allowbreak maximal\_\allowbreak bounds}, unconditional.)}
+\begin{enumerate}[label=(\roman*)]
+\item On $\R\mathrm{P}^{n-1} = S^{n-1}/\{\pm 1\}$ ($n \ge 2$), the antipodal cap pair $P(x, r) := S(x, r) \cup S(-x, r)$ satisfies $S(x, r) \cap S(-x, r) = \emptyset$ for $r < \sqrt{2}$ and $P(x, r) = S^{n-1}$ for $r \ge \sqrt{2}$, $\mathcal{M}_{\R\mathrm{P}^{n-1}} f \le \mathcal{M}_{S^{n-1}} f$ pointwise for all antipodal-invariant $f \in L^1(S^{n-1},\sigma)$, and $\|\mathcal{M}_{\R\mathrm{P}^{n-1}} f\|_{L^{1,\infty}} \le 4\|f\|_{L^1}$ for all pole-zonal antipodal-invariant $f \in L^1(S^{n-1},\sigma)$;
+\item For $m \ge 1$ and $\psi \in \R$, the normalized Fubini--Study and quaternionic radial volume integrals satisfy $\int_0^\psi 2m\sin^{2m-1}\theta\cos\theta\,d\theta = \sin^{2m}\psi$ ($\C\mathrm{P}^m$) and $\int_0^\psi 4m(2m+1)\sin^{4m-1}\theta\cos^3\theta\,d\theta = \sin^{4m}\psi\,(1 + 2m\cos^2\psi) \ge \sin^{4m}\psi$ ($\mathbb{H}\mathrm{P}^m$);
+\item For any measurable map $\mathrm{proj} : X \to Y$ with $\mu_X \circ \mathrm{proj}^{-1} = c\,\mu_Y$ ($c > 0$) and operators $M_X, M_Y$ (with $M_Y f$ measurable for every $f \in L^1(\mu_Y)$) satisfying $M_Y f(\mathrm{proj}(x)) \le K\,M_X(f\circ\mathrm{proj})(x)$ ($K > 0$, $\forall\,f \in L^1(\mu_Y)$), $\|M_X\|_{L^1(\mu_X)\to L^{1,\infty}(\mu_X)} \le A$ implies $\|M_Y\|_{L^1(\mu_Y)\to L^{1,\infty}(\mu_Y)} \le K A$ (yielding $O(\sqrt{n-1}\log n)$ corollaries on $\R\mathrm{P}^{n-1}, \C\mathrm{P}^m, \mathbb{H}\mathrm{P}^m$ in \lean{ProjectiveSpacesAndErlang.lean} under \lean{hStage2} and \lean{HopfSubmersionCapLift}).
+\end{enumerate}
+\item \emph{($N$-fold Erlang iterated-heat and windowed Gaussian bounds; \lean{erlang\_\allowbreak maximal\_\allowbreak and\_\allowbreak windowed\_\allowbreak gaussian\_\allowbreak bounds}, unconditional.)} For $N \ge 1$ and $t > 0$, $\mathrm{erl}_{N,t}(s) := \frac{(N/t)^N}{(N-1)!}s^{N-1}e^{-(N/t)s}$ satisfies $\int_0^\infty \mathrm{erl}_{N,t}(s)\,ds = 1$, so the $N$-fold Erlang spherical maximal operator $\mathcal{E}^*_N f(x) := \sup_{t>0}\int_0^\infty \mathrm{erl}_{N,t}(s)|H_s f(x)|\,ds$ satisfies $\mathcal{E}^*_N f \le 1\cdot\mathcal{H}^*_{S^{n-1}} f < \sqrt{e}\,\mathcal{H}^*_{S^{n-1}} f$ ($n \ge 2$). Moreover, on $s \in [t, t(1 + \frac{\beta}{nN})^N]$ ($n, N \ge 1$, $t, \beta > 0$, $t_* := t(1 + \frac{\beta}{nN})^N$), the Euclidean Gaussian kernel $h_s(x) = (4\pi s)^{-n/2}e^{-|x|^2/(4s)}$ satisfies $h_s(x) \le (1 + \frac{\beta}{nN})^{nN/2} h_{t_*}(x)$, with
+\begin{equation}\label{eq:erlang-bounds}
+\left(1 + \frac{1}{nN}\right)^{nN/2} < \sqrt{e}, \quad
+\left(1 + \frac{2}{nN}\right)^{nN/4} < \sqrt{e}, \quad
+\left(1 + \frac{2}{nN}\right)^{nN/2} < e \quad (\forall\,n, N \ge 1),
+\end{equation}
+while at $n = N = 1$, $\sqrt{e} < (1 + 2)^{1/2} = \sqrt{3} < e$.
+\end{enumerate}
+\end{theorem}
+
+\section{Stage 1: Ambient-Gaussian Subordination and Cap-to-Heat Comparison}\label{sec:stage1}
+
+On flat $\R^n$, Stein's pointwise domination of ball averages by the Gaussian heat supremum follows in one line because $e^{-|x-y|^2/(4t)} \ge e^{-1}$ on $|x - y| \le 2\sqrt{t}$. On positively curved $S^{n-1}$ ($n = d + 1 \ge 3$), intrinsic Cheeger--Yau heat-kernel lower bounds incur exponential curvature loss at macroscopic cap angles, whereas projecting the ambient Euclidean Gaussian along rays $r\eta$ ($r > 0$) and tuning $\tau_\theta = \frac{\tan^2\theta}{2d}$ places the radial saddle at $r = \sec\theta$ so the linear curvature drifts cancel identically across all acute caps $\theta \in (0, \pi/2)$. Combined with ergodic equilibration $H_t|f| \to \sigma(S^d)^{-1}\|f\|_{L^1}$ for obtuse caps, this yields a uniform $O(\sqrt{n-1})$ pointwise cap-to-heat bound.
+
+\subsection{Poisson--Taylor Representation and Elementary Gamma Inequalities}
+
+Let $n \ge 2$ and $d := n - 1 \ge 1$. Expanding the normalized unit-ball Poisson kernel $P_r(x, y) := \frac{1 - r^2}{\sigma(S^{n-1})|rx - y|^n}$ ($|r| < 1$) into zonal spherical harmonics $P_r(x, y) = \sum_{k=0}^\infty r^k Z_k(x, y)$ identifies $Z_k(x, y) = \frac{1}{k!}\frac{d^k}{dr^k}\big|_{r=0} P_r(x, y)$ by uniqueness of real power series (\lean{zonal\_eq\_iteratedDeriv}). Since $-\Delta_{S^{n-1}}$ acts on degree-$k$ spherical harmonics with eigenvalue $\lambda_k = k(k + n - 2)$, the spherical heat kernel $p_t^{S^{n-1}}(x, y) = \sum_{k=0}^\infty e^{-k(k+n-2)t} Z_k(x, y)$ coincides identically with~\eqref{eq:pure-heat-kernel} (\lean{density\_eq\_pureHeatKernel}). Nonnegativity, symmetry, unit mass (cf.\ Knopf~\cite[Lemma~4, pp.~82--83]{Knopf1987}), and eigenmode reproduction on homogeneous harmonic functions follow directly (\lean{PureHeatKernel.lean}), proving Theorem~\ref{thm:stage1}(a) aside from zonal monotonicity, which is established in \S\ref{subsec:zonal-mono} below.
+
+For Theorem~\ref{thm:stage1}(c)(i) (\lean{GammaAndFactorial.lean}), set $G(x) := \sqrt{2x}(x/e)^x$ and $C_* := \sqrt{\pi e / 2}$. At $m = 1$ ($x = 1/2$), $\Gamma(3/2) = \sqrt{\pi}/2 = C_* G(1/2)$; at $m = 2$ ($x = 1$), $\Gamma(2) = 1 < \sqrt{\pi/e} = C_* G(1)$. Since $\Gamma(x + 2) = (x + 1)\Gamma(x + 1)$ and $\log(1 + \frac{1}{x}) = 2\int_0^{1/(2x+1)}\frac{dt}{1 - t^2} > \frac{2}{2x+1}$ gives $(x+1)G(x) \le G(x+1)$ for all $x > 0$, two-step induction on $m$ yields $\Gamma(\frac{m}{2}+1) \le C_*\sqrt{m}(\frac{m}{2e})^{m/2}$. Likewise, for $y \ge 2$, $\Gamma(y) \ge \int_{y-1}^y t^{y-1}e^{-t}\,dt \ge e^{-1}(\frac{y-1}{e})^{y-1}$, and strict concavity of $\log t$ on $[k - \frac{1}{2}, k + \frac{1}{2}]$ ($1 \le k \le j$) gives $\log(j!) > \int_{1/2}^{j+1/2}\log t\,dt = (j+\frac{1}{2})\log(j+\frac{1}{2}) - j + \frac{1}{2}\log 2$, whence $e^{-j}j^j/j! \le (2\pi j)^{-1/2}$ (sharpened via Robbins' Stirling bound in \lean{poissonWeight\_mode\_le\_inv\_sqrt\_two\_pi}).
+
+\subsection{Ambient-Gaussian Kernel $q_\tau$ and Acute/Obtuse Cap Bounds}
+
+For $d \ge 2$ and $\tau > 0$, define on $S^d \subset \R^{d+1}$ the ambient-Gaussian radial-projection kernel
+\begin{equation}\label{eq:q-tau}
+q_\tau(\xi\cdot\eta) := \int_0^\infty (4\pi\tau)^{-(d+1)/2}\exp\!\left(-\frac{|r\eta - \xi|^2}{4\tau}\right) r^d\,dr \qquad (\xi, \eta \in S^d).
+\end{equation}
+Polar integration $dw = r^d\,dr\,d\sigma(\eta)$ on $\R^{d+1}$ gives $\int_{S^d} q_\tau(\xi\cdot\eta)\,d\sigma(\eta) = 1$.
+
+\begin{proof}[Proof of Subordination and Pointwise Comparison (Theorem~\ref{thm:stage1}(b) \& Theorem~\ref{thm:stage2}(a))]
+Fix $d \ge 2$ and $\tau > 0$. On each bounded Euclidean annulus $\Omega_{\varepsilon, R} := \{w \in \R^{d+1} : \varepsilon < |w| < R\} \cong (\varepsilon, R) \times S^d$ ($0 < \varepsilon < \frac{1}{2}$, $R > 2$), split $\Delta_{\Omega_{\varepsilon, R}}^{\mathrm{Dir}} = A + B$ with $A = r^{-d}\partial_r(r^d\partial_r)\otimes I$ (Dirichlet conditions at $r = \varepsilon, R$) and $B = r^{-2}\Delta_{S^d}$. By Trotter's product formula, $\bigl(e^{\frac{\tau}{m}A} e^{\frac{\tau}{m}B}\bigr)^m \to e^{\tau\Delta_{\Omega_{\varepsilon, R}}^{\mathrm{Dir}}}$ strongly on $L^2(\Omega_{\varepsilon, R})$. Since $e^{hA}$ acts purely in $r$ as a sub-Markovian integral kernel while $(e^{hB} U)(r, \eta) = (H_{h/r^2} U(r, \cdot))(\eta)$, each Trotter iterate applied to $\chi_{\varepsilon, R}(r) f(\eta)$ ($f \in C(S^d)$) is a sub-probability mixture $\int_{[0, \infty]} (H_t f)(\eta)\,\nu_{r, m}^{(\varepsilon, R)}(dt)$ with $H_\infty f := \sigma(S^d)^{-1}\int_{S^d} f\,d\sigma$. Comparing $e^{s\Delta_{\R^{d+1}}}(f(w/|w|))$ with $e^{s\Delta_{\Omega_{\varepsilon, R}}^{\mathrm{Dir}}}(\chi_{\varepsilon, R}\otimes f)$ on $\Omega_{2\varepsilon, R/2} \times [0, \tau]$ against the harmonic-caloric barrier
+\[
+\Phi_{\varepsilon, R}(w, s) := 2\|f\|_{L^\infty(S^d)}\left[\left(\frac{2\varepsilon}{|w|}\right)^{d-1} + \frac{|w|^2 + 2(d+1)s}{(R/2)^2}\right]
+\]
+(which solves $(\partial_s - \Delta_{\R^{d+1}})\Phi_{\varepsilon, R} = 0$ because $d - 1 \ge 1$ makes $|w|^{-(d-1)}$ harmonic on $\R^{d+1}\setminus\{0\}$) sends the discrepancy at $|w| = 1, s = \tau$ to $0$ as $\varepsilon \downarrow 0, R \to \infty$ (\lean{AmbientSubordination.lean}). Extracting a weak-$*$ probability limit $\mu_\tau$ on $(0, \infty]$ yields $\int_{S^d} q_\tau(\xi_0\cdot\eta)|f(\eta)|\,d\sigma(\eta) \le \sup_{t>0}(H_t|f|)(\xi_0)$.
+
+Next, for $\theta \in (0, \pi/2)$ and $\tau_\theta := \frac{\tan^2\theta}{2d}$, restrict~\eqref{eq:q-tau} at $\xi\cdot\eta \ge \cos\theta$ to $r = \sec\theta + s$ ($s \ge 0$). Using $(1 + s\cos\theta)^d \ge \exp(ds\cos\theta - \frac{d}{2}s^2\cos^2\theta)$ ($\log(1+u) \ge u - \frac{1}{2}u^2$ for $u \ge 0$) and
+\[
+-\frac{\sin^2\theta + (r - \cos\theta)^2}{4\tau_\theta}
+= -\frac{\tan^2\theta + 2s\sin\theta\tan\theta + s^2}{2\tan^2\theta/d}
+= -\frac{d}{2} - ds\cos\theta - \frac{s^2}{4\tau_\theta},
+\]
+the linear drift $\pm ds\cos\theta$ cancels identically! Integrating $\int_0^\infty \exp\bigl(-\frac{1+\sin^2\theta}{4\tau_\theta}s^2\bigr)\,ds = \frac{\sqrt{\pi\tau_\theta}}{\sqrt{1+\sin^2\theta}}$ gives
+\begin{equation}\label{eq:acute-q-lower}
+q_{\tau_\theta}(\xi\cdot\eta) \ge \frac{1}{2\sqrt{1+\sin^2\theta}}\left(\frac{d}{2\pi e}\right)^{d/2}(\sin\theta)^{-d} \qquad (\eta \in C(\xi, \theta)).
+\end{equation}
+Combining~\eqref{eq:acute-q-lower} with $\sigma(C(\xi,\theta)) \ge \sigma(S^{d-1})\int_0^\theta \sin^{d-1}\varphi\cos\varphi\,d\varphi = \frac{\sigma(S^{d-1})}{d}\sin^d\theta$ and $\sigma(S^{d-1}) = \frac{d\pi^{d/2}}{\Gamma(d/2+1)}$ bounds acute cap averages by $\frac{2\sqrt{2}\,\Gamma(d/2+1)}{(d/(2e))^{d/2}}\mathcal{H}^*_{S^d}|f|(\xi) \le 2\sqrt{\pi e}\sqrt{d}\,\mathcal{H}^*_{S^d}|f|(\xi)$. For obtuse caps $\theta \in [\pi/2, \pi]$, $\sigma(C(\xi,\theta)) \ge \frac{1}{2}\sigma(S^d)$ and $\sigma(S^d)^{-1}\int_{S^d}|f|\,d\sigma = \lim_{t\to\infty}(H_t|f|)(\xi) \le \mathcal{H}^*_{S^d}|f|(\xi)$, proving~\eqref{eq:pointwise-comparison} (\lean{PointwiseComparison.lean}). Theorem~\ref{thm:stage2}(a) then follows across all $n \ge 2$ by combining~\eqref{eq:pointwise-comparison} for $n \ge 3$ with the $S^1$ Vitali bound ($n = 2$).
+\end{proof}
+
+\subsection{Zonal Monotonicity and $S^1, S^2$ Vitali Covering Bounds}\label{subsec:zonal-mono}
+
+For any polynomial $f_0(z)$ with $f_0' \ge 0$ on $[-1, 1]$, the zonal evolution $U(\xi\cdot\xi_0, t) = H_t(f_0(\cdot\cdot\xi_0))(\xi)$ solves $\partial_t U = (1 - z^2)U_{zz} - dzU_z$ smoothly on $[-1, 1]\times [0, \infty)$, so $w(z, t) := e^{dt}U_z(z, t)$ solves $\partial_t w = (1 - z^2)w_{zz} - (d+2)zw_z$ with $w(z, 0) \ge 0$. At both endpoints $z = \pm 1$, the drift $\mp(d+2)w_z(\pm 1, t)$ points inward, preventing a negative interior or boundary minimum of $w + \varepsilon t$; hence $\partial_z p_t^{S^d}(z) \ge 0$. Integrating $(H_t|f|)(\xi) = \int_0^\pi p_t^{S^d}(\cos\varphi)\,d\bigl(\int_{C(\xi,\varphi)}|f|\,d\sigma\bigr)$ by parts gives $\mathcal{H}^*_{S^d} f \le \mathcal{M}_{S^d} f$ (\lean{sphericalHeatMaximal\_le\_chordalCapMaximal}). On $S^1$ ($d=1$) and $S^2$ ($d=2$), Vitali $3r$-cap selection with $\sin(3\varphi) \le 3\sin\varphi$ yields weak-type $(1,1)$ bounds $\le \frac{3\pi}{2}$ (indeed $\le 3$ for geodesic arcs) on $S^1$ and $\le 9$ on $S^2$.
+
+\section{Stage 2, Part A: Penalized Spherical Partial Balayage}\label{sec:balayage}
+
+Fix $d \ge 3$ ($n = d + 1 \ge 4$). By uniform continuity of $p_t^{S^d}$ on compact $S^d \times S^d$ at any finite rational time set $F \subset \Q \cap (0, \infty)$, bounding $\|\mathcal{H}^*_{S^d} f\|_{L^{1,\infty}}$ reduces to finite positive atomic measures $\nu = \sum_{i=1}^M m_i\delta_{x_i}$ with distinct points $x_i \in S^d$ and mass $\mathfrak{m} := \sum_{i=1}^M m_i > 0$. Set $\Lambda := 2d$ and $L_d := \log(2ed) < 3\log(d+1)$. For low thresholds $0 < \alpha \le \frac{4L_d\mathfrak{m}}{\sigma(S^d)}$, trivially $\alpha\,\sigma(\{\mathcal{H}^*_{S^d}\nu > \alpha\}) \le \alpha\,\sigma(S^d) \le 4L_d\mathfrak{m}$. Henceforth assume the high-threshold condition $\alpha > \frac{4L_d\mathfrak{m}}{\sigma(S^d)}$, so $\kappa := \frac{\alpha}{2L_d} > \frac{2\mathfrak{m}}{\sigma(S^d)}$ and $\frac{\mathfrak{m}}{\kappa} < \frac{1}{2}\sigma(S^d)$.
+
+\begin{proposition}[Regularized Spherical Partial Balayage]\label{prop:balayage}
+Let $d \ge 3$, $\nu = \sum_{i=1}^M m_i\delta_{x_i}$ ($\mathfrak{m} > 0$), and $\kappa > \frac{2\mathfrak{m}}{\sigma(S^d)}$. There exist $\varepsilon_0 \in (0, \pi/6)$, an open set $\Omega \subset S^d$ containing $\bigcup_{i=1}^M \overline{C(x_i, \varepsilon_0)}$ with $\sigma(\Omega) = \frac{\mathfrak{m}}{\kappa} < \frac{1}{2}\sigma(S^d)$, and for each $\varepsilon \in (0, \varepsilon_0]$ a smooth source $\nu_\varepsilon \in C_c^\infty(\Omega)$ and odometer $u_\varepsilon \in H_0^1(\Omega) \cap \bigcap_{1 < p < \infty} W^{2,p}(S^d) \cap C^1(S^d)$ such that: (1)~$\int_{S^d}\nu_\varepsilon\,d\sigma = \mathfrak{m}$, $\supp(\nu_\varepsilon) \subset \bigcup_{i=1}^M \overline{C(x_i, \varepsilon)}$, and $\nu_\varepsilon\,d\sigma \stackrel{*}{\rightharpoonup} \nu$; (2)~$u_\varepsilon \ge 0$, $\{u_\varepsilon > 0\} = \Omega$ for all $\varepsilon \in (0, \varepsilon_0]$, and $u_\varepsilon = u_{\varepsilon_0}$ outside $\bigcup_{i=1}^M C(x_i, \varepsilon_0)$; (3)~$-\Delta_{S^d} u_\varepsilon = \nu_\varepsilon - \kappa\mathbf{1}_\Omega$ $\sigma$-a.e.\ on $S^d$; (4)~for every $z \in \Omega^c$ and $\theta \in (0, \pi/3]$, $\int_{C(z,\theta)} u_\varepsilon\,d\sigma \le \frac{\kappa\sigma(S^{d-1})}{d(d+2)}\theta^{d+2}$; and (5)~$0 \le u_\varepsilon(x) \le C_{d,\nu,\kappa}\dist_{S^d}(x, \Omega^c)^2$.
+\end{proposition}
+
+\begin{proof}
+For each $i$, choose $\rho_i \in (0, \pi/2)$ with $\kappa\sigma(C(x_i, \rho_i)) = m_i$, set $\varepsilon_0 := \frac{1}{3}\min\bigl(\min_i \rho_i,\allowbreak\; \min_{j\ne k} d_{S^d}(x_j, x_k)\bigr)$, cap-mollify $\delta_{x_i}$ to $\eta_{i,\varepsilon} \in C_c^\infty(C(x_i, \varepsilon))$, put $\nu_\varepsilon := \sum_{i=1}^M m_i\eta_{i,\varepsilon}$, and define on $B_{S^d}(x_i, \rho_i)$ ($0$ outside) the radial single-atom shell odometer
+\[
+\tilde{w}_{i,\varepsilon}(x) := \int_{d_{S^d}(x_i, x)}^{\rho_i} \frac{\int_{C(x_i,\psi)}(m_i\eta_{i,\varepsilon}-\kappa)\,d\sigma}{\sigma(S^{d-1})\sin^{d-1}\psi}\,d\psi.
+\]
+Then $\tilde{w}_{i,\varepsilon} \in C^{1,1}(S^d)$, $-\Delta_{S^d}\tilde{w}_{i,\varepsilon} = (m_i\eta_{i,\varepsilon}-\kappa)\mathbf{1}_{B_{S^d}(x_i,\rho_i)}$ $\sigma$-a.e., and $\tilde{w}_{i,\varepsilon} - \tilde{w}_{i,\varepsilon_0} \in C^\infty(S^d)$ vanishes outside $C(x_i, \varepsilon_0)$.
+
+Minimize $\mathcal{J}_{\varepsilon_0}(v) := \int_{S^d}\bigl(\frac{1}{2}|\nabla_{S^d} v|^2 + (\kappa - \nu_{\varepsilon_0})v\bigr)\,d\sigma$ over $\mathcal{K}_+ := \{v \in H^1(S^d) : v \ge 0\text{ a.e.}\}$. Writing $v = \bar{v} + \tilde{v}$ ($\bar{v} \ge 0$, $\int_{S^d}\tilde{v}\,d\sigma = 0$), $\lambda_1(S^d) = d$ and $\kappa\sigma(S^d) - \mathfrak{m} > \frac{1}{2}\kappa\sigma(S^d)$ give $\mathcal{J}_{\varepsilon_0}(v) \ge \frac{1}{4}\|\nabla_{S^d} v\|_2^2 + \frac{1}{2}\kappa\sigma(S^d)\bar{v} - \frac{1}{d}\|\nu_{\varepsilon_0}\|_2^2$, yielding a unique minimizer $u_{\varepsilon_0} \in \mathcal{K}_+$. For $\eta \in (0, 1)$, the unconstrained penalized minimizer $u_{\varepsilon_0,\eta}$ of $\mathcal{J}_{\varepsilon_0}(v) + \frac{1}{2\eta}\int_{S^d}(-v)_+^2\,d\sigma$ solves $-\Delta_{S^d} u_{\varepsilon_0,\eta} + \beta_\eta(u_{\varepsilon_0,\eta}) = \nu_{\varepsilon_0} - \kappa$ with $\beta_\eta(t) := -\frac{1}{\eta}(-t)_+ \le 0$. Testing against $-|\beta_\eta(u_{\varepsilon_0,\eta})|^{p-1}$ for even $p \ge 2$ gives a nonnegative gradient term $+(p-1)\eta^{-(p-1)}\int_{\{u_{\varepsilon_0,\eta}<0\}}(-u_{\varepsilon_0,\eta})^{p-2}|\nabla u_{\varepsilon_0,\eta}|^2\,d\sigma \ge 0$, so $\|\beta_\eta(u_{\varepsilon_0,\eta})\|_{L^p} \le \kappa\sigma(S^d)^{1/p} \to \kappa$ as $p \to \infty$. Elliptic $L^p$ bootstrap and Rellich--Kondrachov ($W^{2,p}(S^d) \Subset C^1(S^d)$ for $p > d$) pass $\eta \downarrow 0$ to $u_{\varepsilon_0} \in \bigcap_{1<p<\infty} W^{2,p}(S^d) \cap C^1(S^d)$. Comparison against $\tilde{w}_{i,\varepsilon_0}$ shows $u_{\varepsilon_0} \ge \tilde{w}_{i,\varepsilon_0} > 0$ on $B_{S^d}(x_i, \rho_i)$, so $u_\varepsilon := u_{\varepsilon_0} + \sum_{i=1}^M(\tilde{w}_{i,\varepsilon} - \tilde{w}_{i,\varepsilon_0})$ preserves $\Omega := \{u_{\varepsilon_0} > 0\}$. Stampacchia's lemma on $\Omega^c = \{u_{\varepsilon_0} = 0\}$ gives $-\Delta_{S^d} u_\varepsilon = 0$ $\sigma$-a.e.\ on $\Omega^c$ (even if $\sigma(\partial\Omega) > 0$), so $0 = \int_{S^d}(-\Delta_{S^d} u_\varepsilon)\,d\sigma = \mathfrak{m} - \kappa\sigma(\Omega)$ gives $\sigma(\Omega) = \mathfrak{m}/\kappa$. Finally, for $z \in \Omega^c$, $\Delta_{S^d}\bigl(u_\varepsilon - \frac{2\kappa}{d}(1 - z\cdot y)\bigr) \le \kappa - 2\kappa\cos d_{S^d}(z, y) \le 0$ on $C(z, \pi/3)$ yields (4), subharmonic mean-value comparison on $B_{S^d}(x, \dist(x,\Omega^c))$ yields (5), and smooth distance cutoffs yield $u_\varepsilon \in H_0^1(\Omega)$.
+\end{proof}
+
+\begin{proposition}[Boundary-Distance and Exterior Riesz Integrals]\label{prop:riesz}
+Under Proposition~\ref{prop:balayage}, with $\delta(y) := \dist_{S^d}(y, \Omega^c)$ on $\Omega$ and $P_\varepsilon(x) := \int_\Omega u_\varepsilon(y)\,d_{S^d}(x, y)^{-(d+2)}\,d\sigma(y)$ on $\Omega^c$,
+\begin{equation}\label{eq:riesz-shell}
+\int_{S^d} u_\varepsilon\,d\sigma \le 4^d\mathfrak{m}, \qquad
+\int_\Omega \frac{u_\varepsilon(y)}{\delta(y)^2}\,d\sigma(y) \le 20^d\mathfrak{m}, \qquad
+\int_{\Omega^c} P_\varepsilon(x)\,d\sigma(x) \le \frac{d\pi^{d/2}}{2\Gamma(d/2+1)}\,20^d\mathfrak{m}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Using Lemma~\ref{lem:supersolution} at $t = 2/d$, the zero-mean Green kernel $G_{S^d}(x, y) = \int_0^\infty (p_t^{S^d}(x, y) - \sigma(S^d)^{-1})\,dt$ satisfies $\sup_y\|G_{S^d}(\cdot, y)\|_{L^1(S^d)} \le \frac{2 + 2^d}{d}$; integrating $u_\varepsilon(x) - \sigma(S^d)^{-1}\|u_\varepsilon\|_{L^1} = \int_{S^d} G_{S^d}(x, y)(\nu_\varepsilon - \kappa\mathbf{1}_\Omega)\,d\sigma(y)$ over $\Omega^c$ ($\sigma(\Omega^c) > \frac{1}{2}\sigma(S^d)$) gives $\|u_\varepsilon\|_{L^1} \le 4^d\mathfrak{m}$. Applying Vitali's $5r$-covering lemma to $\{B_{S^d}(y, \frac{1}{10}\delta(y)) : y \in \Omega,\;\delta(y) < \frac{1}{4}\}$ and Proposition~\ref{prop:balayage}(4) at $\theta = 15\rho_j$ from a nearest point $z_j \in \Omega^c$ gives $\int_{\{\delta < 1/4\}} \frac{u_\varepsilon}{\delta^2}\,d\sigma \le 16^d\kappa\sigma(\Omega) = 16^d\mathfrak{m}$, proving the middle bound in~\eqref{eq:riesz-shell}; integrating $\int_{\Omega^c} d_{S^d}(x, y)^{-(d+2)}\,d\sigma(x) \le \sigma(S^{d-1})\int_{\delta(y)}^\infty \theta^{-3}\,d\theta = \frac{\sigma(S^{d-1})}{2\delta(y)^2}$ against $u_\varepsilon(y)$ yields the third.
+\end{proof}
+
+\section{Stage 2, Part B: Killed Schr\"odinger--Abel Square Function}\label{sec:abel}
+
+Set $\mu := \kappa\mathbf{1}_\Omega$ and $\vartheta_\varepsilon := \nu_\varepsilon - \mu = -\Delta_{S^d} u_\varepsilon$. For any $f \in H_0^1(\Omega)$ with $\sigma(\Omega) \le \frac{1}{2}\sigma(S^d)$, Cauchy--Schwarz gives $|\bar{f}|^2 \le \frac{\sigma(\Omega)}{\sigma(S^d)^2}\|f\|_{L^2(\Omega)}^2 \le \frac{1}{2\sigma(S^d)}\|f\|_{L^2(\Omega)}^2$, so $\|f - \bar{f}\|_{L^2(S^d)}^2 \ge \frac{1}{2}\|f\|_{L^2(\Omega)}^2$ and $\lambda_1(S^d) = d$ yield the uniform sub-hemispherical Dirichlet Poincar\'e gap $\|\nabla_{S^d} f\|_{L^2(\Omega)}^2 \ge \frac{d}{2}\|f\|_{L^2(\Omega)}^2$. With $V := \kappa/u_\varepsilon > 0$ on $\Omega$, the Friedrichs operator $K := -\Delta_{\Omega, S^d} + V \ge \frac{d}{2}I$ satisfies $K u_\varepsilon = \nu_\varepsilon$.
+
+For $s > 0$, put $A_s := s(s - \Delta_{S^d})^{-1}$ on $L^2(S^d)$, $B_s := s(s + K)^{-1}$ on $L^2(\Omega)$, $z_j(s) := s^j(s + K)^{-j-1}\nu_\varepsilon$, and $\rho_j(s) := V z_j(s)$ (extended by $0$ outside $\Omega$). Because $0 \le z_j(s) \le u_\varepsilon = O(\dist(\cdot, \Omega^c)^2)$, smooth boundary cutoffs eliminate boundary terms across $\partial\Omega$, giving $(A_s^N - B_s^N)\nu_\varepsilon = \sum_{j=0}^{N-1} A_s^{N-j}\rho_j(s)$ and
+\begin{align}\label{eq:abel-telescope}
+\mathbf{1}_{\Omega^c} A_s^N\nu_\varepsilon &= \mathbf{1}_{\Omega^c}(A_s^N - B_s^N)\nu_\varepsilon, \nonumber\\
+s\partial_s\bigl[(A_s^N - B_s^N)\nu_\varepsilon\bigr] &= N\sum_{j=0}^{N-1} A_s^{N-j}(I - A_s)\rho_j(s) - N A_s\rho_N(s).
+\end{align}
+Using $z_j(s) = \int_0^\infty \frac{e^{-st}(st)^j}{j!} e^{-tK}\nu_\varepsilon\,dt$, Theorem~\ref{thm:stage1}(c)(i) gives $0 \le \rho_j(s) \le (j+1)^{-1/2}\mu$, $\int_0^\infty \|\rho_j(s)\|_{L^1}\frac{ds}{s} = \frac{\mathfrak{m}}{j}$, and $\int_0^\infty \|\rho_j(s)\|_{L^2}^2\frac{ds}{s} \le \kappa\mathfrak{m} j^{-3/2}$ ($j \ge 1$), together with the Beta-rescaling relation
+\[
+j\rho_j(s) = N\int_0^1 \rho_N(s/\theta)\frac{(N-1)!}{(j-1)!(N-j-1)!}\theta^{j-1}(1-\theta)^{N-j-1}\,d\theta \qquad (1 \le j < N).
+\]
+
+\begin{proof}[Proof of Theorem~\ref{thm:stage1}(c)(ii) (\lean{AbelAndMellinSynthesis.lean})]
+On $[0, 1]$, $(a^m(1 - a))' = a^{m-1}(m - (m+1)a)$ vanishes at $a_* = \frac{m}{m+1}$, so $0 \le a^m(1 - a) \le (\frac{m}{m+1})^m\frac{1}{m+1} \le \frac{1}{m+1}$. Setting $m = N \ge 1$ gives $N a^N(1 - a) \le \frac{N}{N+1} \le 1$ (\lean{abelLayerPoly\_le\_one}); setting $m = N - j$ for $1 \le j < \lceil N/2\rceil$ ($m + 1 \ge \frac{N}{2}$) gives $N a^{N-j}(1 - a) \le \frac{N}{m+1} \le 2$ (\lean{abelLayerPoly\_low\_le\_two}). In~\eqref{eq:def-schur-kernel}, $a_{s,0} = 1$ gives $K_{N,0}(s, t) = 0$. For $\lambda > 0$ and $0 < s < t$, $\frac{s}{t} + a_{s,\lambda}(1 - \frac{s}{t}) = \frac{a_{s,\lambda}}{a_{t,\lambda}}$ and the binomial theorem bound the sum in~\eqref{eq:def-schur-kernel} by $(a_{s,\lambda}/a_{t,\lambda})^{N-1}$. Since $s\,\partial_s a_{s,\lambda} = a_{s,\lambda}(1 - a_{s,\lambda})$, we obtain $\frac{1}{s}K_{N,\lambda}(s, t) \le a_{t,\lambda}^{-(N-1)}\partial_s(a_{s,\lambda}^N)$, so $\int_0^t K_{N,\lambda}(s, t)\frac{ds}{s} \le a_{t,\lambda}^{-(N-1)}a_{t,\lambda}^N = a_{t,\lambda} < 1$ (\lean{schurKernel\_col\_bound}). Substituting $\theta = s/t \in (0, 1)$ ($\frac{dt}{t} = \frac{d\theta}{\theta}$), using $a_{s,\lambda} \le 1$, and evaluating Euler's Beta integral $\int_0^1 \binom{N-1}{j}\theta^{j-1}(1 - \theta)^{N-1-j}\,d\theta = \frac{1}{j}$ ($j \ge 1$) gives
+\[
+\begin{aligned}
+\int_s^\infty K_{N,\lambda}(s, t)\,\frac{dt}{t}
+&\le N a_{s,\lambda}(1 - a_{s,\lambda})\sum_{j=\lceil N/2\rceil}^{N-1}\frac{1}{j}a_{s,\lambda}^{N-1-j} \\
+&\le \frac{N}{\lceil N/2\rceil}a_{s,\lambda}(1 - a_{s,\lambda})\sum_{m=0}^{N-1-\lceil N/2\rceil} a_{s,\lambda}^m \le 2 a_{s,\lambda} < 2
+\end{aligned}
+\]
+(\lean{schurKernel\_row\_bound}).
+\end{proof}
+
+\begin{proposition}[Spherical Abel-Power Square Function]\label{prop:abel-sq}
+For every $N \ge 1$ and $\varepsilon \in (0, \varepsilon_0]$, $\int_{\Omega^c}\int_0^\infty |s\partial_s(A_s^N\nu_\varepsilon)(x)|^2\,\frac{ds}{s}\,d\sigma(x) \le 204\sqrt{N}\,\kappa\mathfrak{m}$.
+\end{proposition}
+
+\begin{proof}
+Set $J := \lceil N/2\rceil$ and split the right-hand side of~\eqref{eq:abel-telescope} into $j = 0$ ($I_0$), $1 \le j < J$ ($I_1$), $J \le j \le N - 1$ ($I_2$), and $-N A_s\rho_N$ ($I_3$):
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=1pt]
+\item \emph{Zero layer $I_0$ (favorable constant-mode sign):} Put $E_N(s) := \langle\rho_0(s), A_s^N\rho_0(s)\rangle_{L^2(S^d)}$, so $s\partial_s E_N(s) = N\langle\rho_0(s), A_s^N(I - A_s)\rho_0(s)\rangle - 2\langle\rho_1(s), A_s^N\rho_0(s)\rangle$. As $s \to \infty$, $E_N(s) \to 0$; as $s \to 0^+$, $A_s^N \to \Pi_0$ strongly and $\rho_0(s) \to \mu$, so $\lim_{s\to 0^+} E_N(s) = +\frac{\mathfrak{m}^2}{\sigma(S^d)} \ge 0$! Integrating $\partial_s E_N(s)$ over $(0, \infty)$ gives $\int_0^\infty \|I_0(s)\|_2^2\frac{ds}{s} \le 2\int_0^\infty \langle\rho_1(s), A_s^N\rho_0(s)\rangle\frac{ds}{s} - \frac{\mathfrak{m}^2}{\sigma(S^d)} \le 2\kappa\mathfrak{m}$.
+\item \emph{Low layers $I_1$:} Since $\max_{a\in[0,1]} N a^{N-j}(1-a) \le 2$ for $j < J$ (\lean{abelLayerPoly\_low\_le\_two}), Minkowski's inequality gives $\bigl(\int_0^\infty\|I_1\|_2^2\frac{ds}{s}\bigr)^{1/2} \le 2\sqrt{\kappa\mathfrak{m}}\sum_{j=1}^{J-1} j^{-3/4} \le 8\sqrt{\kappa\mathfrak{m}}(N/2)^{1/4}$, hence $\int_0^\infty\|I_1\|_2^2\frac{ds}{s} < 46\sqrt{N}\kappa\mathfrak{m}$.
+\item \emph{High layers $I_2$:} Projecting onto each spherical harmonic $Y_{\ell, m}$ ($-\Delta_{S^d} Y_{\ell,m} = \lambda_\ell Y_{\ell,m}$) expresses $\langle I_2(s), Y_{\ell,m}\rangle = \int_s^\infty K_{N,\lambda_\ell}(s, t)[N\langle\rho_N(t), Y_{\ell,m}\rangle]\frac{dt}{t}$, where $K_{N,0} \equiv 0$ and for $\lambda_\ell > 0$ Theorem~\ref{thm:stage1}(c)(ii) (\lean{schurKernel\_col\_bound}, \lean{schurKernel\_row\_bound}) gives Schur bounds $1$ and $2$, yielding $\int_0^\infty\|I_2\|_2^2\frac{ds}{s} \le 2N^2\int_0^\infty\|\rho_N\|_2^2\frac{dt}{t} \le 2\sqrt{N}\kappa\mathfrak{m}$.
+\item \emph{Endpoint $I_3$:} $\|A_s\|_{2\to 2} \le 1$ gives $\int_0^\infty\|I_3\|_2^2\frac{ds}{s} \le \sqrt{N}\kappa\mathfrak{m}$, and $4(2 + 46 + 2 + 1) = 204$. \qedhere
+\end{enumerate}
+\end{proof}
+
+\section{Stage 2, Part C: Supersolution, Contour Shift, Dyadic Mellin Synthesis, and Positive-Ricci Collar Analysis}\label{sec:mellin}
+
+On $\R^d$, the Gaussian heat kernel has an explicit closed-form Mellin transform in $t$, whereas on $S^d$ the zonal series $p_t^{S^d}$ has none. Instead, we combine a global real-time spherical heat supersolution $W_d(\cos\theta, t)$ with Davies' complex-sector perturbation to shift the log-time Fourier contour to $\R \mp i\frac{\pi}{4}$ on high frequencies ($|\xi| > 2d$), while differentiating $v \mapsto H_{e^v}\eta$ annihilates the compact zero mode and reduces low frequencies ($|\xi| \le 2d$) to Proposition~\ref{prop:abel-sq} via a uniform complex-Gamma multiplier lower bound. Positive Ricci curvature $\Ric_{S^{n-1}} = (n-2)g$ further forces macroscopic extinction of the absorbed-heat excursion set by $t_{\mathrm{mix}}(n) = \frac{\log(2n)}{n-1}$.
+
+\subsection{Global Heat Supersolution, Davies Sector, and Mellin Estimates}
+
+\begin{lemma}[Global Spherical Heat Supersolution; \lean{GlobalSupersolution.lean}]\label{lem:supersolution}
+For all $d \ge 1$, $\xi, \eta \in S^d$ ($\theta = d_{S^d}(\xi, \eta)$), and $t > 0$, with $\beta_d(t) := \frac{d}{2(e^{dt}-1)}$ and $W_d(z, t) := \bigl(\frac{d}{4\pi(1-e^{-dt})}\bigr)^{d/2} e^{-\beta_d(t)(1-z)}$,
+\begin{equation}\label{eq:supersolution-pde}
+(\partial_t - \Delta_{S^d}) W_d(\langle\xi, \eta\rangle, t) = \beta_d(t)^2(1 - \langle\xi, \eta\rangle)^2 W_d(\langle\xi, \eta\rangle, t) \ge 0, \qquad p_t^{S^d}(\xi, \eta) \le W_d(\langle\xi, \eta\rangle, t).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+With $u = 1 - z$, $\Delta_{S^d} W_d = [-d\beta_d + (d\beta_d + 2\beta_d^2)u - \beta_d^2 u^2]W_d$, while $M_d'/M_d = -d\beta_d$ and $-\beta_d' = 2\beta_d^2 + d\beta_d$ cancel both the $u^0$ and $u^1$ terms identically! As $t \downarrow 0$, $\int_{S^d} W_d(\xi\cdot\eta, t)\,d\sigma(\eta) \to 1$ and $\sup_{\theta \ge \delta} W_d(\cos\theta, t) \to 0$, so the parabolic maximum principle gives $p_t^{S^d} \le W_d$; $1 - e^{-dt} \ge \frac{1}{2}dt$, $e^{dt} - 1 \le 2dt$, and $\sin(\theta/2) \ge \theta/\pi$ for $0 < dt \le 1$ yield Theorem~\ref{thm:stage1}(c)(iv).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:stage1}(c)(iii) (\lean{mellinGammaMultiplier\_norm\_sq\_ge})]
+For $N \ge 1$ and $b := 2\pi\xi$ with $b^2 \le N/4$, Euler's limit $\Gamma(z) = \lim_{m\to\infty}\frac{m!\,m^z}{z(z+1)\cdots(z+m)}$ satisfies $|m^{N+ib}/m^N| = 1$, whence
+\[
+\begin{aligned}
+\left|\frac{\Gamma(N + ib)}{\Gamma(N)}\right|^2
+&= \prod_{k=0}^\infty \left(1 + \frac{b^2}{(N+k)^2}\right)^{-1}
+\ge \exp\!\left(-b^2\sum_{k=0}^\infty \frac{1}{(N+k)^2}\right) \\
+&\ge \exp\!\left(-b^2\left(\frac{1}{N^2} + \frac{1}{N}\right)\right) \ge e^{-1/2},
+\end{aligned}
+\]
+using $1 + u \le e^u$, $\sum_{k=1}^\infty \frac{1}{(N+k)^2} \le \sum_{k=1}^\infty \frac{1}{(N+k-1)(N+k)} = \frac{1}{N}$, and $b^2(\frac{1}{N^2} + \frac{1}{N}) \le \frac{N}{4}\cdot\frac{2}{N} = \frac{1}{2}$.
+\end{proof}
+
+\begin{proof}[Proof of the Stage-2 Estimates~\eqref{eq:stage2-hyp} and Theorem~\ref{thm:stage2}(b)]
+For $x \in \Omega^c$, set
+\[
+F_{\vartheta_\varepsilon, x}(v) := (H_{e^v}\vartheta_\varepsilon)(x) = -\int_\Omega u_\varepsilon(y)\,\bigl(\partial_t p_t^{S^d}(x, y)\bigr)\big|_{t=e^v}\,d\sigma(y).
+\]
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=1pt]
+\item \emph{High Mellin frequencies ($|\xi| > 2d$):} Conjugating $e^{w\Delta_{S^d}}$ ($\cos\arg w \ge \frac{1}{4}$) by $e^{\pm\alpha\psi}$ ($|\nabla_{S^d}\psi| \le 1$) gives $\|e^{\alpha\psi}e^{w\Delta_{S^d}}e^{-\alpha\psi}\|_{2\to 2} \le e^{9\alpha^2|w|}$. Factoring $\zeta = t_1 + w + t_1$ ($|\arg\zeta| \le \frac{\pi}{3}$, $|\zeta| \le \frac{2}{d}$, $t_1 = \frac{|\zeta|}{8}$) with Lemma~\ref{lem:supersolution} gives $|p_\zeta^{S^d}(x, y)| \le (\frac{4}{\pi|\zeta|})^{d/2}\exp\bigl(-\frac{d_{S^d}(x, y)^2}{12\pi^2|\zeta|}\bigr)$, and Cauchy's integral formula on $|\zeta - z| = |z|/4$ bounds $|\partial_z p_z^{S^d}|$ for $|\arg z| \le \frac{\pi}{4}$, $|z| \le 1/d$, while $L_0^2(S^d)$ spectral decay ($\lambda_1 = d$) gives $|\partial_z p_z^{S^d}(x, y)| \le \frac{4d\cdot 5^d}{\sigma(S^d)}e^{-d|z|/10}$ for $|z| \ge 1/d$. Shifting the $v$-Fourier contour of $\widehat{F}_{\vartheta_\varepsilon, x}(\xi)$ to $v - i\operatorname{sgn}(\xi)\frac{\pi}{4}$ extracts $e^{-\frac{\pi^2}{2}|\xi|}$; integrating in $\rho = e^v$ and applying Proposition~\ref{prop:riesz} cancels $\Gamma(d/2+1)$ and $\sigma(S^d)^{-1}$, yielding
+\[
+\int_{\Omega^c}\int_{|\xi|>2d}\bigl|\widehat{F}_{\vartheta_\varepsilon, x}(\xi)\bigr|\,d\xi\,d\sigma(x) \le \frac{4}{\pi^2}\left(\frac{6000}{e^{\pi^2}}\right)^d \mathfrak{m} < \mathfrak{m} \qquad (e^{\pi^2} > 8100).
+\]
+\item \emph{Low Mellin frequencies ($|\xi| \le B$, $B \ge 1$):} Put $D_{\eta, x}(v) := \partial_v(H_{e^v}\eta(x))$, so $\widehat{D}_{\vartheta_\varepsilon, x}(\xi) = 2\pi i\xi\widehat{F}_{\vartheta_\varepsilon, x}(\xi) = \widehat{D}_{\nu_\varepsilon, x}(\xi) - \widehat{D}_{\mu, x}(\xi)$. Orthogonality of $\mathcal{H}_\ell(S^d)$ ($\ell \ge 1$) gives
+\[
+\int_{S^d}\int_{\R}\bigl|\widehat{D}_{\mu, x}(\xi)\bigr|^2\,d\xi\,d\sigma(x) \le \frac{1}{4}\|\mu\|_2^2 = \frac{1}{4}\kappa\mathfrak{m}.
+\]
+Choosing $N := \lceil 16\pi^2 B^2\rceil$ so $(2\pi\xi)^2 \le N/4$ on $|\xi| \le B$, the Mellin convolution identity
+\[
+\partial_v(A_{Ne^{-v}}^N\nu_\varepsilon)(x) = \int_0^\infty \frac{N^N}{\Gamma(N)}r^{N-1}e^{-Nr} D_{\nu_\varepsilon, x}(v + \log r)\,dr,
+\]
+Theorem~\ref{thm:stage1}(c)(iii) (\lean{mellinGammaMultiplier\_\allowbreak norm\_sq\_ge}), and Proposition~\ref{prop:abel-sq} yield
+\[
+\int_{\Omega^c}\int_{|\xi|\le B}(2\pi\xi)^2\bigl|\widehat{F}_{\vartheta_\varepsilon, x}(\xi)\bigr|^2\,d\xi\,d\sigma(x) \le 8500\,B\kappa\mathfrak{m}.
+\]
+\item \emph{Dyadic shell synthesis (\lean{AbelAndMellinSynthesis.lean}):} On $\Omega^c$, $\frac{1}{t}\int_0^t H_s\vartheta_\varepsilon(x)\,ds = -\frac{H_t u_\varepsilon(x)}{t} \le 0$ and $H_t\mu \le \kappa < \frac{\alpha}{2}$, so $\mathcal{H}^*_{S^d}\nu_\varepsilon(x) \le \frac{\alpha}{2} + \sup_{v\in\R}|R_{e^v}\vartheta_\varepsilon(x)|$, whose Fourier transform has multiplier $r(\xi) = \frac{2\pi i\xi}{1 + 2\pi i\xi}$, giving~\eqref{eq:stage2-hyp}. Splitting $\{|\xi|\le 2d\}$ into $[-1, 1]$ and $K = \lfloor\log_2(2d)\rfloor + 1$ dyadic shells $\{2^{k-1} < |\xi| \le \min(2^k, 2d)\}$, Cauchy--Schwarz and Minkowski give $\int_{\Omega^c} T_{2d}(x)^2\,d\sigma(x) \le 8 C_{\mathrm{low}} L_d^2\kappa\mathfrak{m}$; Markov/Chebyshev on $\Omega \cup \{T_{2d} \ge \alpha/4\} \cup \{Q_{2d} \ge \alpha/4\}$ and Fatou as $\varepsilon \downarrow 0$ yield~\eqref{eq:main-bounds} for all $d \ge 3$ ($n \ge 4$), while $d \in \{1, 2\}$ ($n \in \{2, 3\}$) are covered unconditionally by the $S^1$ ($\le \frac{3\pi}{2} < 5$) and $S^2$ ($\le 9$) Vitali bounds of Theorem~\ref{thm:stage1}(b). \qedhere
+\end{enumerate}
+\end{proof}
+
+\subsection{Positive Ricci Curvature $\Ric_{S^{n-1}} = (n - 2)g$ and Three-Regime Collar Behavior}
+
+Define the absorbed spherical heat field $\Phi(\xi, t) := H_t\nu_\varepsilon(\xi) - (e^{-tK}\nu_\varepsilon)(\xi)\mathbf{1}_\Omega(\xi) \ge 0$, solving $(\partial_t - \Delta_{S^{n-1}})\Phi = w_t\mathbf{1}_\Omega$ ($w_t = \frac{\kappa}{u_\varepsilon}e^{-tK}\nu_\varepsilon$) globally on $S^{n-1}\times (0, \infty)$ with $\Phi(\cdot, 0) \equiv 0$. Because $\Ric_{S^{n-1}} = (n - 2)g > 0$ ($n \ge 3$):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=1pt]
+\item \emph{Macroscopic extinction ($t \ge t_{\mathrm{mix}}(n) := \frac{\log(2n)}{n - 1}$, $n \ge 4$):} Since $\dim\mathcal{H}_\ell(S^{n-1}) = \frac{2\ell + n - 2}{n - 2}\binom{\ell + n - 3}{\ell}$ satisfies $a_1 = n(2n)^{-1} = \frac{1}{2}$, $a_2 < \frac{5}{32}$, and $a_{\ell+1}/a_\ell \le \frac{2}{9}$ for $\ell \ge 2$ ($a_\ell := (\dim\mathcal{H}_\ell)e^{-t_{\mathrm{mix}}\ell(\ell+n-2)}$), we have $\sigma(S^{n-1})p_t^{S^{n-1}}(\xi, \eta) < 1 + \frac{23}{30} = \frac{53}{30}$, whence $\Phi(\xi, t) \le \frac{53}{30}\frac{\mathfrak{m}}{\sigma(S^{n-1})} < \frac{53}{60}\kappa < \kappa$: the collar $\{\kappa < \Phi < 2\kappa\}$ and excursion set $\{\Phi > 2\kappa\}$ are \emph{identically empty} for all $t \ge \frac{\log(2n)}{n-1}$!
+\item \emph{Mesoscopic curvature damping ($\frac{\log n}{2(n-2)} \le t < \frac{\log(2n)}{n-1}$):} By $\mathrm{CD}(n - 2, \infty)$ reverse log-Sobolev damping~\cite[Theorem~5.5.2(v), eq.~(5.5.6), pp.~259--260]{BGL2014},
+\[
+\frac{|\nabla P_s f|^2}{(P_s f)^2} \le \frac{2(n-2)}{e^{2(n-2)s}-1}\,\frac{P_s(f\log f) - (P_s f)\log(P_s f)}{P_s f};
+\]
+pre-smoothing at $\tau_0 = \frac{1}{2(n-1)}$ ($\sigma(S^{n-1})p_{\tau_0}^{S^{n-1}}(1) < 5^{n-1}$) bounds $\frac{t|\nabla P_t\nu|^2}{(P_t\nu)^2} = O(\log n)$ across $\{P_t\nu > \kappa\}$.
+\item \emph{Microscopic tangent equivalence ($0 < t \ll 1/n$):} As $t \downarrow 0$, $\frac{2(n-2)t}{e^{2(n-2)t}-1} = 1 - (n-2)t + O((nt)^2) \to 1$, matching flat $\R^{n-1}$ under the parabolic tangent-space rescaling $t_{S^{n-1}} = \varepsilon^2 t_{\R^{n-1}}$.
+\end{enumerate}
+
+\section{Dimension-Free Zonal Bound $\le 4$ and Polar $L\log L$ Factorization}\label{sec:zonal-polar}
+
+High-dimensional Vitali cap-covering constants grow exponentially with $n$, yet two natural spherical maximal problems exhibit complete dimension-free behavior. First, when $f$ depends only on colatitude from a fixed pole $p \in S^{n-1}$, enclosing each spherical cap inside a meridian sector-band via an equal-radius shifted tangent cap loses at most a factor of $2$ in surface area while reducing all colatitude fibers to 1D intervals containing $\theta_0$, where Besicovitch two-chain selection carries overlap multiplicity $\le 2$. Second, in ambient $\R^n \setminus \{0\} \cong (0, \infty) \times S^{n-1}$, every Euclidean ball intersects $S^{n-1}$ in a centered spherical cap, decoupling the radial density from the angular maximal operator with a universal radial factor $< 5.35$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:zonal} (\lean{ZonalMaximalBound.lean})]
+By orthogonal reflection across $(\R(p - e_0))^\perp$ and equatorial reflection $y_0 \mapsto -y_0$ when $(\xi_0)_0 < 0$, we may assume $p = e_0 = (1, 0, \dots, 0) \in S^m$ ($n = m + 1 \ge 2$) and $\theta_0 := \arccos(\xi_0)_0 \in [0, \pi/2]$; rotating the equator $S^{m-1}$ further sets $\xi_0 = (\cos\theta_0, \sin\theta_0\,e_1)$, so $f(\cos\theta, \sin\theta\,\alpha) = \tilde{f}(\theta)$ and $d\sigma = d\nu(\theta)\,d\sigma_{S^{m-1}}(\alpha)$ with $d\nu(\theta) := \sin^{m-1}\theta\,d\theta$ on $[0, \pi]$. Given any open chordal cap $B(\xi_0, t) = \{y \in S^m : \langle y, \xi_0\rangle > \cos\psi\}$ ($t = 2\sin(\psi/2) \in (0, 2]$, $\psi \in (0, \pi]$), we enclose $B(\xi_0, t) \setminus \{\pm e_0\}$ inside a meridian sector-band
+\[
+D := \bigl\{(\cos\theta, \sin\theta\,\alpha) : \alpha \in M_{\mathrm{set}},\; a(\alpha) \le \theta \le b(\alpha)\bigr\}
+\]
+satisfying $\theta_0 \in [a(\alpha), b(\alpha)] \subseteq [0, \pi]$ ($\forall\,\alpha \in M_{\mathrm{set}}$) and $\sigma(D) \le 2\sigma(S(\xi_0, t))$ in three cases (\lean{lemma\_\allowbreak 4\_1\_\allowbreak sector\_\allowbreak band\_\allowbreak enclosure}):
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=1pt]
+\item \emph{Obtuse caps ($\psi \ge \pi/2$, $t \ge \sqrt{2}$):} $\sigma(S(\xi_0, t)) \ge \frac{1}{2}\sigma(S^m)$, so $M_{\mathrm{set}} := S^{m-1}$ and $[a(\alpha), b(\alpha)] := [0, \pi] \ni \theta_0$ give $D = S^m \setminus \{\pm e_0\}$ and $\sigma(D) = \sigma(S^m) \le 2\sigma(S(\xi_0, t))$.
+\item \emph{Polar-crossing acute caps ($0 \le \theta_0 \le \psi < \pi/2$):} Along each meridian $\alpha \in S^{m-1}$, $B(\xi_0, t)$ meets $(0, \pi)$ in $(0, \theta_2(\alpha))$; setting $M_{\mathrm{set}} := S^{m-1}$ and $[a(\alpha), b(\alpha)] := [0, \max(\theta_2(\alpha), \theta_0)] \ni \theta_0$ gives $D \subseteq S(\xi_0, t) \cup S(e_0, 2\sin(\theta_0/2))$, and $2\sin(\theta_0/2) \le t$ yields $\sigma(D) \le 2\sigma(S(\xi_0, t))$.
+\item \emph{Sub-polar acute caps ($0 < \psi < \theta_0 \le \pi/2$):} With $q := \sqrt{\cos^2\psi - \cos^2\theta_0}$, a meridian $\alpha \in S^{m-1}$ meets $B(\xi_0, t)$ iff $\langle\alpha, e_1\rangle > q/\sin\theta_0$, in an arc $(\theta_1(\alpha), \theta_2(\alpha))$ with $\theta_1(\alpha) \le \arccos\frac{\cos\theta_0}{\cos\psi} \le \theta_0$. Put $M_{\mathrm{set}} := \{\alpha \in S^{m-1} : \langle\alpha, e_1\rangle > q/\sin\theta_0\}$, $a(\alpha) := \theta_1(\alpha)$, $b(\alpha) := \max(\theta_0, \theta_2(\alpha)) \ge \theta_0$, and define the shifted tangent center $\xi_{\mathrm{tan}} := \bigl(\frac{\cos\theta_0}{\cos\psi}, \frac{q}{\cos\psi}e_1\bigr) \in S^m$. For $c := \cos\psi \in (0, 1)$ and $u := \cos^2\theta_0 \in [0, c^2)$, the polynomial bracket
+\[
+(1 + c - c^2)(c + c^2 - u) - c^2(1 + c^2 - u) = c(1 - c)(c + c^2 - u) + c^2(1 - c^2) > 0
+\]
+(\lean{lemma\_\allowbreak 4\_2\_\allowbreak poly\_\allowbreak bracket\_\allowbreak pos}) ensures $g_\alpha(\theta) := \frac{\cos\theta_0}{\cos\psi}\cos\theta + \frac{q}{\cos\psi}\langle\alpha, e_1\rangle\sin\theta \ge c$ at both $\theta = \theta_1(\alpha)$ and $\theta = \theta_0$. Since $g_\alpha'' = -g_\alpha$ makes $g_\alpha$ concave where nonnegative, $g_\alpha(\theta) \ge \cos\psi$ throughout $[\theta_1(\alpha), \theta_0]$ (\lean{lemma\_\allowbreak 4\_2\_\allowbreak tangent\_\allowbreak cap\_\allowbreak inclusion}), enclosing the inner sector $\{a(\alpha) \le \theta \le \theta_0\}$ in the equal-radius cap $S(\xi_{\mathrm{tan}}, t)$. Thus $D \subseteq S(\xi_{\mathrm{tan}}, t) \cup S(\xi_0, t)$ and $\sigma(D) \le 2\sigma(S(\xi_0, t))$.
+\end{enumerate}
+Disintegrating $d\sigma = d\nu(\theta)\,d\sigma_{S^{m-1}}(\alpha)$ over $D$ gives
+\[
+\int_{B(\xi_0, t)}|f|\,d\sigma
+\le \int_{M_{\mathrm{set}}}\!\left(\int_{a(\alpha)}^{b(\alpha)}|\tilde{f}|\,d\nu\right)d\sigma_{S^{m-1}}(\alpha)
+\le M_\nu^{\mathrm{int}}|\tilde{f}|(\theta_0)\,\sigma(D)
+\le 2\sigma(S(\xi_0, t))\,M_\nu^{\mathrm{int}}|\tilde{f}|(\theta_0),
+\]
+where $M_\nu^{\mathrm{int}} g(\theta_0) := \sup_{0 \le a \le \theta_0 \le b \le \pi,\,\nu([a,b])>0} \nu([a, b])^{-1}\int_a^b g\,d\nu$. By two-chain interval selection on $\R$ (\lean{finite\_\allowbreak intervals\_\allowbreak two\_\allowbreak cover}: every finite union of compact intervals admits a subcover of pointwise multiplicity $\le 2$, independent of $m$), $\|M_\nu^{\mathrm{int}} g\|_{L^{1,\infty}(\nu)} \le 2\|g\|_{L^1(\nu)}$. Scaling $\lambda \mapsto \lambda/2$ gives $2 \times 2 = 4$, proving~\eqref{eq:zonal-four}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:polar} (\lean{PolarAmbientSphere.lean})]
+For $x = \rho\theta \in \R^n \setminus \{0\}$ ($\rho > 0$, $\theta \in S^{n-1}$) and $r > |\rho - 1|$, $B_{\R^n}(\rho\theta, r) \cap S^{n-1} = \{\eta \in S^{n-1} : \langle\eta, \theta\rangle > h_0\}$ with $h_0 = \frac{\rho^2 + 1 - r^2}{2\rho}$. Writing $\frac{1}{\omega_n r^n}\int_{\{\langle\eta,\theta\rangle > h_0\}} f\,d\sigma = \bigl(\frac{\sigma(\{\langle\eta,\theta\rangle > h_0\})}{\omega_n r^n}\bigr)\bigl(\frac{1}{\sigma(\{\langle\eta,\theta\rangle > h_0\})}\int_{\{\langle\eta,\theta\rangle > h_0\}} f\,d\sigma\bigr)$ yields the exact pointwise polar factorization $\mathcal{M}^{(n)}(f\,d\sigma)(\rho\theta) \le \mathcal{M}^{(n)}\sigma(\rho e_0)\,\mathcal{M}_{S^{n-1}} f(\theta)$ (\lean{pointwise\_polar\_factorization}). To bound $\{\mathcal{M}^{(n)}\sigma > b\}$ ($\beta := b/\sigma(S^{n-1}) > 0$): at $n = 3$, Archimedes' zone formula $\sigma(B_{\R^3}(\rho e_0, r)\cap S^2) = \pi\frac{r^2 - (\rho - 1)^2}{\rho}$ ($|\rho - 1| < r < \rho + 1$) bounds $\mathcal{M}^{(3)}\sigma(\rho e_0)/\sigma(S^2)$ by $\frac{3}{4\rho^2(2 - \rho)}$ ($\rho < 1$) and $\frac{3\sqrt{3}}{16\rho(\rho - 1)}$ ($\rho > 1$), yielding $\mathrm{vol}(\{\mathcal{M}^{(3)}\sigma > b\}) \le \frac{211}{100\,\beta}$. For $n \ge 4$, combining the strict Gamma log-convexity inequality $\frac{\omega_{n-1}}{n\omega_n} < \frac{1}{\sqrt{2\pi(n-1)}}$ with the Euclid-remainder identity $1 - h_0^2 = \frac{(r^2 - \delta^2)(4\rho - (r^2 - \delta^2))}{4\rho^2} < \frac{r^2 - \delta^2}{\rho}$ ($\delta := |\rho - 1|$) encloses $\{\mathcal{M}^{(n)}\sigma > b\} \setminus (\{0\}\cup S^{n-1})$ inside $E_{\mathrm{ball}} \cup E_{\mathrm{in}} \cup E_{\mathrm{out}}$, where $E_{\mathrm{ball}} := \{x : \omega_n|x|^n < \frac{1.57}{\beta}\}$ ($\mathrm{vol}(E_{\mathrm{ball}}) \le \frac{1.57}{\beta}$, via $\frac{25}{9\sqrt{\pi}} < 1.57$), $E_{\mathrm{in}} := \{1 - \delta_{\mathrm{in}} < |x| < 1\}$ with $\delta_{\mathrm{in}} := \frac{1.63}{n\omega_n\beta}$ ($\mathrm{vol}(E_{\mathrm{in}}) \le \frac{1.63}{\beta}$, via $\frac{3e}{2\sqrt{2\pi}} < 1.63$), and $E_{\mathrm{out}} := \{|x| > 1 : \omega_n(|x|^n - 1) < \frac{2.15}{\beta}\}$ ($\mathrm{vol}(E_{\mathrm{out}}) \le \frac{2.15}{\beta}$, via $\frac{3\cdot 3.59}{2\sqrt{2\pi}} < 2.15$), summing to $\frac{1.57 + 1.63 + 2.15}{\beta} = \frac{5.35}{\beta}$. Integrating $\rho^{n-1}\,d\rho$ at threshold $a/\mathcal{M}_{S^{n-1}} f(\theta)$ in polar coordinates (\lean{homeomorphUnitSphereProd}) cancels $\mathcal{M}_{S^{n-1}} f(\theta)^{-1}$ against $a$ and proves~\eqref{eq:polar-factorization}.
+\end{proof}
+
+\section{Tangent-Hyperplane Transfers and Spherical $L^p$ Dichotomy}\label{sec:tangent}\label{sec:lp}
+
+Locally near the North Pole, $S^d$ approaches its tangent hyperplane $\R^d$ to second order: in the orthogonal-graph chart $\Phi(w) = (\sqrt{1 - |w|^2}, w)$, the metric $I_d + \frac{w w^\top}{1 - |w|^2}$ and surface-measure Jacobian $(1 - |w|^2)^{-1/2}$ differ from Euclidean geometry by $O(|w|^2)$. Blowing up Euclidean test functions at scale $\varepsilon \downarrow 0$ inside $|w| \le \delta$ and then sending $\delta \downarrow 0$ transfers weak-$(1,1)$ and strong-$(p,p)$ bounds from $S^d$ down to $\R^d$ with sharp constant $1$, which in turn forces a strict $L^p$ norm jump between $S^1$ ($= p'$) and $S^{n-1}$ for $n \ge 3$ ($> p'$).
+
+\subsection{Sherman--Morrison Metric and Constant-$1$ Transfers (Theorem~\ref{thm:tangent})}
+
+Differentiating $\Phi(w) = (\sqrt{1 - |w|^2}, w)$ gives $\partial_i\Phi(w) = (-w_i(1 - |w|^2)^{-1/2}, e_i)$, so $g(w) = I_d + \frac{w w^\top}{1 - |w|^2}$. Direct matrix multiplication verifies $(I_d + \frac{w w^\top}{1 - |w|^2})(I_d - w w^\top) = I_d$, and Mathlib's rank-one determinant identity gives $\det(I_d - w w^\top) = 1 - |w|^2$, hence $\det g(w) = (1 - |w|^2)^{-1}$. Expanding the divergence form in~\eqref{eq:chart-lb} cancels $+w_j\partial_j h$ from $\partial_i((1 - |w|^2)^{-1/2})$ against $-(d+1)w_j\partial_j h$ from $\partial_i(\delta_{ij} - w_i w_j)$, leaving $-dw_j\partial_j h$ (\lean{chartLaplaceBeltrami\_eq\_formula}, also proved intrinsically via great-circle traces in \lean{intrinsicLaplaceBeltrami\_eq\_formula}).
+
+For Theorem~\ref{thm:tangent}(a)(2) and~(b), mapping $A \subseteq \overline{B_{\R^d}(0, \delta)}$ ($0 \le \delta \le \frac{1}{4}$) via the forward slope diffeomorphism $w \mapsto (1 - |w|^2)^{-1/2}w$ (Lipschitz constant $1 + 4\delta$, inverse $1$-Lipschitz) and comparing conical sectors in $\R \times \R^d$ gives $(1 - 2\delta)^{d+1}\mathrm{vol}(A) \le \sigma(\Phi(A)) \le (1 + 4\delta)^d\mathrm{vol}(A)$ (\lean{orthogonal\_graph\_measure\_sandwich}). Given $F \in L^1(\R^d)$ (or $L^p(\R^d)$), transplanting $f_\varepsilon(\Phi(w)) := \varepsilon^{-d} F(w/\varepsilon)\mathbf{1}_{|w|\le \delta}$ encloses $\Phi(B_{\R^d}(\varepsilon x, \varepsilon r))$ inside the closed chordal cap $S(\Phi(\varepsilon x), (1 + 2\delta)\varepsilon r)$ with distortion factor $\Psi_d(\delta) \to 1$ as $\delta \downarrow 0$; exhausting $\R^d$ by balls of radius $N + 1 \to \infty$ proves~\eqref{eq:constant-1-transfer} with constant $1$ (\lean{TangentPlaneTransfer.lean}). For Theorem~\ref{thm:tangent}(c), under~\eqref{eq:hblowup} (`\lean{hBlowup}`), applying $\|\mathcal{H}^*_{S^d} f_\varepsilon\|_{1,\infty} \le M\|f_\varepsilon\|_{L^1}$ at threshold $(1 - \eta)\lambda$ ($\eta \in (0, 1)$) gives $(1 - \eta)^2\lambda\,\varepsilon^d\,\mathrm{vol}(\{\mathcal{H}^*_{\R^d} F > \lambda\}) \le (1 - \eta)\lambda\,\sigma(\{\mathcal{H}^*_{S^d} f_\varepsilon > (1 - \eta)\lambda\}) \le M(1 + \eta)\varepsilon^d\|F\|_{L^1(\R^d)}$; canceling $\varepsilon^d > 0$ and letting $\eta \downarrow 0$ yields $\|\mathcal{H}^*_{\R^d} F\|_{1,\infty} \le M\|F\|_{L^1(\R^d)}$. Analytically,~\eqref{eq:hblowup} holds because approximating $F \in L^1(\R^d)$ in $L^1$ by $F_0 \in C_c^\infty(\R^d)$ on any fixed compact ball $B_{\R^d}(0, R)$ and finite time set $\{t_1, \dots, t_m\} \subset [t_*, T]$,~\eqref{eq:chart-lb} gives $(\partial_t - \varepsilon^2\Delta_{S^d})(\chi(w)(H_t^{\R^d} F_0)(w/\varepsilon)) = O_{F_0,T,d}(\varepsilon^2)$, so Duhamel's principle yields $|\varepsilon^d(e^{\varepsilon^2 t\Delta_{S^d}} g_\varepsilon)(\Phi(\varepsilon x)) - (H_t^{\R^d} F_0)(x)| = O(\varepsilon^2)$ ($g_\varepsilon(\Phi(w)) := \varepsilon^{-d}F_0(w/\varepsilon)\sqrt{1-|w|^2}$) uniformly on $B_{\R^d}(0, R) \times [t_*, T]$, and monotone exhaustion as $R, T \to \infty$, $t_* \downarrow 0$ produces $f_\varepsilon$.
+
+\subsection{Bernstein Subordination, Antipodal Witness, and $L^p$ Dichotomy (Theorem~\ref{thm:lp})}
+
+For $n \ge 2$ and $a := \frac{n-2}{2} \ge 0$, $\lambda_\ell + a^2 = \ell(\ell + 2a) + a^2 = (\ell + a)^2$ gives $\Phi_n(\lambda_\ell) = \ell$, and differentiating $\Phi_n(\lambda) = (\lambda + a^2)^{1/2} - a$ inductively yields $(-1)^{k-1}\Phi_n^{(k)}(\lambda) = \frac{(2k-3)!!}{2^k}(\lambda + a^2)^{\frac{1}{2}-k} > 0$, so $P_{e^{-t}}^{\mathrm{ball}} = e^{-t\Phi_n(-\Delta_{S^{n-1}})} = \int_0^\infty \varphi_{a,t}(u)\,e^{u\Delta_{S^{n-1}}}\,du$ is an exact Bernstein subordinate of $e^{t\Delta_{S^{n-1}}}$ with the inverse-Gaussian probability density (\lean{SphericalLpDichotomy.lean}; cf.~\cite{Stein1970} and~\cite[Lemma~2, eq.~(8), p.~80]{Knopf1987})
+\[
+\varphi_{a,t}(u) := \frac{t}{2\sqrt{\pi}\,u^{3/2}}\exp\!\left(at - a^2 u - \frac{t^2}{4u}\right) \qquad (u > 0).
+\]
+
+For the antipodal-hole witness~\eqref{eq:antipodal-witness}, intermediate value continuity of $r \mapsto \sigma(S(x, r))$ from $0$ ($r = 0$, singleton measure $0$) to $\sigma(S^{n-1})$ ($r = 2$) produces $r_p \in (0, 2)$ with $\sigma(A_p) = (1 - \frac{1}{p})\sigma(S^{n-1})$. On the open cap $\mathring{A}_p$ ($\sigma(A_p \setminus \mathring{A}_p) = 0$), small caps give $\mathcal{M}_{S^{n-1}}\mathbf{1}_{A_p} = 1$; on $A_p^c$ ($\sigma(A_p^c) = \frac{1}{p}\sigma(S^{n-1})$), the full-sphere cap $r = 2$ gives $\mathcal{M}_{S^{n-1}}\mathbf{1}_{A_p} \ge 1 - \frac{1}{p}$, so $\|\mathcal{M}_{S^{n-1}}\mathbf{1}_{A_p}\|_p^p / \|\mathbf{1}_{A_p}\|_p^p \ge \frac{(1 - 1/p) + (1/p)(1 - 1/p)^p}{1 - 1/p} = 1 + \frac{1}{p}(1 - \frac{1}{p})^{p-1}$ ($= \frac{5}{4}$ at $p = 2$).
+
+Finally, on $S^1 \cong \R/(2\pi\Z)$, $\mathcal{M}_{S^1} f(\theta) \le \frac{1}{2}(M_-^{S^1}|f|(\theta) + M_+^{S^1}|f|(\theta))$ where $M_+^{S^1} g(\theta) := \sup_{0 < h \le 2\pi}\frac{1}{h}\int_\theta^{\theta+h} g(\phi)\,d\phi$. If $E_\lambda := \{M_+^{S^1} g > \lambda\} = S^1$, maximizing $\int_0^x (g - \lambda)$ on $[0, 2\pi]$ forces $\frac{1}{2\pi}\int_0^{2\pi} g > \lambda$; if $\theta_0 \notin E_\lambda$, no witness arc crosses $\theta_0 + 2\pi$ by periodicity, reducing $E_\lambda$ to Riesz's Rising-Sun lemma on $(\theta_0, \theta_0 + 2\pi)$, where $\lambda|E_\lambda| = \int_{E_\lambda} g$. Layer-cake integration gives $\|M_\pm^{S^1}\|_{p\to p} \le p'$, hence $\|\mathcal{M}_{S^1}\|_{p\to p} \le p'$. Combining this with Theorem~\ref{thm:tangent}(b) and the Euclidean lower bounds $\|\mathcal{M}_{\R}\|_{p\to p} = p'$ (Madrid~\cite[Theorem~1.1]{Madrid2026}) and $\|\mathcal{M}_{\R^{n-1}}\|_{p\to p} > p'$ for $n - 1 \ge 2$ (Ciccone, Hormozi, Madrid, Niksi\'nski, and Wr\'obel~\cite[Proposition~1.5]{CHMNW2026}; see also~\cite{CicconeWrobel2026}) establishes Theorem~\ref{thm:lp}(b).
+
+\section{Projective Spaces and $N$-Fold Erlang Kernel Bounds}\label{sec:proj-erlang}
+
+Compact rank-one symmetric spaces ($\R\mathrm{P}^{n-1}, \C\mathrm{P}^m, \mathbb{H}\mathrm{P}^m$) arise from unit spheres via Riemannian submersions with isometric fibers $\{\pm 1\}, S^1, S^3$ of constant volume, so horizontal geodesic balls lift to fiber-invariant tubular neighborhoods on $S^{n-1}$ whose pushforward scaling factor $c > 0$ cancels identically in weak-$(1,1)$ estimates. Similarly, $N$-fold iterated resolvents $((I - \frac{t}{N}\Delta)^{-N})$ represent probability Erlang mixtures of the heat semigroup that concentrate around time $s = t$ with sub-$\sqrt{e}$ Gaussian comparison constants.
+
+\begin{proof}[Proof of Theorem~\ref{thm:proj-erlang} (\lean{ProjectiveSpacesAndErlang.lean})]
+By the parallelogram identity $|y - x|^2 + |y + x|^2 = 2(|y|^2 + |x|^2) = 4$ on $S^{n-1}$, $S(x, r)$ and $S(-x, r)$ are disjoint whenever $r < \sqrt{2}$ (with equal $\sigma$-measure and equal integral on antipodal-invariant $f$, so the factors of $2$ cancel: $\frac{2\int_{S(x,r)}|f|\,d\sigma}{2\sigma(S(x,r))} = \frac{\int_{S(x,r)}|f|\,d\sigma}{\sigma(S(x,r))}$), whereas for $r \ge \sqrt{2}$, $\min(|y - x|^2, |y + x|^2) \le 2 \le r^2$ gives $P(x, r) = S^{n-1} = S(x, 2)$. Thus $\mathcal{M}_{\R\mathrm{P}^{n-1}} f \le \mathcal{M}_{S^{n-1}} f$ pointwise, transferring Theorem~\ref{thm:zonal} ($\le 4$ on zonal even functions) and Theorem~\ref{thm:stage2}(b) ($O(\sqrt{n-1}\log n)$) with constant $1$. Differentiating $\sin^{2m}\theta$ and $\sin^{4m}\theta(1 + 2m\cos^2\theta)$ yields the normalized geodesic-ball volumes on $\C\mathrm{P}^m$ and $\mathbb{H}\mathrm{P}^m$, while pushing forward $\mu_X(\mathrm{proj}^{-1}(\{M_Y f > \lambda\})) = c\,\mu_Y(\{M_Y f > \lambda\})$ against $\int_X |f\circ\mathrm{proj}|\,d\mu_X = c\int_Y |f|\,d\mu_Y$ cancels $c > 0$ identically.
+
+For the $N$-fold Erlang density ($a := N/t > 0$, $N = k + 1 \ge 1$), differentiating the finite Poisson-tail primitive $F(s) := -e^{-as}\sum_{j=0}^k \frac{(as)^j}{j!}$ telescopes to $F'(s) = \frac{a^{k+1}}{k!}s^k e^{-as} = \mathrm{erl}_{N,t}(s)$ on $(0, \infty)$ with $F(0) = -1$ and $\lim_{s\to\infty} F(s) = 0$, proving $\int_0^\infty \mathrm{erl}_{N,t}(s)\,ds = 1$ and $\mathcal{E}^*_N f \le \mathcal{H}^*_{S^{n-1}} f < \sqrt{e}\,\mathcal{H}^*_{S^{n-1}} f$. Finally, for $t \le s \le t_* := t q^N$ ($q := 1 + \frac{\beta}{nN}$), $e^{-|x|^2/(4s)} \le e^{-|x|^2/(4t_*)}$ and $(4\pi s)^{-n/2} \le (4\pi t)^{-n/2} = q^{nN/2}(4\pi t_*)^{-n/2}$, while $1 + u < e^u$ ($u > 0$) gives $(1 + \frac{1}{M})^{M/2} < e^{1/2} = \sqrt{e}$, $(1 + \frac{2}{M})^{M/4} < \sqrt{e}$, and $(1 + \frac{2}{M})^{M/2} < e$ for all $M = nN \ge 1$, with $(1 + 2)^{1/2} = \sqrt{3} > \sqrt{e}$ at $n = N = 1$.
+\end{proof}
+
+\appendix
+\section{One-to-One Lean 4 Concordance}\label{app:concordance}
+
+Every declaration below in \lean{lean/Statement.lean} passes \lean{\#statement\_constants} (using only \lean{Init} and \lean{Mathlib} constants) and \lean{\#print axioms} (\lean{[propext, Classical.choice, Quot.sound]} only) in \lean{lean/Audit.lean}.
+
+\begin{center}
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.42\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}@{}}
+\toprule
+\textbf{Paper} & \textbf{Declaration in \lean{lean/Statement.lean}} & \textbf{Core Module} & \textbf{Scope} \\
+\midrule
+\endhead
+Thm~\ref{thm:stage1}(a) &
+\lean{SphericalMaximalStatements.\allowbreak pure\_\allowbreak spherical\_\allowbreak heat\_\allowbreak kernel\_\allowbreak properties} &
+\lean{PureHeatKernel} &
+Unconditional \\[3pt]
+Thm~\ref{thm:stage1}(b) &
+\lean{SphericalMaximalStatements.\allowbreak spherical\_\allowbreak pointwise\_\allowbreak cap\_\allowbreak to\_\allowbreak heat\_\allowbreak and\_\allowbreak vitali} &
+\lean{Pointwise\allowbreak Comparison} &
+Unconditional \\[3pt]
+Thm~\ref{thm:stage1}(c) &
+\lean{SphericalMaximalStatements.\allowbreak abel\_\allowbreak schur\_\allowbreak mellin\_\allowbreak and\_\allowbreak supersolution\_\allowbreak bounds} &
+\lean{AbelAndMellin\allowbreak Synthesis} &
+Unconditional \\[3pt]
+Thm~\ref{thm:stage2}(a) &
+\lean{SphericalMaximalStatements.\allowbreak heat\_\allowbreak to\_\allowbreak cap\_\allowbreak weak\_\allowbreak one\_\allowbreak one\_\allowbreak transfer} &
+\lean{Pointwise\allowbreak Comparison} &
+Unconditional \\[3pt]
+Thm~\ref{thm:stage2}(b) &
+\lean{SphericalMaximalStatements.\allowbreak spherical\_\allowbreak heat\_\allowbreak and\_\allowbreak cap\_\allowbreak maximal\_\allowbreak of\_\allowbreak stage2} &
+\lean{AbelAndMellin\allowbreak Synthesis} &
+Explicit \lean{hStage2} \\[3pt]
+Thm~\ref{thm:zonal} &
+\lean{SphericalMaximalStatements.\allowbreak zonal\_\allowbreak spherical\_\allowbreak cap\_\allowbreak and\_\allowbreak heat\_\allowbreak weak\_\allowbreak le\_\allowbreak four} &
+\lean{ZonalMaximal\allowbreak Bound} &
+Unconditional \\[3pt]
+Thm~\ref{thm:polar} &
+\lean{SphericalMaximalStatements.\allowbreak ambient\_\allowbreak sphere\_\allowbreak surface\_\allowbreak and\_\allowbreak polar\_\allowbreak factorization} &
+\lean{PolarAmbient\allowbreak Sphere} &
+Unconditional \\[3pt]
+Thm~\ref{thm:tangent}(a) &
+\lean{SphericalMaximalStatements.\allowbreak orthogonal\_\allowbreak graph\_\allowbreak metric\_\allowbreak and\_\allowbreak laplace\_\allowbreak beltrami} &
+\lean{TangentPlane\allowbreak Transfer} &
+Unconditional \\[3pt]
+Thm~\ref{thm:tangent}(b) &
+\lean{SphericalMaximalStatements.\allowbreak euclidean\_\allowbreak to\_\allowbreak spherical\_\allowbreak weakL1\_\allowbreak and\_\allowbreak Lp\_\allowbreak transfer} &
+\lean{TangentPlane\allowbreak Transfer} &
+Unconditional \\[3pt]
+Thm~\ref{thm:tangent}(c) &
+\lean{SphericalMaximalStatements.\allowbreak euclidean\_\allowbreak to\_\allowbreak spherical\_\allowbreak heat\_\allowbreak weakL1\_\allowbreak transfer} &
+\lean{TangentPlane\allowbreak Transfer} &
+Explicit \lean{hBlowup} \\[3pt]
+Thm~\ref{thm:lp}(a) &
+\lean{SphericalMaximalStatements.\allowbreak shifted\_\allowbreak bernstein\_\allowbreak and\_\allowbreak antipodal\_\allowbreak cap\_\allowbreak Lp\_\allowbreak witness} &
+\lean{SphericalLp\allowbreak Dichotomy} &
+Unconditional \\[3pt]
+Thm~\ref{thm:lp}(b) &
+\lean{SphericalMaximalStatements.\allowbreak spherical\_\allowbreak Lp\_\allowbreak norm\_\allowbreak dichotomy} &
+\lean{SphericalLp\allowbreak Dichotomy} &
+Explicit $L^p$ hyp. \\[3pt]
+Thm~\ref{thm:proj-erlang}(a) &
+\lean{SphericalMaximalStatements.\allowbreak real\_\allowbreak and\_\allowbreak hopf\_\allowbreak projective\_\allowbreak maximal\_\allowbreak bounds} &
+\lean{ProjectiveSpaces\allowbreak AndErlang} &
+Unconditional \\[3pt]
+Thm~\ref{thm:proj-erlang}(b) &
+\lean{SphericalMaximalStatements.\allowbreak erlang\_\allowbreak maximal\_\allowbreak and\_\allowbreak windowed\_\allowbreak gaussian\_\allowbreak bounds} &
+\lean{ProjectiveSpaces\allowbreak AndErlang} &
+Unconditional \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{BGL2014}
+D.~Bakry, I.~Gentil, and M.~Ledoux, \emph{Analysis and Geometry of Markov Diffusion Operators}, Grundlehren der mathematischen Wissenschaften, vol.~348, Springer, Cham, 2014, \texttt{doi:10.1007/978-3-319-00227-9}.
+
+\bibitem{Bourgain1986}
+J.~Bourgain, \emph{On high dimensional maximal functions associated to convex bodies}, Amer.\ J.\ Math.\ \textbf{108} (1986), no.~6, 1467--1476, \texttt{doi:10.2307/2374532}.
+
+\bibitem{Bourgain2014}
+J.~Bourgain, \emph{On the Hardy--Littlewood maximal function for the cube}, Israel J.\ Math.\ \textbf{203} (2014), 275--293, \texttt{arXiv:1212.2661v1}, \texttt{doi:10.1007/s11856-014-1081-y}.
+
+\bibitem{CHMNW2026}
+V.~Ciccone, M.~Hormozi, J.~Madrid, J.~Niksi\'nski, and B.~Wr\'obel, \emph{On $L^p$ norms of maximal operators}, preprint (2026), \texttt{arXiv:2610.10247v1}.
+
+\bibitem{CicconeWrobel2026}
+V.~Ciccone and B.~Wr\'obel, \emph{High-dimensional limits and extremizers for maximal functions associated with log-concave densities}, preprint (2026), \texttt{arXiv:2607.06041v1}.
+
+\bibitem{GustafssonRoos2018}
+B.~Gustafsson and J.~Roos, \emph{Partial balayage on Riemannian manifolds}, J.\ Math.\ Pures Appl.\ (9) \textbf{118} (2018), 82--127, \texttt{doi:10.1016/j.matpur.2017.07.013}.
+
+\bibitem{Knopf1980}
+P.~M. Knopf, \emph{Weak-type multipliers}, Studia Math.\ \textbf{67} (1980), no.~1, 73--84, \texttt{doi:10.4064/sm-67-1-73-84}.
+
+\bibitem{Knopf1986Ark}
+P.~M. Knopf, \emph{A variant of Hall's lemma and maximal functions on the unit $n$-sphere}, Ark.\ Mat.\ \textbf{24} (1986), no.~1, 103--118, \texttt{doi:10.1007/BF02384392}.
+
+\bibitem{Knopf1987}
+P.~M. Knopf, \emph{Maximal functions on the unit $n$-sphere}, Pacific J.\ Math.\ \textbf{129} (1987), no.~1, 77--84, \texttt{doi:10.2140/pjm.1987.129.77}.
+
+\bibitem{Li2013}
+H.-Q. Li, \emph{Remark on ``Maximal functions on the unit $n$-sphere'' by Peter M. Knopf (1987)}, Pacific J.\ Math.\ \textbf{263} (2013), no.~1, 253--256, \texttt{doi:10.2140/pjm.2013.263.253}.
+
+\bibitem{Madrid2026}
+J.~Madrid, \emph{The norm of the centered Hardy--Littlewood maximal operator}, preprint (2026), \texttt{arXiv:2609.12440v2}.
+
+\bibitem{NaorTao2010}
+A.~Naor and T.~Tao, \emph{Random martingales and localization of maximal inequalities}, J.\ Funct.\ Anal.\ \textbf{259} (2010), no.~3, 731--779, \texttt{doi:10.1016/j.jfa.2009.12.009}.
+
+\bibitem{SpectorStockdale2026}
+D.~Spector and C.~B. Stockdale, \emph{The weak-type $(1,1)$ bound for the Hardy--Littlewood maximal function is $O(\sqrt{n}\log n)$}, preprint (2026), \texttt{arXiv:2609.05377v2}.
+
+\bibitem{Stein1970}
+E.~M. Stein, \emph{Topics in Harmonic Analysis Related to the Littlewood--Paley Theory}, Annals of Mathematics Studies, no.~63, Princeton Univ.\ Press, Princeton, NJ, 1970.
+
+\bibitem{SteinStromberg1983}
+E.~M. Stein and J.-O. Str\"omberg, \emph{Behavior of maximal functions in $\R^n$ for large $n$}, Ark.\ Mat.\ \textbf{21} (1983), no.~2, 259--269, \texttt{doi:10.1007/BF02384314}.
+
+\end{thebibliography}
+
+\end{document}

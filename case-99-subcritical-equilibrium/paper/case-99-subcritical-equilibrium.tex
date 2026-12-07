@@ -1,0 +1,665 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Subcritical Equilibrium Dynamics, Algebraic Global Stability, and Multi-Step Thompson Contraction for Rational Difference Equation 99},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\lean}[1]{{\normalfont\ttfamily\small #1}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Subcritical Equilibrium Dynamics, Algebraic Global\\[4pt]
+Stability, and Multi-Step Thompson Contraction\\[4pt]
+for Rational Difference Equation~\#99\par}
+\vspace{10pt}
+{\large Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{6pt}
+{\normalsize December 2026\par}
+\end{center}
+
+\vspace{4pt}
+\begin{abstract}
+\noindent
+Consider the third-order rational difference equation
+\[
+x_{n+1} = \frac{\gamma x_{n-1} + \delta x_{n-2}}{B x_n + D x_{n-2}}, \qquad n = 0, 1, \dots,
+\]
+with positive parameters $\gamma, \delta, B, D > 0$ in the subcritical regime $\gamma < \delta$ and positive initial data $x_{-2}, x_{-1}, x_0 > 0$ (Equation~\#99 in the classification of Camouzis and Ladas, 2008). Under the rescaling $y_n = (D/\delta)x_n$, $g = \gamma/\delta \in (0, 1)$, and $b = B/D > 0$, Huang and Knopf (2012) proved that every positive solution of $y_{n+3} = (g y_{n+1} + y_n)/(b y_{n+2} + y_n)$ is bounded above and bounded away from zero; Camouzis and Ladas conjectured that the unique positive equilibrium $\bar{y} = (g + 1)/(b + 1)$ is globally attracting whenever $b \le 1 + \sqrt{2}$ (Conjecture~5.99.1(a)) and throughout its full locally asymptotically stable parameter region (Conjecture~5.99.2).
+
+First, we clarify the geometric obstructions and linear theory of Equation~\#99: degree-$0$ homogeneity prevents the companion map $T$ from descending to positive projective space $\R\mathrm{P}_+^2$, its logarithmic conjugate $T_{\log} = \log \circ T \circ \exp$ has Euler row sum zero, bottom-row $\ell_1$ norm $2\max(p_1, q_2) < 2$, and global log-Haar determinant in $(-1, 1)$, and a discrete Orlando factorization yields the complete complex Jury trichotomy across both $0 < b \le 1 + \sqrt{2}$ and the critical curve $g_{\mathrm{crit}}(b)$ for $b > 1 + \sqrt{2}$. Second, we prove an orbit-independent asymptotic floor $m_{\mathrm{exact}}(g, b) > 0$ and direct asymptotic ceiling, show that for $b \ne 1$ the one-step monotone-interval ($M$--$m$) operator has a unique non-diagonal fixed point $[g, 1/b]$ if and only if $b < 1$, and establish global asymptotic stability in closed algebraic form on the nonempty open domain $m_{\mathrm{exact}}(g, b) > g$. Third, using an Eventual Convex Log-Box Contraction Principle and outward integer-scaled interval arithmetic for $\mathrm{D}(T^m)_{\log}$, we cross the $m_{\mathrm{exact}} = g$ saddle barrier to prove unconditional global asymptotic stability at $(g, b) = (\frac{1}{4}, \frac{1}{2})$ and $(\frac{2}{5}, \frac{3}{4})$ with geometric rate $(1/5)^{1/6}$, and certify nonlinear Lyapunov stability together with the macroscopic Thompson attraction basin $[\frac{8}{21}, \frac{27}{56}]^3$ above $1 + \sqrt{2}$ at $(g, b) = (\frac{1}{2}, \frac{5}{2})$. Every theorem is proved in full in the text and verified mechanically in Lean~4 (\lean{v4.36.0} / Mathlib4).
+\end{abstract}
+
+\smallskip
+\noindent\textbf{Methodology and Formal Verification Disclosure.}
+This exposition and its accompanying Lean~4 formalization were developed with AI assistance and verified mechanically against the Lean~4 kernel~\cite{Lean4} (\lean{leanprover/lean4:v4.36.0}, pinned Mathlib4~\cite{Mathlib} commit \lean{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}) with zero \lean{sorry} placeholders, zero custom axioms, and zero \lean{native\_decide} calls. Every headline theorem in \lean{lean/Statement.lean} uses exclusively definitions from Mathlib4 and the Lean core libraries (verified mechanically in \lean{lean/Audit.lean}). Following scholarly practice when MathSciNet and zbMATH bibliographic checks have not yet been carried out, results established in this work are described as \emph{proved here} rather than claimed as priority results.
+
+\newpage
+\section{Introduction, Structural Obstructions, and Main Results}\label{sec:intro}
+
+\subsection{Background and Open Conjectures}
+
+In their monograph on third-order rational difference equations, Camouzis and Ladas~\cite[\S5.99, pp.~279--280]{CamouzisLadas2008} study the four-parameter recurrence
+\begin{equation}\label{eq:99-orig-cl}
+x_{n+1} = \frac{\gamma x_{n-1} + \delta x_{n-2}}{B x_n + D x_{n-2}}, \qquad n = 0, 1, \dots,
+\end{equation}
+with positive parameters $\gamma, \delta, B, D > 0$ and positive initial values $x_{-2}, x_{-1}, x_0 > 0$ (Equation~\#99 among the $225$ third-order rational special cases). Following Camouzis and Ladas~\cite[eq.~(5.99.1), p.~279]{CamouzisLadas2008} and Huang and Knopf~\cite[eqs.~(1)--(2), pp.~27--28]{HuangKnopf2012}, rescaling $y_n = (D/\delta)x_n$ and setting $g := \gamma/\delta > 0$, $b := B/D > 0$ reduces~\eqref{eq:99-orig-cl} to the two-parameter normalized equation ($\delta = D = 1$)
+\begin{equation}\label{eq:99-cl}
+y_{n+1} = \frac{g y_{n-1} + y_{n-2}}{b y_n + y_{n-2}}, \qquad n = 0, 1, \dots,
+\end{equation}
+with unique positive equilibrium $\bar{y} = \frac{g + 1}{b + 1}$ (corresponding to $\bar{x} = \frac{\gamma + \delta}{B + D}$ for~\eqref{eq:99-orig-cl}). Throughout this paper and the accompanying Lean~4 formalization, we index orbits starting at $0$ via $(y_0, y_1, y_2) := (y_{-2}, y_{-1}, y_0)$ and $(x_0, x_1, x_2) := (x_{-2}, x_{-1}, x_0)$, writing~\eqref{eq:99-orig-cl}--\eqref{eq:99-cl} in shift-by-three form:
+\begin{align}
+x_{n+3} &= \frac{\gamma x_{n+1} + \delta x_n}{B x_{n+2} + D x_n}, \qquad n \ge 0, \qquad x_0, x_1, x_2 > 0, \label{eq:99-orig}\\
+y_{n+3} &= \frac{g y_{n+1} + y_n}{b y_{n+2} + y_n}, \qquad n \ge 0, \qquad y_0, y_1, y_2 > 0. \label{eq:99-norm}
+\end{align}
+
+The global qualitative behavior of~\eqref{eq:99-norm} splits sharply at the critical line $g = 1$ ($\gamma = \delta$):
+\begin{itemize}
+\item For $g > 1$ ($\gamma > \delta$), Camouzis and Ladas proved that~\eqref{eq:99-norm} possesses unbounded positive solutions for every $b > 0$~\cite[Theorem~3.3.1, p.~90; \S5.99, p.~279]{CamouzisLadas2008}.
+\item At the critical boundary $g = 1$ ($\gamma = \delta$), Huang and Knopf~\cite[Theorem, p.~28]{HuangKnopf2012} proved that every positive solution is bounded across all $b > 0$ (settling Open Problem~5.99.1) and established convergence to a period-two limit for an explicit class of initial data (giving partial progress on Conjectures~5.99.1(b) and~5.99.3; see also Camouzis, DeVault, and Papaschinopoulos~\cite[\S3, pp.~33--38]{CDP2005} for conditional period-two convergence at $b = 1$).
+\item In the \emph{subcritical regime} $0 < g < 1$ ($0 < \gamma < \delta$, $b > 0$), Huang and Knopf~\cite[Theorem, p.~28]{HuangKnopf2012} proved unconditionally that every positive solution is bounded above and bounded away from zero: there exist $0 < m \le M < \infty$ such that $m \le y_n \le M$ for all $n \ge 0$.
+\end{itemize}
+
+With boundedness and persistence established throughout $0 < g < 1, b > 0$, the remaining global problem is convergence to the equilibrium $\bar{y} = (g + 1)/(b + 1)$. Camouzis and Ladas~\cite[pp.~279--280]{CamouzisLadas2008} recorded that $\bar{y}$ is locally asymptotically stable (LAS) if either
+\begin{equation}\label{eq:cl-las}
+0 < b \le 1 + \sqrt{2}, \quad 0 < g < 1, \qquad\text{or}\qquad
+b > 1 + \sqrt{2}, \quad g_{\mathrm{crit}}(b) < g < 1,
+\end{equation}
+where the critical stability curve is
+\begin{equation}\label{eq:g-crit}
+g_{\mathrm{crit}}(b) := \frac{(1 + b)\sqrt{12 b^2 + 16 b + 5} - (2 b^2 + 9 b + 3)}{2(2 b^2 + 5 b + 1)},
+\end{equation}
+and posed two global convergence conjectures~\cite[Conjectures~5.99.1(a) and~5.99.2, p.~280]{CamouzisLadas2008}:
+\begin{quote}
+\textbf{Conjecture~5.99.1(a).} \emph{Assume $0 < b \le 1 + \sqrt{2}$ and $0 < g < 1$. Show that every positive solution of~\eqref{eq:99-norm} converges to $\bar{y} = (g + 1)/(b + 1)$.}\\[4pt]
+\textbf{Conjecture~5.99.2.} \emph{Assume either branch of~\eqref{eq:cl-las} holds. Show that every positive solution of~\eqref{eq:99-norm} converges to $\bar{y}$.}
+\end{quote}
+Recall~\cite[Definition~1.1, pp.~3--4]{CamouzisLadas2008} that $\bar{y}$ is \emph{Lyapunov stable} if for every $\varepsilon > 0$ there exists $\eta > 0$ such that $\max_{0 \le i \le 2} |y_i - \bar{y}| < \eta$ implies $|y_n - \bar{y}| < \varepsilon$ for all $n \ge 0$, is \emph{globally attracting} if $\lim_{n \to \infty} y_n = \bar{y}$ for all positive initial data, and is \emph{globally asymptotically stable} (GAS) if both hold (with $\bar{y}$ the unique positive equilibrium).
+
+We begin by recording well-posedness without division-by-zero conventions, the exact four-parameter scaling conjugacy, and Huang and Knopf's subcritical persistence and boundedness~\cite{HuangKnopf2012} (complementing contracting-invariant-interval convergence techniques~\cite{HuangKnopf2011,KulenovicLadas2002}):
+
+\begin{theorem}[Well-Posedness and Four-Parameter Scaling Conjugacy]\label{thm:wellposed-scaling}
+Let $\gamma, \delta, B, D > 0$, and put $g := \gamma/\delta$, $b := B/D$, $\bar{y} := \frac{g + 1}{b + 1}$, and $\bar{x} := \frac{\gamma + \delta}{B + D}$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Unique positive orbits without division-by-zero reliance; \lean{case99\_exists\_unique\_\allowbreak positive\_orbit}.)} For any $x_0, x_1, x_2 > 0$, there exists a unique sequence $(x_n)_{n \ge 0}$ matching $(x_0, x_1, x_2)$ at $n = 0, 1, 2$ that satisfies $x_n > 0$, $B x_{n+2} + D x_n > 0$, and $(B x_{n+2} + D x_n)x_{n+3} = \gamma x_{n+1} + \delta x_n$ for all $n \ge 0$; moreover, these cleared-denominator conditions are equivalent to $x_n > 0$ and~\eqref{eq:99-orig}.
+\item \emph{(Exact GAS conjugacy; \lean{case99\_unnormalized\_gas\_iff}.)} Equilibrium uniqueness, Lyapunov stability, and global attractivity of $\bar{y}$ for~\eqref{eq:99-norm} hold if and only if the same three properties hold for $\bar{x}$ in~\eqref{eq:99-orig}.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Subcritical Persistence and Boundedness~\cite{HuangKnopf2012}; \lean{subcritical\_persistence\_\allowbreak and\_boundedness}]\label{thm:subcritical-bounded}
+For all $0 < g < 1$ and $b > 0$, every positive solution $(y_n)_{n \ge 0}$ of~\eqref{eq:99-norm} satisfies $m \le y_n \le M$ for all $n \ge 0$ for some constants $0 < m \le M < \infty$. Equivalently, for all $0 < \gamma < \delta$ and $B, D > 0$, every positive solution $(x_n)_{n \ge 0}$ of~\eqref{eq:99-orig} satisfies $m \le x_n \le M$ for all $n \ge 0$ with $m > 0$.
+\end{theorem}
+
+\subsection{Why Projective-Cone and One-Step Interval Methods Stall on Equation~\#99}
+
+Equation~\#99 looks superficially homogeneous because every term in the numerator $g y_{n+1} + y_n$ and denominator $b y_{n+2} + y_n$ has degree~$1$. In fact, two distinct geometric obstructions defeat the standard one-step tools for positive rational recurrences:
+
+\begin{enumerate}[label=\textbf{Obstruction~\arabic*.},leftmargin=*]
+\item \emph{Zero-homogeneity vs.\ projective Hilbert contraction.} A rational map $T : (0, \infty)^3 \to (0, \infty)^3$ descends to positive projective space $\R\mathrm{P}_+^2 = (0, \infty)^3 / \R_{>0}$ (where Birkhoff's Hilbert-metric theorem applies) only when $T(\lambda z) = \lambda T(z)$ is homogeneous of degree~$+1$. Here $F(z_0, z_1, z_2) = (g z_1 + z_0)/(b z_2 + z_0)$ is homogeneous of degree~$0$: scaling $z \mapsto \lambda z$ scales the shifted coordinates $(z_1, z_2)$ by $\lambda$ while leaving $F(z)$ unchanged! Consequently, $T(\lambda z) = (\lambda z_1, \lambda z_2, F(z))$ twists rays across scales, and consecutive-ratio coordinates $r_n = y_{n+1}/y_n$ are \emph{not} autonomous.
+\item \emph{Spurious one-step $M$--$m$ saddle for $b < 1$ and one-step expansion for $b > 1$.} Passing to logarithmic coordinates $u_j = \ln z_j$ replaces projective Hilbert geometry with Thompson's metric $d_T(z, w) = \|\ln z - \ln w\|_\infty$ on $(0, \infty)^3$~\cite[Proposition~2.2.1, p.~35]{LemmensNussbaum2012}. As proved below, the bottom row of $\mathrm{D}T_{\log}(\bar{u})$ has $\ell_1$ norm $2\max\bigl(\frac{g}{g+1}, \frac{b}{b+1}\bigr)$, which exceeds~$1$ whenever $b > 1$ (ruling out one-step unweighted Thompson and one-step $M$--$m$ contractions for all $b > 1$). Even more subtly, when $0 < b < 1$ (so $\frac{2}{b+1}$ is well behaved locally), the one-step monotone-interval ($M$--$m$) operator $(\Phi_-, \Phi_+)$~\cite[Theorem~1.6.5, p.~10]{CamouzisLadas2008},~\cite{KulenovicLadas2002} possesses an exact \emph{spurious off-diagonal fixed point} $[L, U] = [g, 1/b]$ enclosing $\bar{y}$, causing one-step interval iteration from any wider bounding interval to stall permanently at $[g, 1/b]$.
+\end{enumerate}
+
+The next two results make this geometric and spectral structure completely explicit:
+
+\begin{proposition}[Non-Projectivity, Simplex Log-Jacobian, and Log-Volume Contraction]\label{prop:geometry}
+Let $g > 0$ and $b > 0$, set $F(z) := \frac{g z_1 + z_0}{b z_2 + z_0}$ and $T(z) := (z_1, z_2, F(z))$ on $(0, \infty)^3$, and define the logarithmic conjugate $T_{\log}(u) := \bigl(u_1, u_2, \ln F(e^{u_0}, e^{u_1}, e^{u_2})\bigr)$ on $\R^3$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Zero-homogeneity non-projectivity; \lean{case99\_\allowbreak non\_\allowbreak projectivity\_\allowbreak obstruction}.)} For every $\lambda > 0$ with $\lambda \ne 1$ and every $z \in (0, \infty)^3$, we have $F(\lambda z) = F(z)$, $T(\lambda z) \ne \lambda T(z)$, $\frac{(T(\lambda z))_2}{(T(\lambda z))_1} = \lambda^{-1}\frac{(Tz)_2}{(Tz)_1}$, and there exists no $\mu \in \R$ with $T(\lambda\bar{z}) = \mu T(\bar{z})$ where $\bar{z} = (\bar{y}, \bar{y}, \bar{y})$.
+\item \emph{(Simplex log-Jacobian and log-Haar contraction; \lean{case99\_\allowbreak log\_\allowbreak jacobian\_\allowbreak simplex\_\allowbreak and\_\allowbreak volume}.)} For every $u \in \R^3$, setting $z_j := e^{u_j} > 0$, $p_1 := g z_1/(g z_1 + z_0) \in (0, 1)$, and $q_2 := b z_2/(b z_2 + z_0) \in (0, 1)$, the map $T_{\log}$ is differentiable at $u$ with Jacobian matrix
+\begin{equation}\label{eq:log-jac-matrix}
+\mathrm{D}T_{\log}(u) =
+\begin{pmatrix}
+0 & 1 & 0 \\
+0 & 0 & 1 \\
+\dfrac{z_0}{g z_1 + z_0} - \dfrac{z_0}{b z_2 + z_0} & p_1 & -q_2
+\end{pmatrix},
+\end{equation}
+satisfying the Euler identity $\mathrm{D}T_{\log}(u)(1, 1, 1)^\top = (1, 1, 0)^\top$ ($\sum_{j=0}^2 (\mathrm{D}T_{\log}(u))_{2,j} = 0$), exact bottom-row $\ell_1$ norm
+\begin{equation}\label{eq:row-l1-exact}
+\sum_{j=0}^2 \bigl|(\mathrm{D}T_{\log}(u))_{2,j}\bigr| = 2\max(p_1, q_2) < 2,
+\end{equation}
+and global log-Haar determinant $\det \mathrm{D}T_{\log}(u) = \frac{z_0}{g z_1 + z_0} - \frac{z_0}{b z_2 + z_0} \in (-1, 1)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{theorem}[Exact Linearization and Complete Complex Jury Trichotomy; \lean{case99\_\allowbreak equilibrium\_linearization\_and\_jury}]\label{thm:jury}
+Let $g > 0$ and $b > 0$, and put $\bar{y} = (g + 1)/(b + 1)$.
+\begin{enumerate}[label=(\alph*)]
+\item Both $\mathrm{D}T(\bar{y}, \bar{y}, \bar{y})$ and $\mathrm{D}T_{\log}(\ln\bar{y}, \ln\bar{y}, \ln\bar{y})$ equal the companion matrix
+\[
+J_{\mathrm{eq}} =
+\begin{pmatrix}
+0 & 1 & 0 \\
+0 & 0 & 1 \\
+\dfrac{1}{g + 1} - \dfrac{1}{b + 1} & \dfrac{g}{g + 1} & -\dfrac{b}{b + 1}
+\end{pmatrix}
+\]
+with characteristic polynomial
+\begin{equation}\label{eq:charpoly}
+P(\lambda) = \lambda^3 + \frac{b}{b + 1}\lambda^2 - \frac{g}{g + 1}\lambda - \left(\frac{1}{g + 1} - \frac{1}{b + 1}\right).
+\end{equation}
+\item \emph{(Universal stability below $1 + \sqrt{2}$.)} If $0 < g < 1$ and $0 < b \le 1 + \sqrt{2}$, every root $z \in \C$ of $P(z) = 0$ satisfies $|z| < 1$.
+\item \emph{(Exact bifurcation curve above $1 + \sqrt{2}$.)} If $b > 1 + \sqrt{2}$, then $g_{\mathrm{crit}}(b)$ in~\eqref{eq:g-crit} satisfies $0 < g_{\mathrm{crit}}(b) < 1$, and for every $0 < g < 1$:
+\begin{enumerate}[label=(\roman*)]
+\item all roots $z \in \C$ of $P(z) = 0$ satisfy $|z| < 1$ if and only if $g_{\mathrm{crit}}(b) < g$;
+\item if $g = g_{\mathrm{crit}}(b)$, $P$ has a nonreal unit-circle root $z \in \C$ with $|z| = 1$ and $\operatorname{Im} z \ne 0$;
+\item if $0 < g < g_{\mathrm{crit}}(b)$, $P$ has a strictly unstable root $z \in \C$ with $|z| > 1$.
+\end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\subsection{Asymptotic Bounds, Closed-Form Algebraic GAS, and Multi-Step Contraction}
+
+Theorem~\ref{thm:subcritical-bounded} produces positive orbit bounds $(m, M)$ that depend on the initial triple $(y_0, y_1, y_2)$. We first prove here a closed-form \emph{orbit-independent} asymptotic floor $m_{\mathrm{exact}}(g, b) > 0$ valid for all $0 < g < 1, b > 0$, together with a direct asymptotic ceiling and the exact characterization of the spurious $M$--$m$ saddle $[g, 1/b]$ (see also~\cite[Theorem~2.1, pp.~32--33]{CDP2005} for the degenerate boundary $b = 1$, where $(\Phi_-, \Phi_+)$ fixes the entire segment $L + U = g + 1$, $g \le L < \bar{y}$, and convergence on $[g, 1]$ is proved via full limiting sequences):
+
+\begin{theorem}[Universal Asymptotic Bounds, Spurious $M$--$m$ Saddle, and $b \le 1$ Stability]\label{thm:asymptotic-bounds}
+Let $0 < g < 1$ and $b > 0$, put $\bar{y} := (g + 1)/(b + 1)$, and define
+\begin{equation}\label{eq:m-exact}
+\begin{gathered}
+s_* := \min\!\left(1,\, \frac{g}{b}\right), \qquad
+r := 1 - \frac{b g}{b + 1}, \qquad
+\theta := \frac{g}{b + 1} + \frac{1 - g}{2}, \\
+m_{\mathrm{exact}}(g, b) := \min\!\left(\frac{r s_*}{b + s_*},\, \frac{g s_*}{b},\, \theta\right),
+\end{gathered}
+\end{equation}
+together with the exact one-step interval extremum maps on $0 < L \le U$:
+\begin{equation}\label{eq:phi-maps}
+\Phi_-(L, U) := \min\!\left(\frac{(g + 1)L}{b U + L},\, \frac{g L + U}{(b + 1)U}\right), \qquad
+\Phi_+(L, U) := \max\!\left(\frac{g U + L}{(b + 1)L},\, \frac{(g + 1)U}{b L + U}\right).
+\end{equation}
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Orbit-independent asymptotic floor and direct ceiling; \lean{case99\_\allowbreak orbit\_\allowbreak independent\_\allowbreak asymptotic\_\allowbreak bounds}.)} We have $m_{\mathrm{exact}}(g, b) > 0$, and every positive solution $(y_n)_{n \ge 0}$ of~\eqref{eq:99-norm} satisfies:
+\begin{enumerate}[label=(\roman*)]
+\item for every $\sigma < s_*$, eventually $y_n + y_{n+1} \ge \sigma$;
+\item for every $m_0 < m_{\mathrm{exact}}(g, b)$, eventually $y_n \ge m_0$;
+\item whenever $0 < m_0 < m_{\mathrm{exact}}(g, b)$ and $(b + 1)m_0 > g$, for every $U_0 > \frac{m_0}{(b + 1)m_0 - g}$ eventually $y_n \le U_0$.
+\end{enumerate}
+\item \emph{(Spurious one-step $M$--$m$ saddle and $b \le 1$ Lyapunov stability; \lean{case99\_\allowbreak spurious\_\allowbreak mm\_\allowbreak saddle\_\allowbreak characterization}.)} If $b \ne 1$ and $0 < L < U$, then $\Phi_-(L, U) = L$ and $\Phi_+(L, U) = U$ if and only if $b < 1$, $L = g$, and $U = 1/b$ (with $g < \bar{y} < 1/b \iff b g < 1$). Moreover, whenever $0 < b \le 1$, $\bar{y}$ is nonlinearly Lyapunov stable for~\eqref{eq:99-norm}.
+\end{enumerate}
+\end{theorem}
+
+Comparing Theorem~\ref{thm:asymptotic-bounds}(a) with Theorem~\ref{thm:asymptotic-bounds}(b) reveals an immediate algebraic mechanism for global convergence: whenever the universal asymptotic floor $m_{\mathrm{exact}}(g, b)$ strictly exceeds the lower endpoint $g$ of the spurious saddle $[g, 1/b]$, every positive orbit eventually enters a compact interval $[L_0, U_0]$ with $L_0 > g$, strictly \emph{inside} the saddle barrier, where sub-solutions of $(\Phi_-, \Phi_+)$ collapse uniquely to $\bar{y}$!
+
+\begin{theorem}[Closed-Form Algebraic Global Asymptotic Stability for $m_{\mathrm{exact}}(g, b) > g$]\label{thm:algebraic-gas}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Normalized form; \lean{case99\_algebraic\_gas\_normalized}.)} The open region
+\[
+\mathcal{R}_{\mathrm{alg}} := \bigl\{(g, b) \in (0, 1) \times (0, \infty) : m_{\mathrm{exact}}(g, b) > g\bigr\}
+\]
+is nonempty---containing in particular $(\frac{1}{20}, \frac{1}{10})$, $(\frac{1}{10}, \frac{3}{10})$, $(\frac{1}{5}, \frac{2}{5})$, $(\frac{1}{4}, \frac{2}{5})$, and $(\frac{3}{10}, \frac{1}{2})$---satisfies $b < 1$ everywhere on $\mathcal{R}_{\mathrm{alg}}$, and for every $(g, b) \in \mathcal{R}_{\mathrm{alg}}$ the equilibrium $\bar{y} = \frac{g + 1}{b + 1}$ is the unique positive equilibrium, is Lyapunov stable, and attracts every positive solution of~\eqref{eq:99-norm}.
+\item \emph{(Four-parameter form; \lean{case99\_algebraic\_gas\_unnormalized}.)} For all $0 < \gamma < \delta$ and $B, D > 0$ satisfying $\frac{\gamma}{\delta} < m_{\mathrm{exact}}\bigl(\frac{\gamma}{\delta}, \frac{B}{D}\bigr)$, $\bar{x} = \frac{\gamma + \delta}{B + D}$ is the unique positive equilibrium, is Lyapunov stable, and attracts every positive solution of~\eqref{eq:99-orig}.
+\end{enumerate}
+\end{theorem}
+
+What happens when $m_{\mathrm{exact}}(g, b) \le g$ (where one-step $M$--$m$ iteration from $[m_0, U_0]$ stalls at $[g, 1/b]$) or when $b > 1 + \sqrt{2}$ inside the above-threshold region~\eqref{eq:cl-las} (where $\sum_j |(\mathrm{D}T_{\log}(\bar{u}))_{2,j}| = \frac{2b}{b+1} > 1$)? Proved here is that passing from $T$ to a \emph{multi-step iterate} $T^m$ ($m = 6$ or $m = 8$) in logarithmic coordinates breaks both barriers. Crucially, forward invariance $T([L, U]^3) \subseteq [L, U]^3$ on off-orbit box corners is \emph{unnecessary}:
+
+\begin{theorem}[Eventual Convex Log-Box Contraction Principle]\label{thm:log-box}
+Let $T : (0, \infty)^3 \to (0, \infty)^3$ be $C^1$ on $(0, \infty)^3$ with fixed point $\bar{z} = (\bar{x}, \bar{x}, \bar{x})$, and let $0 < L < \bar{x} < U$, $m \ge 1$, $0 \le \kappa < 1$, and $w = (w_0, w_1, w_2) \in (0, \infty)^3$ (\lean{eventual\_\allowbreak log\_\allowbreak box\_\allowbreak jacobian\_\allowbreak contraction\_gas}). Suppose:
+\begin{enumerate}[label=(\roman*)]
+\item every orbit $(T^n(z_0))_{n \ge 0}$ ($z_0 \in (0, \infty)^3$) eventually enters and remains in $[L, U]^3$; and
+\item the $m$-step logarithmic conjugate $T^m_{\log}(u) := \log\bigl(T^m(e^u)\bigr)$ satisfies
+\begin{equation}\label{eq:weighted-jac-bound}
+\sup_{u \in [\ln L, \ln U]^3}\; \max_{0 \le i \le 2} \frac{1}{w_i}\sum_{j=0}^2 \bigl|\partial_{u_j} (T^m_{\log})_i(u)\bigr|\, w_j \;\le\; \kappa \;<\; 1.
+\end{equation}
+\end{enumerate}
+Then $\bar{z}$ is nonlinearly Lyapunov stable on $(0, \infty)^3$, attracts every positive orbit $T^n(z_0) \to \bar{z}$, and for each $z_0 \in (0, \infty)^3$ there exist $C_0 \ge 0$ and $N_1 \in \N$ such that $\max_i |(T^n(z_0))_i - \bar{x}| \le C_0 (\kappa^{1/m})^n$ for all $n \ge N_1$.
+\end{theorem}
+
+Combining Theorem~\ref{thm:asymptotic-bounds}, multi-step $T^6$ tail-box tightening, and kernel-checked outward integer-scaled ($S = 10^6$) interval propagation of $\mathrm{D}(T^m)_{\log}$ yields unconditional global asymptotic stability right on and strictly beyond the $m_{\mathrm{exact}} = g$ saddle boundary, as well as a certified macroscopic Thompson attraction basin above $b = 1 + \sqrt{2}$:
+
+\begin{theorem}[Crossing the Spurious Saddle Barrier via $T^6$ Thompson Contraction]\label{thm:saddle-crossing}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Spurious saddle boundary $(g, b) = (\frac{1}{4}, \frac{1}{2})$; \lean{case99\_saddle\_boundary\_1div4\_\allowbreak 1div2\_gas}.)} At $(g, b) = (\frac{1}{4}, \frac{1}{2})$, $m_{\mathrm{exact}}(\frac{1}{4}, \frac{1}{2}) = \frac{1}{4} = g$ meets the spurious one-step $M$--$m$ fixed pair $[\frac{1}{4}, 2]$, yet $\bar{y} = \frac{5}{6}$ is the unique positive equilibrium, is Lyapunov stable, and attracts every positive solution of~\eqref{eq:99-norm} with asymptotic geometric rate $|y_n - \frac{5}{6}| \le C_0 \bigl((1/5)^{1/6}\bigr)^n$.
+\item \emph{(Strictly beyond $m_{\mathrm{exact}} = g$ at $(g, b) = (\frac{2}{5}, \frac{3}{4})$; \lean{case99\_beyond\_saddle\_\allowbreak 2div5\_3div4\_gas}.)} At $(g, b) = (\frac{2}{5}, \frac{3}{4})$, $m_{\mathrm{exact}}(\frac{2}{5}, \frac{3}{4}) = \frac{64}{225} < \frac{2}{5} = g$ lies strictly below the spurious one-step $M$--$m$ fixed pair $[\frac{2}{5}, \frac{4}{3}]$, yet three $T^6$ tightening stages shrink $[\frac{7}{25}, \frac{16}{5}] \to [\frac{71}{100}, \frac{89}{100}]$ across the saddle and certify that $\bar{y} = \frac{4}{5}$ is globally asymptotically stable with geometric rate $|y_n - \frac{4}{5}| \le C_0 \bigl((1/5)^{1/6}\bigr)^n$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Macroscopic Positive Thompson Basin Above $1 + \sqrt{2}$; \lean{case99\_super\_\allowbreak threshold\_1div2\_5div2\_basin}]\label{thm:super-basin}
+At $(g, b) = (\frac{1}{2}, \frac{5}{2})$:
+\begin{enumerate}[label=(\alph*)]
+\item $b = \frac{5}{2} > 1 + \sqrt{2}$ and $g_{\mathrm{crit}}(\frac{5}{2}) = \frac{7\sqrt{30} - 38}{52} \approx 0.00655 < \frac{1}{2} = g$, placing $(\frac{1}{2}, \frac{5}{2})$ strictly inside the above-threshold locally stable branch~\eqref{eq:cl-las} of Conjecture~5.99.2;
+\item $\bar{y} = \frac{3}{7}$ is the unique positive equilibrium and is nonlinearly Lyapunov stable;
+\item the symmetric Thompson ball $[\frac{8}{21}, \frac{27}{56}]^3 = [\frac{3/7}{9/8}, \frac{3}{7}\cdot\frac{9}{8}]^3$ is forward-invariant under $T^8$, and every positive solution $(y_n)_{n \ge 0}$ initialized in $[\frac{8}{21}, \frac{27}{56}]^3$ satisfies $y_{8q+r} \in [\frac{8}{21}, \frac{27}{56}]$ and $|y_{8q+r} - \frac{3}{7}| \le \bigl(\frac{27}{56}\ln\frac{9}{8}\bigr)(9/10)^q$ for all $q \ge 0$ and $0 \le r < 3$, with $\lim_{n \to \infty} y_n = \frac{3}{7}$.
+\end{enumerate}
+\end{theorem}
+
+\section{Scaling Conjugacy and Subcritical Boundedness}\label{sec:boundedness}
+
+\subsection{Proof of Theorem~\ref{thm:wellposed-scaling}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:wellposed-scaling}]
+\textbf{(a)} Define $(u_n, v_n, w_n) \in (0, \infty)^3$ recursively by $(u_0, v_0, w_0) := (x_0, x_1, x_2)$ and
+\[
+(u_{n+1}, v_{n+1}, w_{n+1}) := \left(v_n,\, w_n,\, \frac{\gamma v_n + \delta u_n}{B w_n + D u_n}\right).
+\]
+By induction on $n$, since $\gamma, \delta, B, D > 0$, positivity of $(u_n, v_n, w_n)$ implies $\gamma v_n + \delta u_n > 0$ and $B w_n + D u_n > 0$, hence $u_{n+1}, v_{n+1}, w_{n+1} > 0$. Setting $x_n := u_n$ gives $x_{n+1} = v_n$, $x_{n+2} = w_n$, $B x_{n+2} + D x_n > 0$, and $x_{n+3} = (\gamma x_{n+1} + \delta x_n)/(B x_{n+2} + D x_n)$, which multiplies through by the strictly positive denominator $B x_{n+2} + D x_n$ to yield $(B x_{n+2} + D x_n)x_{n+3} = \gamma x_{n+1} + \delta x_n$. Conversely, any positive sequence satisfying the cleared-denominator equation has $B x_{n+2} + D x_n > 0$, so dividing recovers~\eqref{eq:99-orig}, and strong induction on $n$ gives uniqueness from $(x_0, x_1, x_2)$.
+
+\textbf{(b)} For any $c > 0$, clearing $B c + D c = (B + D)c > 0$ in $c = (\gamma c + \delta c)/(B c + D c)$ yields $c\bigl((B + D)c - (\gamma + \delta)\bigr) = 0 \iff c = \bar{x}$, and similarly $c = (g c + c)/(b c + c) \iff c = \bar{y}$. Next, for any sequence $x_n > 0$, setting $y_n := (D/\delta)x_n > 0$ gives
+\[
+\frac{g y_{n+1} + y_n}{b y_{n+2} + y_n}
+= \frac{\frac{\gamma}{\delta}\frac{D}{\delta}x_{n+1} + \frac{D}{\delta}x_n}{\frac{B}{D}\frac{D}{\delta}x_{n+2} + \frac{D}{\delta}x_n}
+= \frac{D}{\delta}\cdot\frac{\gamma x_{n+1} + \delta x_n}{B x_{n+2} + D x_n},
+\]
+so $(x_n)$ solves~\eqref{eq:99-orig} if and only if $(y_n)$ solves~\eqref{eq:99-norm}. Because $\bar{y} = (D/\delta)\bar{x}$ and $|y_n - \bar{y}| = (D/\delta)|x_n - \bar{x}|$ with $D/\delta > 0$, both $\varepsilon$--$\eta$ Lyapunov stability and $n \to \infty$ convergence transfer bijectively between~\eqref{eq:99-norm} and~\eqref{eq:99-orig}.
+\end{proof}
+
+\subsection{Intuition and Self-Contained Proof of Theorem~\ref{thm:subcritical-bounded}}
+
+Before giving the algebra, let us explain the three-step dynamical mechanism behind subcritical persistence and boundedness~\cite[Theorem, p.~28]{HuangKnopf2012} (formalized in \lean{Boundedness.lean}):
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Adjacent-sum barrier:} Whenever two consecutive values $y_{n+1}, y_{n+2}$ drop small simultaneously, $y_n$ dominates $b y_{n+2}$ in the denominator of $y_{n+3} = (g y_{n+1} + y_n)/(b y_{n+2} + y_n)$, pushing $y_{n+3}$ close to~$1$ so that $y_{n+2} + y_{n+3}$ stays bounded away from~$0$.
+\item \emph{Two-step denominator cancellation for the lower bound:} A single large spike in $y_{n+2}$ can make $y_{n+3}$ tiny, \emph{except} that at the very next step $y_{n+4} = (g y_{n+2} + y_{n+1})/(b y_{n+3} + y_{n+1})$ that small $y_{n+3}$ sits in the denominator! Canceling the product $m \cdot y_{n+3}$ across two steps yields an unconditional positive floor $m > 0$.
+\item \emph{Parity warmup and window contraction for the upper bound:} Splitting the sequence into even and odd indices $(L_k, H_k) = (y_{2k+i}, y_{2k+i+1})$ reveals an alternating feedback loop: whenever $H_k$ remains above a large threshold $R$ across a finite window of length $2J$, the interleaved entries $L_k$ are driven up above the midpoint $\theta = \frac{g}{b+1} + \frac{1-g}{2} > \frac{g}{b+1}$; once $L_k, L_{k+1} \ge \theta$, the next high-parity step contracts via $H_{k+1} \le 1 + c H_k$ with $c = \frac{g}{(b+1)\theta} < 1$!
+\end{enumerate}
+
+\begin{proof}[Proof of Theorem~\ref{thm:subcritical-bounded}]
+By Theorem~\ref{thm:wellposed-scaling}(b) (rescaling $y_n = (D/\delta)x_n$), it suffices to treat~\eqref{eq:99-norm} with $0 < g < 1$ and $b > 0$. Write $F(a, h, z) := (g h + a)/(b z + a)$.
+
+\textbf{Step 1 (Adjacent-sum invariant; \lean{adjacent}).} Let $s > 0$ satisfy $s \le 1$ and $b s \le g$. We claim that if $a, h, z > 0$ satisfy $h + z \ge s$, then $z + F(a, h, z) \ge s$. Indeed, if $z \ge s$ then $z + F(a, h, z) > s$. If $z < s$, then $0 < s - z \le h$, $s - z < 1$, and $b z < b s \le g$, whence
+\[
+(s - z)(b z + a) = b z(s - z) + a(s - z) \le g(s - z) + a \le g h + a,
+\]
+so $F(a, h, z) \ge s - z$. Choosing $s := \min\bigl(1,\, \frac{g}{b},\, y_0 + y_1,\, y_1 + y_2\bigr) > 0$, induction gives $y_n + y_{n+1} \ge s$ for all $n \ge 0$.
+
+\textbf{Step 2 (Uniform positive lower bound; \lean{persist\_step}, \lean{lower\_bound}).} Put $r := 1 - \frac{b g}{b + 1} > 0$ (since $g < 1 \implies b g < b < b + 1$) and $t := \min(r/2, g) > 0$. Set
+\[
+m_0 := \min\!\left(y_0,\, y_1,\, y_2,\, y_3,\, \frac{r}{2},\, \frac{s t}{b}\right) > 0.
+\]
+Suppose $a \ge m_0$, $h > 0$, $z \ge m_0$, and $h + z \ge s$. Since $b z + a \ge (b + 1)m_0$, we have
+\[
+m_0 F(a, h, z) = \frac{m_0 g h + m_0 a}{b z + a} \le \frac{m_0 g h}{(b + 1)m_0} + \frac{m_0 a}{b z + a} \le \frac{g h}{b + 1} + m_0.
+\]
+Using $r h + \frac{b g}{b + 1}h = h$, $r - m_0 \ge r/2 \ge t$, $g \ge t$, and $s t \ge b m_0$, we obtain
+\begin{align*}
+m_0\bigl(b F(a, h, z) + h\bigr)
+&\le \left(\frac{b g}{b + 1} + m_0\right)h + b m_0 = h - (r - m_0)h + b m_0 \\
+&\le h - t h + t(h + z) = h + t z \le h + g z,
+\end{align*}
+so $F\bigl(h, z, F(a, h, z)\bigr) \ge m_0$. Strong induction on $n$ gives $y_n \ge m_0$ for all $n \ge 0$.
+
+\textbf{Step 3 (Parity warmup and uniform upper bound; \lean{improvement}, \lean{finite\_warmup}, \lean{from\_windows}).} Define $\theta := \frac{g}{b + 1} + \frac{1 - g}{2} > 0$, $R := 1 + \frac{2 b \theta}{1 - g} > 0$, and $m := \min(m_0, \theta) > 0$, so $y_n \ge m$ for all $n$. Note that $\frac{b}{R}\theta < \frac{1 - g}{2}$, so
+\[
+D_\theta := b g + \left(1 + \frac{b}{R}\right)(b + 1)\theta
+< b g + (b + 1)\theta + (b + 1)\frac{1 - g}{2}
+= b g + g + (b + 1)(1 - g) = b + 1,
+\]
+giving a strict amplification factor $f := \frac{b + 1}{D_\theta} > 1$. Choose $J \in \N$ so that $f^J m \ge \theta$.
+
+For each parity $i \in \{0, 1\}$, set $L_k := y_{2k + i}$ and $H_k := y_{2k + i + 1}$, which satisfy $H_{k+1} = F(L_k, H_k, L_{k+1})$ and $L_{k+2} = F(H_k, L_{k+1}, H_{k+1})$. Whenever $L_k, L_{k+1} \ge w \in (0, \theta]$ and $H_k \ge R$, put $D := b L_{k+1} + L_k \ge (b + 1)w$ (and $L_k \le D$, so $L_k / H_k \le D / R$); then
+\begin{align*}
+L_{k+2} &= \frac{g L_{k+1} + H_k}{b \frac{g H_k + L_k}{D} + H_k}
+\ge \frac{H_k}{b\frac{g H_k + L_k}{D} + H_k} = \frac{D}{b g + D + b(L_k / H_k)} \\
+&\ge \frac{D}{b g + (1 + b/R)D}
+\ge \frac{(b + 1)w}{D_\theta} = f w.
+\end{align*}
+Inducting across $2J$ steps shows that whenever $H_{s + r} \ge R$ for all $0 \le r \le 2J$, both $L_{s + 2J} \ge \theta$ and $L_{s + 2J + 1} \ge \theta$. Moreover, whenever $a, z \ge w > 0$ and $h > 0$, since $b z + a \ge (b + 1)w$ and $a < b z + a$, we have the affine upper bound
+\begin{equation}\label{eq:high-upper}
+F(a, h, z) = \frac{g h + a}{b z + a} \le 1 + \frac{g}{(b + 1)w}h.
+\end{equation}
+Applying~\eqref{eq:high-upper} with $w = m$ (and $1 \le H_k / m$) gives the global one-step growth bound $H_{k+1} \le K_0 H_k$ with $K_0 := 1 + \frac{1}{m} + \frac{g}{(b + 1)m} \ge 1$; applying~\eqref{eq:high-upper} with $w = \theta$ after a $2J$-plateau $H_{s}, \dots, H_{s+2J} \ge R$ gives the contraction $H_{s + 2J + 1} \le 1 + c H_{s + 2J}$ with $c := \frac{g}{(b + 1)\theta} < 1$. By strong induction on $k$, either one of the preceding $2J + 1$ entries of $H$ lies below $\max(R, H_0)$ (bounding $H_k \le \max(R, H_0) K_0^{2J+1}$), or the plateau contraction preserves $H_k \le U^{(i)} := \max\bigl(\frac{1}{1 - c},\, \max(R, H_0) K_0^{2J+1}\bigr)$. Setting $M := \max(y_0, U^{(0)}, U^{(1)})$ bounds $y_n \le M$ for all $n \ge 0$.
+\end{proof}
+
+\section{Log-Canonical Geometry and the Orlando--Jury Classification}\label{sec:geometry}
+
+\subsection{Proof of Proposition~\ref{prop:geometry}}
+
+Passing to logarithmic coordinates $u_j = \ln z_j$ transforms positive linear combinations $\sum_j c_j e^{u_j}$ into log-sum-exp functions whose gradients lie in the probability simplex. Because the numerator $g e^{u_1} + e^{u_0}$ and denominator $b e^{u_2} + e^{u_0}$ of Equation~\#99 have no constant term, both gradients have unit sum, so their difference has row sum~$0$.
+
+\begin{proof}[Proof of Proposition~\ref{prop:geometry}]
+\textbf{(a)} For $\lambda > 0$ and $z \in (0, \infty)^3$, $F(\lambda z) = \frac{\lambda(g z_1 + z_0)}{\lambda(b z_2 + z_0)} = F(z)$ since $\lambda \ne 0$. If $T(\lambda z) = \lambda T(z)$, comparing third coordinates gives $F(z) = \lambda F(z)$, contradicting $F(z) > 0$ and $\lambda \ne 1$. Likewise, $\frac{(T(\lambda z))_2}{(T(\lambda z))_1} = \frac{F(z)}{\lambda z_2} = \lambda^{-1}\frac{(Tz)_2}{(Tz)_1}$. Finally, at $\bar{z} = (\bar{y}, \bar{y}, \bar{y})$, $T(\bar{z}) = \bar{z}$ while $T(\lambda \bar{z}) = (\lambda\bar{y}, \lambda\bar{y}, \bar{y})$; if $T(\lambda\bar{z}) = \mu T(\bar{z})$, comparing indices $0$ and $2$ gives $\lambda\bar{y} = \mu\bar{y}$ and $\bar{y} = \mu\bar{y}$, forcing $\mu = 1$ and $\lambda = 1$, a contradiction.
+
+\textbf{(b)} For $u \in \R^3$ with $z_j = e^{u_j} > 0$, $(T_{\log}(u))_0 = u_1$, $(T_{\log}(u))_1 = u_2$, and
+\[
+(T_{\log}(u))_2 = \ln(g e^{u_1} + e^{u_0}) - \ln(b e^{u_2} + e^{u_0}).
+\]
+Differentiating gives~\eqref{eq:log-jac-matrix} with bottom row $(p_0 - q_0,\, p_1,\, -q_2)$, where $p_0 := \frac{z_0}{g z_1 + z_0} = 1 - p_1 \in (0, 1)$ and $q_0 := \frac{z_0}{b z_2 + z_0} = 1 - q_2 \in (0, 1)$. Hence $(p_0 - q_0) + p_1 - q_2 = (p_0 + p_1) - (q_0 + q_2) = 1 - 1 = 0$, so $\mathrm{D}T_{\log}(u)(1, 1, 1)^\top = (1, 1, 0)^\top$. Moreover, $p_0 - q_0 = q_2 - p_1$, so
+\[
+|p_0 - q_0| + |p_1| + |-q_2| = |q_2 - p_1| + p_1 + q_2 = 2\max(p_1, q_2) < 2,
+\]
+since $p_1 < 1$ and $q_2 < 1$. Cofactor expansion of~\eqref{eq:log-jac-matrix} along its first column yields $\det \mathrm{D}T_{\log}(u) = p_0 - q_0 \in (-1, 1)$ because $0 < p_0 < 1$ and $0 < q_0 < 1$.
+\end{proof}
+
+\subsection{Intuition and Proof of Theorem~\ref{thm:jury} via Discrete Orlando Factorization}
+
+To prove the complete complex Jury stability classification (Theorem~\ref{thm:jury}) cleanly without Cardano formulas, observe that for $P(z) = z^3 + a_1 z^2 + a_2 z + a_3$ in~\eqref{eq:charpoly}, $P(1) = 1 > 0$ and $P(-1) = -\frac{1 - g}{g + 1} < 0$. By the Intermediate Value Theorem, $P$ \emph{always} has a real root $r \in (-1, 1)$ inside the open unit disk! Factoring $P(z) = (z - r)(z^2 + \beta z + \gamma)$ reduces the stability of $P$ to the single quadratic product condition $\gamma < 1$, and Orlando's discrete resultant identity expresses $1 - \gamma$ up to a strictly positive factor directly in terms of the Jury determinant $(1 - a_3^2) - (a_2 - a_1 a_3)$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:jury}]
+\textbf{(a)} Evaluating~\eqref{eq:log-jac-matrix} at $\bar{u} = (\ln\bar{y}, \ln\bar{y}, \ln\bar{y})$ ($z_j = \bar{y}$) cancels $\bar{y}$ in every fraction to give $\mathrm{D}T_{\log}(\bar{u}) = J_{\mathrm{eq}}$. On the open octant $(0, \infty)^3$, $T(z) = \exp\bigl(T_{\log}(\log z)\bigr)$; at $\bar{z} = (\bar{y}, \bar{y}, \bar{y})$, $\mathrm{D}\exp(\bar{u}) = \bar{y} I_3$ and $\mathrm{D}\log(\bar{z}) = \bar{y}^{-1} I_3$ cancel by the chain rule, giving $\mathrm{D}T(\bar{z}) = J_{\mathrm{eq}}$. Expanding $\det(\lambda I_3 - J_{\mathrm{eq}})$ gives~\eqref{eq:charpoly}.
+
+\textbf{(b)--(c)} Assume $0 < g < 1$ and $b > 0$, and write $P(z) = z^3 + a_1 z^2 + a_2 z + a_3$ with
+\[
+a_1 := \frac{b}{b + 1}, \qquad a_2 := -\frac{g}{g + 1}, \qquad a_3 := -\left(\frac{1}{g + 1} - \frac{1}{b + 1}\right) = \frac{g - b}{(g + 1)(b + 1)}.
+\]
+Direct algebra gives $P(1) = 1 + a_1 + a_2 + a_3 = 1 > 0$, $P(-1) = -(1 - a_1 + a_2 - a_3) = -\frac{1 - g}{g + 1} < 0$, and $|a_3| = \frac{|g - b|}{(g + 1)(b + 1)} < 1$ (since $g - b < g + 1 \le (g + 1)(b + 1)$ and $b - g < b + 1 \le (g + 1)(b + 1)$). Moreover, clearing $(g + 1)^2(b + 1)^2 > 0$ in the Jury determinant yields the polynomial
+\begin{align}
+N_{J4}(g, b) &:= (g + 1)^2(b + 1)^2\bigl((1 - a_3^2) - (a_2 - a_1 a_3)\bigr) \nonumber\\
+&= (2 b^2 + 5 b + 1)g^2 + (2 b^2 + 9 b + 3)g + (1 + 2 b - b^2). \label{eq:NJ4}
+\end{align}
+
+By continuity of $P$ on $[-1, 1]$ with $P(-1) < 0 < P(1)$, there exists $r \in (-1, 1)$ with $P(r) = 0$. Factor $P(z) = (z - r)(z^2 + \beta z + \gamma)$ over $\C$, where $\beta := a_1 + r \in \R$, $\gamma := a_2 + a_1 r + r^2 \in \R$, and $-r\gamma = a_3$ (so $|r\gamma| = |a_3| < 1$). Evaluating at $z = \pm 1$ gives $(1 - r)(1 + \beta + \gamma) = P(1) = 1 > 0$ and $(1 + r)(1 - \beta + \gamma) = -P(-1) > 0$, hence $1 + \beta + \gamma > 0$ and $1 - \beta + \gamma > 0$ since $|r| < 1$. Substituting $a_1 = \beta - r$, $a_2 = \gamma - r\beta$, and $a_3 = -r\gamma$ gives the exact Orlando factorization
+\begin{equation}\label{eq:orlando}
+(1 - a_3^2) - (a_2 - a_1 a_3) = (1 - \gamma)(1 + r\beta + r^2\gamma).
+\end{equation}
+Notice that $1 + r\beta + r^2\gamma > 0$ unconditionally: if $r \ge 0$, then $1 + r\beta + r^2\gamma = r(1 + \beta + \gamma) + (1 - r)(1 - r\gamma) > 0$; if $r \le 0$, then $1 + r\beta + r^2\gamma = (-r)(1 - \beta + \gamma) + (1 + r)(1 + r\gamma) > 0$. By~\eqref{eq:NJ4}--\eqref{eq:orlando}, $\operatorname{sgn} N_{J4}(g, b) = \operatorname{sgn}(1 - \gamma)$.
+
+For the quadratic factor $Q(z) = z^2 + \beta z + \gamma$ with $1 \pm \beta + \gamma > 0$:
+\begin{itemize}
+\item If $\gamma < 1$, let $Q(z) = 0$. If $\operatorname{Im} z \ne 0$, taking imaginary parts of $Q(z) = 0$ gives $\operatorname{Re} z = -\beta/2$ and $|z|^2 = \gamma < 1$; if $z = x \in \R$, then $(x - 1)(x - \gamma) + (1 + \beta + \gamma)x = 0$ rules out $x \ge 1$ while $(x + 1)(x + \gamma) - (1 - \beta + \gamma)x = 0$ rules out $x \le -1$, so $|z| < 1$. Conversely, if all roots of $Q$ satisfy $|z| < 1$, their product $\gamma$ has $|\gamma| < 1$, so $\gamma < 1$. Since $|r| < 1$, all complex roots of $P$ satisfy $|z| < 1$ if and only if $N_{J4}(g, b) > 0$.
+\item If $\gamma = 1$ ($N_{J4}(g, b) = 0$), $1 \pm \beta + 1 > 0 \implies |\beta| < 2 \implies 4\gamma - \beta^2 > 0$, so $z_0 = -\frac{\beta}{2} + \frac{i}{2}\sqrt{4 - \beta^2}$ satisfies $Q(z_0) = 0$, $P(z_0) = 0$, $|z_0| = 1$, and $\operatorname{Im} z_0 > 0$.
+\item If $\gamma > 1$ ($N_{J4}(g, b) < 0$), either $\beta^2 < 4\gamma$ and $z_0 = -\frac{\beta}{2} + \frac{i}{2}\sqrt{4\gamma - \beta^2}$ has $|z_0|^2 = \gamma > 1$, or $\beta^2 \ge 4\gamma$ and the two real roots $r_1 r_2 = \gamma > 1$ satisfy $\max(|r_1|, |r_2|) > 1$.
+\end{itemize}
+
+Finally, examine $N_{J4}(g, b)$ in~\eqref{eq:NJ4} for $g \in (0, 1)$. Its quadratic and linear coefficients in $g$ are strictly positive for all $b > 0$. If $0 < b \le 1 + \sqrt{2}$, then $(b - 1)^2 \le 2$, so the constant term $1 + 2b - b^2 = 2 - (b - 1)^2 \ge 0$, whence $N_{J4}(g, b) > 0$ for all $g \in (0, 1)$, proving~(b). If $b > 1 + \sqrt{2}$, then $N_{J4}(0, b) = 1 + 2b - b^2 < 0$, while $N_{J4}(1, b) = 3 b^2 + 16 b + 5 > 0$. The quadratic $g \mapsto N_{J4}(g, b)$ has discriminant
+\[
+\Delta(b) = (2 b^2 + 9 b + 3)^2 - 4(2 b^2 + 5 b + 1)(1 + 2 b - b^2) = (1 + b)^2(12 b^2 + 16 b + 5) > 0,
+\]
+so its unique positive root is precisely $g_{\mathrm{crit}}(b) \in (0, 1)$ in~\eqref{eq:g-crit}, and for $g \in (0, 1)$ the sign of $N_{J4}(g, b)$ agrees with the sign of $g - g_{\mathrm{crit}}(b)$, completing~(c).
+\end{proof}
+
+\section{Universal Floor \texorpdfstring{$m_{\mathrm{exact}}$}{m\_exact}, Spurious Saddle \texorpdfstring{$[g, 1/b]$}{[g, 1/b]}, and Algebraic GAS}\label{sec:algebraic}
+
+\subsection{Proof of Theorem~\ref{thm:asymptotic-bounds}(a)}
+
+To erase the dependence of $(m, M)$ in Theorem~\ref{thm:subcritical-bounded} on the initial data $(y_0, y_1, y_2)$, we show that any trajectory remaining below the adjacent-sum threshold $s_* = \min(1, g/b)$ experiences a uniform positive drift at every step, and then lift the adjacent-sum floor to an individual floor $m_{\mathrm{exact}}(g, b)$ via a constructive additive ratchet.
+
+\begin{proof}[Proof of Theorem~\ref{thm:asymptotic-bounds}(a)]
+Let $0 < g < 1$ and $b > 0$. Since $s_*, r, \theta > 0$ in~\eqref{eq:m-exact}, we have $m_{\mathrm{exact}}(g, b) > 0$. Let $(y_n)_{n \ge 0}$ be any positive solution of~\eqref{eq:99-norm}; by Theorem~\ref{thm:subcritical-bounded}, choose $0 < m_{\mathrm{orb}} \le M_{\mathrm{orb}}$ with $m_{\mathrm{orb}} \le y_n \le M_{\mathrm{orb}}$ for all $n \ge 0$.
+
+\textbf{(i) Eventual adjacent-sum floor (\lean{eventual\_adjacent\_sum\_ge}).} Fix $\sigma < s_*$; if $\sigma \le 0$ take $N = 0$. Suppose $0 < \sigma < s_*$, so $\sigma < 1$ and $b\sigma < g$. By Step~1 of Theorem~\ref{thm:subcritical-bounded} (\lean{adjacent}), if $y_{k+1} + y_{k+2} \ge \sigma$ for some $k \ge 0$, then $y_n + y_{n+1} \ge \sigma$ for all $n \ge k + 1$. Assume for contradiction that $y_{k+1} + y_{k+2} < \sigma$ for all $k \ge 0$. Then $y_{k+1} < \sigma$, $y_{k+2} < \sigma$, $b y_{k+2} < b\sigma < g$, and $b y_{k+2} + y_k \le b\sigma + M_{\mathrm{orb}}$, so
+\[
+(y_{k+2} + y_{k+3}) - (y_{k+1} + y_{k+2})
+= \frac{y_k(1 - y_{k+1}) + y_{k+1}(g - b y_{k+2})}{b y_{k+2} + y_k}
+\ge \frac{m_{\mathrm{orb}}(1 - \sigma)}{b\sigma + M_{\mathrm{orb}}} =: \delta_0 > 0.
+\]
+Summing over $0 \le k < K$ gives $y_{K+1} + y_{K+2} \ge y_1 + y_2 + K\delta_0 > \sigma$ for $K > \sigma/\delta_0$, a contradiction.
+
+\textbf{(ii) Eventual individual floor (\lean{ratchet\_core\_ineq}, \lean{eventual\_lower\_bound\_mExact}).} Fix $m_0 < m_{\mathrm{exact}}(g, b)$; if $m_0 \le 0$ take $N = 0$. Suppose $0 < m_0 < m_{\mathrm{exact}}(g, b)$. Then $m_0(b + s_*) < r s_*$ (so $r - m_0 > \frac{b m_0}{s_*} > 0$) and $b m_0 < g s_*$. Put $\tau := \min(r - m_0, g) > 0$, so $b m_0 < \tau s_*$. Setting $s := \frac{1}{2}\bigl(s_* + \frac{b m_0}{\tau}\bigr)$, we have $b m_0 < \tau s$ and $s < s_*$, so by~(i) there exists $N_1$ such that $y_n + y_{n+1} \ge s$ for all $n \ge N_1$.
+
+Define $\lambda := \frac{M_{\mathrm{orb}}}{b m_{\mathrm{orb}} + M_{\mathrm{orb}}} \in (0, 1)$, $\eta := \frac{b(1 - \lambda)m_0}{(b + 1)M_{\mathrm{orb}}} > 0$, and $w_0 := \min(m_0, m_{\mathrm{orb}}) > 0$. Suppose $w \in [w_0, m_0]$ satisfies $y_n \ge w$ for all $n \ge K$ ($K \ge N_1$). For any $k \ge K$, put $(a, h, z, H') := (y_k, y_{k+1}, y_{k+2}, y_{k+3})$, so $a, z \ge w$, $h, z \ge m_{\mathrm{orb}}$, $a, h, H' \le M_{\mathrm{orb}}$, and $h + z \ge s$. Since $\frac{a}{b z + a} \le \frac{M_{\mathrm{orb}}}{b m_{\mathrm{orb}} + M_{\mathrm{orb}}} = \lambda$ and $b z + a \ge (b + 1)w$, we have
+\[
+w H' = \frac{w g h}{b z + a} + w\frac{a}{b z + a} \le \frac{g h}{b + 1} + \lambda w.
+\]
+Using $r h + \frac{b g}{b + 1}h = h$, $w \le m_0$, $r - m_0 \ge \tau$, $g \ge \tau$, and $\tau(h + z) \ge \tau s \ge b m_0$ gives
+\begin{align*}
+(h + g z) - w(b H' + h)
+&\ge h + g z - \frac{b g}{b + 1}h - b\lambda w - w h \\
+&= (r - w)h + g z - b\lambda w \ge \tau(h + z) - b\lambda m_0 \ge b(1 - \lambda)m_0 \ge \eta(b H' + h),
+\end{align*}
+since $b H' + h \le (b + 1)M_{\mathrm{orb}}$. Dividing by $b H' + h > 0$ gives $y_{k+4} = \frac{g z + h}{b H' + h} \ge w + \eta \ge \min(m_0, w + \eta)$ for all $k + 4 \ge K + 4$. Inducting along $w_j := \min(m_0, w_0 + j\eta)$ reaches $w_J = m_0$ once $J > (m_0 - w_0)/\eta$, giving $y_n \ge m_0$ for all $n \ge N_1 + 4J$.
+
+\textbf{(iii) Direct asymptotic ceiling (\lean{eventual\_upper\_bound\_direct}).} Let $0 < m_0 < m_{\mathrm{exact}}(g, b)$ with $(b + 1)m_0 > g$, and fix $U_0 > U_* := \frac{m_0}{(b + 1)m_0 - g} > 1$. Note that $m_0 < \frac{g s_*}{b} \le \frac{g}{b} \implies b m_0 < g$. By~(ii), choose $N_{\mathrm{fl}}$ with $y_n \ge m_0$ for all $n \ge N_{\mathrm{fl}}$. Put $c_0 := \frac{g}{(b + 1)m_0} \in (0, 1)$, so $c_0 U_* + \frac{1}{b + 1} = U_*$. Whenever $a, z \ge m_0$ and $h > 0$: if $g h \le b z$, then $F(a, h, z) \le 1$; if $g h > b z \ge b m_0$, then $a \mapsto \frac{g h + a}{b m_0 + a}$ is strictly decreasing on $[m_0, \infty)$ (since $b m_0 < g h$), so
+\[
+F(a, h, z) \le \frac{g h + a}{b m_0 + a} \le \frac{g h + m_0}{(b + 1)m_0} = c_0 h + \frac{1}{b + 1}.
+\]
+Setting $D_0 := \max(0, M_{\mathrm{orb}} - U_*)$, induction on $k$ gives $y_n \le U_* + c_0^k D_0$ for all $n \ge N_{\mathrm{fl}} + 3k$. Since $c_0 \in (0, 1)$, $U_* + c_0^K D_0 < U_0$ for sufficiently large $K$, yielding $y_n \le U_0$ for all $n \ge N_{\mathrm{fl}} + 3K$.
+\end{proof}
+
+\subsection{Proofs of Theorem~\ref{thm:asymptotic-bounds}(b) and Theorem~\ref{thm:algebraic-gas}}
+
+For $(a, h, z) \in [L, U]^3$ ($0 < L \le U$), $F(a, h, z) = (g h + a)/(b z + a)$ is increasing in $h$ and decreasing in $z$, and for fixed $(h, z)$ the fractional-linear function $a \mapsto (A + a)/(B + a)$ attains its extrema on $[L, U]$ at $a \in \{L, U\}$. Hence $\Phi_-(L, U) \le F(a, h, z) \le \Phi_+(L, U)$ (\lean{step\_mem\_phi\_interval}).
+
+\begin{proof}[Proof of Theorem~\ref{thm:asymptotic-bounds}(b)]
+\textbf{Spurious saddle.} Observe the difference identities
+\[
+\frac{(g + 1)L}{b U + L} - \frac{g L + U}{(b + 1)U} = \frac{(U - L)(g L - b U)}{(b U + L)(b + 1)U}, \qquad
+\frac{g U + L}{(b + 1)L} - \frac{(g + 1)U}{b L + U} = \frac{(U - L)(g U - b L)}{(b + 1)L(b L + U)}.
+\]
+Suppose $b \ne 1$, $0 < L < U$, $\Phi_-(L, U) = L$, and $\Phi_+(L, U) = U$.
+\begin{itemize}
+\item If $g L > b U$, then $\Phi_-(L, U) = \frac{g L + U}{(b + 1)U} = L \implies (b + 1)L U = g L + U$. Since $g U > g L > b U > b L$, $\Phi_+(L, U) = \frac{g U + L}{(b + 1)L} = U \implies (b + 1)L U = g U + L$. Subtracting gives $(1 - g)(U - L) = 0$, impossible since $g < 1$ and $L < U$.
+\item Thus $g L \le b U$, so $\Phi_-(L, U) = \frac{(g + 1)L}{b U + L} = L \implies b U + L = g + 1$. If $g U < b L$, then $\Phi_+(L, U) = \frac{(g + 1)U}{b L + U} = U \implies b L + U = g + 1$; subtracting from $b U + L = g + 1$ gives $(b - 1)(U - L) = 0$, impossible since $b \ne 1$ and $L < U$.
+\item Hence $b L \le g U$, so $\Phi_+(L, U) = \frac{g U + L}{(b + 1)L} = U$, i.e.\ $(b + 1)L U = g U + L$. Substituting $L = g + 1 - b U$ yields
+\[
+0 = (b + 1)(g + 1 - b U)U - g U - (g + 1 - b U) = -(b U - 1)\bigl((b + 1)U - (g + 1)\bigr).
+\]
+If $(b + 1)U = g + 1$, then $b U + L = g + 1 = (b + 1)U \implies L = U$, impossible. Thus $U = 1/b$ and $L = g + 1 - 1 = g$. Substituting into $b L \le g U$ gives $b g \le g/b \implies b^2 \le 1 \implies b < 1$ (as $b \ne 1$).
+\end{itemize}
+Conversely, if $b < 1$, $L = g$, and $U = 1/b$, then $b g < 1$, $\frac{(g + 1)g}{b(1/b) + g} = g \le \frac{g^2 + 1/b}{(b + 1)/b}$ (since $(1 - g)(1 - b g) > 0$), and $\frac{g/b + g}{(b + 1)g} = \frac{1}{b} \ge \frac{(g + 1)/b}{b g + 1/b}$ (since $(1 - b)(1 - b g) > 0$), so $\Phi_-(g, 1/b) = g$ and $\Phi_+(g, 1/b) = 1/b$. Finally, $g < \frac{g + 1}{b + 1} \iff b g < 1 \iff b(g + 1) < b + 1 \iff \frac{g + 1}{b + 1} < \frac{1}{b}$.
+
+\textbf{Lyapunov stability on $0 < b \le 1$.} Assume $0 < b \le 1$ and $\varepsilon > 0$. Set $\delta := \min\bigl(\frac{\varepsilon}{2},\, \frac{\bar{y}}{2},\, \frac{1 - g}{b + 1}\bigr) > 0$, $L := \bar{y} - \delta > 0$, and $U := \bar{y} + \delta$. Using $(b + 1)\bar{y} = g + 1$, $1 - b \ge 0$, and $(b + 1)\delta \le 1 - g$, direct algebra gives
+\begin{align*}
+(g + 1)L - L(b U + L) &= (1 - b)\delta L \ge 0,\\
+(g L + U) - L(b + 1)U &= (1 - g)\delta + (b + 1)\delta^2 > 0,\\
+U(b + 1)L - (g U + L) &= \delta\bigl((1 - g) - (b + 1)\delta\bigr) \ge 0,\\
+U(b L + U) - (g + 1)U &= (1 - b)\delta U \ge 0.
+\end{align*}
+Thus $L \le \Phi_-(L, U)$ and $\Phi_+(L, U) \le U$, so $[L, U]^3$ is forward-invariant under~\eqref{eq:99-norm}, giving $|y_n - \bar{y}| \le \delta < \varepsilon$ for all $n \ge 0$ whenever $\max_{0 \le i \le 2} |y_i - \bar{y}| < \delta$.
+\end{proof}
+
+\begin{lemma}[Sub-Solution Uniqueness Above $g$; \lean{mm\_subsolution\_eq\_ybar}]\label{lem:subsolution}
+Let $0 < g < 1$ and $0 < b < 1$. If $g < L \le \bar{y} \le U$ satisfy $\Phi_-(L, U) \le L$ and $U \le \Phi_+(L, U)$, then $L = \bar{y} = U$.
+\end{lemma}
+
+\begin{proof}
+Since $\Phi_-(L, U) \le L$ and $U \le \Phi_+(L, U)$, one of the two branches of $\Phi_-$ is at most $L$ and one of the two branches of $\Phi_+$ is at least $U$:
+\begin{enumerate}[label=(\arabic*)]
+\item[$(\text{I},\text{I})$] $g + 1 \le b U + L$ and $(b + 1)L U \le g U + L$: Since $L > g$, $((b + 1)L - g)U \le L$ has positive coefficient $(b + 1)L - g > 0$. Multiplying $b U + L - (g + 1) \ge 0$ by $(b + 1)L - g > 0$ and using $b((b + 1)L - g)U \le b L$ yields $(L - g)\bigl((b + 1)L - (g + 1)\bigr) \ge 0$. Since $L > g$ and $L \le \bar{y}$, $(b + 1)L = g + 1$ ($L = \bar{y}$), and then $(b + 1)\bar{y} U \le g U + \bar{y} \implies U \le \bar{y} \implies U = \bar{y}$.
+\item[$(\text{I},\text{II})$] $g + 1 \le b U + L$ and $b L + U \le g + 1$: Subtracting gives $(1 - b)(U - L) \le 0$, so $U = L = \bar{y}$ since $b < 1$.
+\item[$(\text{II},\text{I})$] $g L + U \le (b + 1)L U$ and $(b + 1)L U \le g U + L$: Subtracting gives $(1 - g)(U - L) \le 0$, so $U = L = \bar{y}$ since $g < 1$.
+\item[$(\text{II},\text{II})$] $g L + U \le (b + 1)L U$ and $b L + U \le g + 1$: Here $((b + 1)L - 1)U \ge g L > 0 \implies (b + 1)L - 1 > 0$, and $b L \le b\bar{y} = \frac{b(g + 1)}{b + 1} < 1$. Substituting $U \le g + 1 - b L$ gives $g L \le ((b + 1)L - 1)(g + 1 - b L) = g L - \bigl((b + 1)L - (g + 1)\bigr)(b L - 1)$, forcing $(b + 1)L = g + 1$ ($L = \bar{y}$) since $b L - 1 < 0$, and then $b\bar{y} + U \le g + 1 = (b + 1)\bar{y} \implies U = \bar{y}$.\qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:algebraic-gas}]
+Direct rational evaluation of~\eqref{eq:m-exact} verifies $(\frac{1}{20}, \frac{1}{10})$, $(\frac{1}{10}, \frac{3}{10})$, $(\frac{1}{5}, \frac{2}{5})$, $(\frac{1}{4}, \frac{2}{5})$, $(\frac{3}{10}, \frac{1}{2}) \in \mathcal{R}_{\mathrm{alg}}$ (e.g.\ at $(\frac{1}{5}, \frac{2}{5})$, $s_* = \frac{1}{2}$, $r = \frac{33}{35}$, $\theta = \frac{19}{35}$, and $m_{\mathrm{exact}} = \frac{1}{4} > \frac{1}{5}$). Assume $(g, b) \in \mathcal{R}_{\mathrm{alg}}$. Then $g < m_{\mathrm{exact}} \le \frac{g s_*}{b} \implies b < s_* \le 1$, so $b < 1$, $(b + 1)m_{\mathrm{exact}} > g$, and $m_{\mathrm{exact}} \le \theta = \frac{g}{b + 1} + \frac{1 - g}{2} < \frac{g + 1}{b + 1} = \bar{y}$ (since $b < 1 \implies \frac{1 - g}{2} < \frac{1}{2}\cdot 2\cdot\frac{1}{b+1}$). Uniqueness of $\bar{y}$ and Lyapunov stability follow from Theorem~\ref{thm:wellposed-scaling}(b) and Theorem~\ref{thm:asymptotic-bounds}(b).
+
+For global attractivity, put $L_0 := \frac{1}{2}(g + m_{\mathrm{exact}}) \in (g, m_{\mathrm{exact}})$ and $U_0 := \max\bigl(\bar{y} + 1,\, g + 2,\, \frac{L_0}{(b + 1)L_0 - g} + 1\bigr)$, which satisfies $\Phi_+(L_0, U_0) < U_0$. Given any positive orbit $(y_n)_{n \ge 0}$, Theorem~\ref{thm:asymptotic-bounds}(a) furnishes $N_0 \in \N$ with $y_n \in [L_0, U_0]$ for all $n \ge N_0$. Define clamped nested intervals $(L_k, U_k)_{k \ge 0}$ by $(L_0, U_0)$ and
+\[
+L_{k+1} := \max\bigl(L_0,\, \Phi_-(L_k, U_k)\bigr), \qquad U_{k+1} := \min\bigl(U_0,\, \Phi_+(L_k, U_k)\bigr).
+\]
+Since $[L_2, U_2] \subseteq [L_1, U_1]$ implies $\Phi_-(L_1, U_1) \le \Phi_-(L_2, U_2)$ and $\Phi_+(L_2, U_2) \le \Phi_+(L_1, U_1)$ (\lean{phi\_nested\_mono}) and $\Phi_\pm(\bar{y}, \bar{y}) = \bar{y}$, induction on $k$ gives $g < L_0 \le L_k \le L_{k+1} \le \bar{y} \le U_{k+1} \le U_k \le U_0$ and $y_n \in [L_k, U_k]$ for all $n \ge N_0 + 3k$. Note that $U_1 = \Phi_+(L_0, U_0) < U_0$. Passing $k \to \infty$ gives limits $L_\infty := \sup_k L_k \in [L_0, \bar{y}]$ and $U_\infty := \inf_k U_k \in [\bar{y}, U_1]$ satisfying $L_\infty = \max(L_0, \Phi_-(L_\infty, U_\infty)) \ge \Phi_-(L_\infty, U_\infty)$ and $U_\infty = \min(U_0, \Phi_+(L_\infty, U_\infty))$. Since $U_\infty \le U_1 < U_0$, the minimum cannot equal $U_0$ strictly below $\Phi_+$, so $U_\infty \le \Phi_+(L_\infty, U_\infty)$. Lemma~\ref{lem:subsolution} forces $L_\infty = U_\infty = \bar{y}$, squeezing $y_n \to \bar{y}$. Part~(b) follows immediately from Theorem~\ref{thm:wellposed-scaling}(b).
+\end{proof}
+
+\section{Eventual Log-Box Contraction, Saddle Crossing, and Super-Threshold Basin}\label{sec:contraction}
+
+\subsection{Proof of Theorem~\ref{thm:log-box} and Local Thompson-Ball Principle}
+
+The key insight of Theorem~\ref{thm:log-box} is that on a \emph{convex} log-box $Q = [\ln L, \ln U]^3$, the classical Mean-Value Theorem along straight-line segments $\gamma(t) = v + t(u - v) \in Q$ turns the pointwise Jacobian bound~\eqref{eq:weighted-jac-bound} into a global weighted Lipschitz bound $\|T^m_{\log}(u) - T^m_{\log}(v)\|_{\infty, w} \le \kappa \|u - v\|_{\infty, w}$ for all $u, v \in Q$ \emph{without} needing $T^m_{\log}(Q) \subseteq Q$; eventual entry of orbits $T^n(z_0) \in [L, U]^3$ ($n \ge N_0$) keeps every orbit point $u^{(n)} = \log T^n(z_0)$ inside $Q$ automatically!
+
+\begin{lemma}[Elementary Bi-Lipschitz Bounds for $\log$ and $\exp$; \lean{abs\_sub\_le\_mul\_abs\_\allowbreak log\_sub}, \lean{abs\_log\_sub\_le\_div\_abs\_sub}]\label{lem:bilip}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+\item For $0 < x \le U$ and $0 < y \le U$, $|x - y| \le U|\ln x - \ln y|$.
+\item For $0 < L \le x$ and $L \le y$, $|\ln x - \ln y| \le |x - y|/L$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Assume $x \le y$ by symmetry. Applying $1 + t \le e^t$ at $t = \ln x - \ln y \le 0$ gives $y - x \le y(\ln y - \ln x) \le U(\ln y - \ln x)$, proving~(a); applying $1 + t \le e^t$ at $t = \ln y - \ln x \ge 0$ gives $\ln y - \ln x \le (y - x)/x \le (y - x)/L$, proving~(b).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:log-box}]
+Write $\|u\|_{\infty, w} := \max_{0 \le i \le 2} |u_i|/w_i$, $w_{\min} := \min_i w_i > 0$, $w_{\max} := \max_i w_i > 0$, $\bar{z} := (\bar{x}, \bar{x}, \bar{x})$, and $\bar{u} := (\ln\bar{x}, \ln\bar{x}, \ln\bar{x}) \in (\ln L, \ln U)^3$. Since $T$ is $C^1$ on $(0, \infty)^3$ and maps $(0, \infty)^3$ into itself, $G := T^m_{\log}$ is differentiable everywhere on $\R^3$ with $G(\bar{u}) = \bar{u}$. For any $u, v \in Q := [\ln L, \ln U]^3$ and $i \in \{0, 1, 2\}$, let $\gamma(t) := v + t(u - v) \in Q$ ($t \in [0, 1]$). By the one-dimensional Mean-Value Theorem on $[0, 1]$, there exists $c \in (0, 1)$ such that
+\begin{align*}
+\frac{|G_i(u) - G_i(v)|}{w_i}
+&= \frac{1}{w_i}\left|\sum_{j=0}^2 (u_j - v_j)\,\partial_{u_j} G_i(\gamma(c))\right| \\
+&\le \left(\frac{1}{w_i}\sum_{j=0}^2 |\partial_{u_j} G_i(\gamma(c))|\,w_j\right)\|u - v\|_{\infty, w}
+\le \kappa \|u - v\|_{\infty, w}.
+\end{align*}
+Taking $v = \bar{u}$ gives $\|G(u) - \bar{u}\|_{\infty, w} \le \kappa \|u - \bar{u}\|_{\infty, w}$ for all $u \in Q$.
+
+\textbf{Global attractivity and geometric rate.} Given $z_0 \in (0, \infty)^3$, choose $N_0 \in \N$ with $T^n(z_0) \in [L, U]^3$ for all $n \ge N_0$, and set $u^{(n)} := \log T^n(z_0) \in Q$ ($n \ge N_0$). Since $u^{(n + m)} = G(u^{(n)})$, induction on $q \ge 0$ yields $\|u^{(N_0 + r + qm)} - \bar{u}\|_{\infty, w} \le \kappa^q M_{\mathrm{box}}$ where $M_{\mathrm{box}} := (\ln U - \ln L)/w_{\min}$. Put $\rho := \kappa^{1/m} \in [0, 1)$. For $n \ge N_0 + m$, write $n - N_0 = qm + r$ ($0 \le r < m, q \ge 1$). If $\kappa = 0$, $u^{(n)} = \bar{u}$ and $(T^n(z_0))_i = \bar{x}$; if $\kappa > 0$, $\kappa^q = \rho^{qm} \le \rho^{-(N_0 + m)}\rho^n$, so Lemma~\ref{lem:bilip}(a) gives $|(T^n(z_0))_i - \bar{x}| \le U w_{\max}\|u^{(n)} - \bar{u}\|_{\infty, w} \le C_0 \rho^n$ with $C_0 := U w_{\max} M_{\mathrm{box}} \rho^{-(N_0 + m)}$, hence $T^n(z_0) \to \bar{z}$.
+
+\textbf{Lyapunov stability.} Given $\varepsilon > 0$, set $\Delta_{\log} := \min(\ln\bar{x} - \ln L, \ln U - \ln\bar{x}) > 0$, $r_0 := \min\bigl(\frac{\Delta_{\log}}{w_{\max}}, \frac{\varepsilon}{2 U w_{\max}}\bigr) > 0$, and $\eta := \min(\bar{x} - L, U - \bar{x}, L w_{\min} r_0) > 0$. By continuity of $T^0, \dots, T^{m-1}$ at $\bar{z}$, choose $\delta > 0$ so that $\max_i |z_{0,i} - \bar{x}| < \delta \implies \max_{0 \le j < m} \max_i |(T^j(z_0))_i - \bar{x}| < \eta$. For $0 \le j < m$, $(T^j(z_0))_i > \bar{x} - \eta \ge L$, so Lemma~\ref{lem:bilip}(b) gives $\|u^{(j)} - \bar{u}\|_{\infty, w} \le \frac{\eta}{L w_{\min}} \le r_0$. Since $\|u - \bar{u}\|_{\infty, w} \le r_0 \implies u \in Q$, induction on $q$ gives $\|u^{(j + qm)} - \bar{u}\|_{\infty, w} \le \kappa^q r_0 \le r_0$ for all $q \ge 0$, so Lemma~\ref{lem:bilip}(a) gives $|(T^n(z_0))_i - \bar{x}| \le U w_{\max} r_0 \le \frac{\varepsilon}{2} < \varepsilon$ for all $n \ge 0$.
+\end{proof}
+
+When an orbit-independent absorbing box is not assumed (as above $b = 1 + \sqrt{2}$), a symmetric unweighted Thompson ball $[\bar{x}/\rho, \bar{x}\cdot\rho]^3$ ($\rho > 1$) is \emph{automatically} $T^m$-invariant:
+
+\begin{proposition}[Local Symmetric Thompson-Ball Basin Principle; \lean{local\_log\_ball\_\allowbreak jacobian\_basin}]\label{prop:local-basin}
+Let $T : (0, \infty)^3 \to (0, \infty)^3$ be $C^1$ with fixed point $\bar{z} = (\bar{x}, \bar{x}, \bar{x})$ ($\bar{x} > 0$), $\rho > 1$, $m \ge 1$, and $0 \le \kappa < 1$. If~\eqref{eq:weighted-jac-bound} holds with $w = (1, 1, 1)$ on $[\ln(\bar{x}/\rho), \ln(\bar{x}\rho)]^3$, then $\bar{z}$ is nonlinearly Lyapunov stable, and every $z_0 \in [\bar{x}/\rho, \bar{x}\rho]^3$ satisfies $T^{qm}(z_0) \in [\bar{x}/\rho, \bar{x}\rho]^3$, $\max_i |(T^{qm}(z_0))_i - \bar{x}| \le (\bar{x}\rho\ln\rho)\kappa^q$ for all $q \ge 0$, and $\lim_{n \to \infty} T^n(z_0) = \bar{z}$.
+\end{proposition}
+
+\begin{proof}
+Set $L := \bar{x}/\rho$ and $U := \bar{x}\rho$, so $u \in [\ln L, \ln U]^3 \iff \|u - \bar{u}\|_\infty \le \ln\rho$. By the Mean-Value estimate in Theorem~\ref{thm:log-box} with $w = (1, 1, 1)$, $\|T^m_{\log}(u) - \bar{u}\|_\infty \le \kappa \|u - \bar{u}\|_\infty$ on $[\ln L, \ln U]^3$. Thus if $z_0 \in [L, U]^3$, $\|u^{(0)} - \bar{u}\|_\infty \le \ln\rho$, and induction on $q$ gives $\|u^{(qm)} - \bar{u}\|_\infty \le \kappa^q \ln\rho \le \ln\rho$, proving $T^{qm}(z_0) \in [L, U]^3$ and $|(T^{qm}(z_0))_i - \bar{x}| \le U\|u^{(qm)} - \bar{u}\|_\infty \le (\bar{x}\rho\ln\rho)\kappa^q$ by Lemma~\ref{lem:bilip}(a). Hence $T^{qm}(z_0) \to \bar{z}$ as $q \to \infty$; continuity of $T^0, \dots, T^{m-1}$ at $\bar{z}$ lifts $T^{qm}(z_0) \to \bar{z}$ across all residues $n = qm + r$ ($0 \le r < m$) to $T^n(z_0) \to \bar{z}$. Lyapunov stability follows by the exact same $\delta$--$r_0$ argument as in Theorem~\ref{thm:log-box}.
+\end{proof}
+
+\subsection{Outward Integer-Scaled Interval Certifier and Proofs of Theorems~\ref{thm:saddle-crossing}--\ref{thm:super-basin}}
+
+To certify multi-step box tightening and~\eqref{eq:weighted-jac-bound} inside Lean's kernel via \lean{decide +kernel}, fix the integer scale $S := 10^6$ and represent an interval enclosure of $x \in \R$ by $I = (I_1, I_2) \in \Z^2$ meaning $I_1 \le S x \le I_2$ (\lean{inIv I x} in \lean{LogBoxContraction.lean}). Using floor division $\lfloor a / d \rfloor$ and ceiling division $\lceil a / d \rceil := -\lfloor (-a)/d \rfloor$ ($d > 0$), we propagate $T^m$ and $\mathrm{D}(T^m)_{\log}$ across $G^3$ integer subboxes of $[L, U]^3$ using exact monotonic enclosures (\lean{inIv\_fracLin}, \lean{inIv\_ratioSelf}):
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Fractional-linear step (\lean{ivStateStep}):} Writing $F(z_0, z_1, z_2) = \frac{g z_1 + z_0}{b z_2 + z_0}$ puts $z_0$ into the monotone form $u \mapsto \frac{A + u}{B + u}$ ($A = g z_1 \ge 0, B = b z_2 \ge 0, u > 0$), whose extrema on $[u_1, u_2]$ occur at $u \in \{u_1, u_2\}$:
+\[
+\min_{r \in \{1, 2\}} \left\lfloor \frac{S(A_1 + u_r)}{B_2 + u_r} \right\rfloor
+\le S\,\frac{A + u}{B + u}
+\le \max_{r \in \{1, 2\}} \left\lceil \frac{S(A_2 + u_r)}{B_1 + u_r} \right\rceil.
+\]
+\item \emph{Multi-step tail-box tightening (\lean{checkBoxTightenStage}, \lean{box\_tighten\_chain\_sound}):} If $y_n \in [L, U]$ for all $n \ge N$ and across all $G^3$ subboxes of $[L, U]^3$ the $m$-th interval iterate $z^{(m)} = \mathrm{ivStateIter}(g, b, m, Z^{(0)})$ has third coordinate satisfying $S L' \le (z^{(m)}_2)_1$ and $(z^{(m)}_2)_2 \le S U'$, then $y_{k + m + 2} = (T^m(y_k, y_{k+1}, y_{k+2}))_2 \in [L', U']$ for all $k \ge N$, shrinking $[L, U] \to [L', U']$ in $m + 2$ steps!
+\item \emph{Chain-rule propagation of $\mathrm{D}(T^m)_{\log}$ (\lean{ivStateJacIter}, \lean{log\_jacobian\_grid\_sound}):} By Proposition~\ref{prop:geometry}(b), $\mathrm{D}(T^{k+1})_{\log}(u) = \mathrm{D}T_{\log}(z^{(k)})\,\mathrm{D}(T^k)_{\log}(u)$, where row~$2$ of $\mathrm{D}T_{\log}(z^{(k)})$ has entries $p_0 - q_0$, $p_1 = \frac{g z_1}{g z_1 + z_0}$, and $-q_2 = -\frac{b z_2}{b z_2 + z_0}$, each enclosed without dependency blowup via $(x, A) \mapsto \frac{x}{A + x}$.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Certified multi-step Thompson contraction parameters verified in Lean~4 via \lean{decide +kernel} and independently in \lean{checks/verify\_case\_99\_subcritical.py}.}
+\label{tab:certs}
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+$(g, b)$ & $\bar{y}$ & Starting / Tightened Box & Grid / $m$ & Weights $w$ & Grid Sup & Bound $\kappa$ \\
+\midrule
+$(\frac{1}{4}, \frac{1}{2})$ & $\frac{5}{6}$ & $[\frac{249}{1000}, \frac{101}{50}] \to [\frac{3}{5}, 1]$ & $4^3,\; m = 6$ & $(10, 5, 4)$ & $0.169677$ & $\frac{1}{5}$ \\[3pt]
+$(\frac{2}{5}, \frac{3}{4})$ & $\frac{4}{5}$ & $[\frac{7}{25}, \frac{16}{5}] \to [\frac{71}{100}, \frac{89}{100}]$ & $5^3,\; m = 6$ & $(10, 6, 5)$ & $0.192876$ & $\frac{1}{5}$ \\[3pt]
+$(\frac{1}{2}, \frac{5}{2})$ & $\frac{3}{7}$ & $[\frac{8}{21}, \frac{27}{56}]^3$ (local basin) & $6^3,\; m = 8$ & $(1, 1, 1)$ & $0.876205$ & $\frac{9}{10}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:saddle-crossing}]
+\textbf{(a)} At $(g, b) = (\frac{1}{4}, \frac{1}{2})$,~\eqref{eq:m-exact} gives $s_* = \frac{1}{2}$, $r = \frac{11}{12}$, $\theta = \frac{13}{24}$, and $m_{\mathrm{exact}}(\frac{1}{4}, \frac{1}{2}) = \min(\frac{11}{24}, \frac{1}{4}, \frac{13}{24}) = \frac{1}{4} = g$. Choose $m_0 := \frac{249}{1000} < \frac{1}{4}$; since $(b + 1)m_0 = \frac{747}{2000} > \frac{1}{4}$ and $\frac{m_0}{(b + 1)m_0 - g} = \frac{498}{247} < \frac{101}{50} =: U_0$, Theorem~\ref{thm:asymptotic-bounds}(a) shows that every positive orbit eventually enters $[\frac{249}{1000}, \frac{101}{50}]$ (which encloses the spurious $M$--$m$ saddle $[\frac{1}{4}, 2]$). One $T^6$ tightening stage on a $4^3 = 64$ grid shrinks $[\frac{249}{1000}, \frac{101}{50}] \to [\frac{3}{5}, 1]$ (\lean{saddle14\_chain\_ok}), strictly inside $[\frac{1}{4}, 2]$ and containing $\bar{y} = \frac{5}{6}$. On $[\frac{3}{5}, 1]^3$ with $G = 4$, $m = 6$, and $w = (10, 5, 4)$, \lean{saddle14\_grid\_ok} certifies $\sup \|\mathrm{D}(T^6)_{\log}\|_{\infty, w} \le \frac{678707}{4000000} < \frac{1}{5}$. Applying Theorem~\ref{thm:log-box} (\lean{certified\_case99\_global\_gas}) yields GAS of $\bar{y} = \frac{5}{6}$ with geometric rate $(1/5)^{1/6}$.
+
+\textbf{(b)} At $(g, b) = (\frac{2}{5}, \frac{3}{4})$,~\eqref{eq:m-exact} gives $s_* = \frac{8}{15}$, $r = \frac{23}{28}$, $\theta = \frac{37}{70}$, and $m_{\mathrm{exact}}(\frac{2}{5}, \frac{3}{4}) = \min(\frac{184}{585}, \frac{64}{225}, \frac{37}{70}) = \frac{64}{225} < \frac{2}{5} = g$. Choosing $m_0 := \frac{7}{25} < \frac{64}{225}$ gives $(b + 1)m_0 = \frac{49}{100} > \frac{2}{5}$ and $\frac{m_0}{(b + 1)m_0 - g} = \frac{28}{9} < \frac{16}{5} =: U_0$, so every positive orbit eventually enters $[\frac{7}{25}, \frac{16}{5}]$ (strictly enclosing the spurious saddle $[\frac{2}{5}, \frac{4}{3}]$). Three $T^6$ stages on a $5^3 = 125$ grid shrink $[\frac{7}{25}, \frac{16}{5}] \to [\frac{17}{50}, \frac{47}{20}] \to [\frac{53}{100}, \frac{139}{100}] \to [\frac{71}{100}, \frac{89}{100}]$ (\lean{beyond25\_chain\_ok}), and on $[\frac{71}{100}, \frac{89}{100}]^3$ with $G = 5$, $m = 6$, and $w = (10, 6, 5)$, \lean{beyond25\_grid\_ok} certifies $\sup \|\mathrm{D}(T^6)_{\log}\|_{\infty, w} \le \frac{1}{5}$. Theorem~\ref{thm:log-box} yields GAS of $\bar{y} = \frac{4}{5}$ at rate $(1/5)^{1/6}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:super-basin}]
+At $(g, b) = (\frac{1}{2}, \frac{5}{2})$, $\sqrt{2} < \frac{3}{2} \implies 1 + \sqrt{2} < \frac{5}{2}$, and in~\eqref{eq:g-crit}, $12(\frac{5}{2})^2 + 16(\frac{5}{2}) + 5 = 120 < (\frac{64}{5})^2$, so $g_{\mathrm{crit}}(\frac{5}{2}) = \frac{(7/2)\sqrt{120} - 38}{52} < \frac{(7/2)(64/5) - 38}{52} = \frac{34/5}{52} < \frac{1}{2}$. Here $\bar{y} = \frac{3/2}{7/2} = \frac{3}{7}$, and for $\rho = \frac{9}{8} > 1$ we have $\bar{y}/\rho = \frac{8}{21}$ and $\bar{y}\rho = \frac{27}{56}$. On $[\frac{8}{21}, \frac{27}{56}]^3$ with $G = 6$, $m = 8$, and unweighted $w = (1, 1, 1)$, \lean{basin12\_52\_grid\_ok} certifies $\sup \|\mathrm{D}(T^8)_{\log}\|_\infty \le \frac{175241}{200000} < \frac{9}{10}$. Proposition~\ref{prop:local-basin} yields nonlinear Lyapunov stability of $\frac{3}{7}$, $T^8$-invariance of $[\frac{8}{21}, \frac{27}{56}]^3$ ($y_{8q+r} \in [\frac{8}{21}, \frac{27}{56}]$ for all $q \ge 0, 0 \le r < 3$), the decay bound $|y_{8q+r} - \frac{3}{7}| \le (\frac{27}{56}\ln\frac{9}{8})(9/10)^q$ ($0 \le r < 3$), and $\lim_{n \to \infty} y_n = \frac{3}{7}$.
+\end{proof}
+
+\subsection{Scope Relative to Conjectures~5.99.1(a) and~5.99.2}
+
+To keep the exact mathematical scope completely transparent:
+\begin{itemize}
+\item \emph{Proved unconditionally across all parameters:} Positive well-posedness, four-parameter conjugacy, subcritical persistence and boundedness, log-canonical simplex geometry, the complete complex Jury trichotomy across $0 < b \le 1 + \sqrt{2}$ and $b > 1 + \sqrt{2}$, the universal orbit-independent floor $m_{\mathrm{exact}}(g, b) > 0$, nonlinear Lyapunov stability on $0 < b \le 1$, and global asymptotic stability across the open domain $m_{\mathrm{exact}}(g, b) > g$ (Theorems~\ref{thm:wellposed-scaling}--\ref{thm:algebraic-gas}).
+\item \emph{Proved unconditionally across the saddle barrier and locally above $1 + \sqrt{2}$:} Unconditional GAS at $(g, b) = (\frac{1}{4}, \frac{1}{2})$ and $(\frac{2}{5}, \frac{3}{4})$ via $T^6$ weighted Thompson contraction, and nonlinear Lyapunov stability plus the macroscopic attraction basin $[\frac{8}{21}, \frac{27}{56}]^3$ at $(g, b) = (\frac{1}{2}, \frac{5}{2})$ via $T^8$ Thompson contraction (Theorems~\ref{thm:log-box}--\ref{thm:super-basin}).
+\item \emph{Remaining open in general:} Global attractivity across the remainder of $0 < b \le 1 + \sqrt{2}$ where $m_{\mathrm{exact}}(g, b) \le g$ (Conjecture~5.99.1(a)) and global attractivity from arbitrary far-from-equilibrium initial data across the full above-threshold region $b > 1 + \sqrt{2}, g_{\mathrm{crit}}(b) < g < 1$ (Conjecture~5.99.2).
+\end{itemize}
+
+\appendix
+\section{Theorem-to-Lean Concordance}\label{app:concordance}
+
+Every headline theorem in \lean{lean/Statement.lean} uses exclusively definitions from Mathlib4 and the Lean~4 core libraries (\lean{\#statement\_constants} in \lean{lean/Audit.lean}) and depends only on the standard foundational axioms \lean{[propext, Classical.choice, Quot.sound]}.
+
+\begin{center}
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}@{}}
+\toprule
+\textbf{Paper Statement} & \textbf{Lean~4 Declaration (\lean{Statement.lean})} & \textbf{Library Module} \\
+\midrule
+\endhead
+Theorem~\ref{thm:wellposed-scaling}(a) (unique positive orbits) &
+\lean{Case99SubcriticalStatements.\allowbreak case99\_\allowbreak exists\_\allowbreak unique\_\allowbreak positive\_orbit} &
+\lean{Boundedness.lean} \\[4pt]
+Theorem~\ref{thm:wellposed-scaling}(b) (4-param GAS iff) &
+\lean{Case99SubcriticalStatements.\allowbreak case99\_\allowbreak unnormalized\_\allowbreak gas\_iff} &
+\lean{Boundedness.lean} \\[4pt]
+Theorem~\ref{thm:subcritical-bounded} (Subcritical persistence \& boundedness) &
+\lean{Case99SubcriticalStatements.\allowbreak subcritical\_\allowbreak persistence\_\allowbreak and\_\allowbreak boundedness} &
+\lean{Boundedness.lean} \\[4pt]
+Proposition~\ref{prop:geometry}(a) ($0$-homogeneity) &
+\lean{Case99SubcriticalStatements.\allowbreak case99\_\allowbreak non\_\allowbreak projectivity\_\allowbreak obstruction} &
+\lean{LinearStability\allowbreak AndGeometry.lean} \\[4pt]
+Proposition~\ref{prop:geometry}(b) (simplex log-Jac) &
+\lean{Case99SubcriticalStatements.\allowbreak case99\_\allowbreak log\_\allowbreak jacobian\_\allowbreak simplex\_\allowbreak and\_volume} &
+\lean{LinearStability\allowbreak AndGeometry.lean} \\[4pt]
+Theorem~\ref{thm:jury} (Jury trichotomy) &
+\lean{Case99SubcriticalStatements.\allowbreak case99\_\allowbreak equilibrium\_\allowbreak linearization\_\allowbreak and\_jury} &
+\lean{LinearStability\allowbreak AndGeometry.lean} \\[4pt]
+Theorem~\ref{thm:asymptotic-bounds}(a) ($m_{\mathrm{exact}}$ \& ceiling) &
+\lean{Case99SubcriticalStatements.\allowbreak case99\_\allowbreak orbit\_\allowbreak independent\_\allowbreak asymptotic\_\allowbreak bounds} &
+\lean{Asymptotic\allowbreak Bounds\allowbreak And\allowbreak Algebraic\allowbreak GAS.lean} \\[4pt]
+Theorem~\ref{thm:asymptotic-bounds}(b) ($[g, 1/b]$ saddle) &
+\lean{Case99SubcriticalStatements.\allowbreak case99\_\allowbreak spurious\_\allowbreak mm\_\allowbreak saddle\_\allowbreak characterization} &
+\lean{Asymptotic\allowbreak Bounds\allowbreak And\allowbreak Algebraic\allowbreak GAS.lean} \\[4pt]
+Theorem~\ref{thm:algebraic-gas}(a) ($m_{\mathrm{exact}} > g$ GAS) &
+\lean{Case99SubcriticalStatements.\allowbreak case99\_\allowbreak algebraic\_\allowbreak gas\_\allowbreak normalized} &
+\lean{Asymptotic\allowbreak Bounds\allowbreak And\allowbreak Algebraic\allowbreak GAS.lean} \\[4pt]
+Theorem~\ref{thm:algebraic-gas}(b) (4-param GAS) &
+\lean{Case99SubcriticalStatements.\allowbreak case99\_\allowbreak algebraic\_\allowbreak gas\_\allowbreak unnormalized} &
+\lean{Asymptotic\allowbreak Bounds\allowbreak And\allowbreak Algebraic\allowbreak GAS.lean} \\[4pt]
+Theorem~\ref{thm:log-box} (log-box contraction) &
+\lean{Case99SubcriticalStatements.\allowbreak eventual\_\allowbreak log\_\allowbreak box\_\allowbreak jacobian\_\allowbreak contraction\_gas} &
+\lean{LogBox\allowbreak Contraction.lean} \\[4pt]
+Theorem~\ref{thm:saddle-crossing}(a) ($(\frac{1}{4}, \frac{1}{2})$ GAS) &
+\lean{Case99SubcriticalStatements.\allowbreak case99\_\allowbreak saddle\_\allowbreak boundary\_\allowbreak 1div4\_\allowbreak 1div2\_gas} &
+\lean{LogBox\allowbreak Contraction.lean} \\[4pt]
+Theorem~\ref{thm:saddle-crossing}(b) ($(\frac{2}{5}, \frac{3}{4})$ GAS) &
+\lean{Case99SubcriticalStatements.\allowbreak case99\_\allowbreak beyond\_\allowbreak saddle\_\allowbreak 2div5\_\allowbreak 3div4\_gas} &
+\lean{LogBox\allowbreak Contraction.lean} \\[4pt]
+Theorem~\ref{thm:super-basin} ($(\frac{1}{2}, \frac{5}{2})$ basin) &
+\lean{Case99SubcriticalStatements.\allowbreak case99\_\allowbreak super\_\allowbreak threshold\_\allowbreak 1div2\_\allowbreak 5div2\_basin} &
+\lean{LogBox\allowbreak Contraction.lean} \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{CDP2005}
+E.~Camouzis, R.~DeVault, and G.~Papaschinopoulos, \emph{On the recursive sequence $x_{n+1} = (\gamma x_{n-1} + \delta x_{n-2})/(x_n + x_{n-2})$}, Adv.\ Difference Equ.\ \textbf{2005}:1 (2005), 31--40, \texttt{doi:10.1155/ADE.2005.31}.
+
+\bibitem{CamouzisLadas2008}
+E.~Camouzis and G.~Ladas, \emph{Dynamics of Third-Order Rational Difference Equations with Open Problems and Conjectures}, Advances in Discrete Mathematics and Applications, vol.~5, Chapman \& Hall/CRC, Boca Raton, FL, 2008 (Definition~1.1, pp.~3--4; Theorem~1.6.5, p.~10; Theorem~3.3.1, p.~90; \S5.99, pp.~279--280; Appendix~A, p.~479).
+
+\bibitem{HuangKnopf2011}
+Y.~S. Huang and P.~M. Knopf, \emph{Contracting invariant intervals and convergence properties of difference equations}, J.\ Difference Equ.\ Appl.\ \textbf{17} (2011), no.~1, 85--102, \texttt{doi:10.1080/10236190902976897}.
+
+\bibitem{HuangKnopf2012}
+Y.~S. Huang and P.~M. Knopf, \emph{Boundedness and some convergence properties of the difference equation $x_{n+1} = (\gamma x_{n-1} + \delta x_{n-2})/(B x_n + D x_{n-2})$}, J.\ Difference Equ.\ Appl.\ \textbf{18} (2012), no.~1, 27--55, \texttt{doi:10.1080/10236198.2010.491826}.
+
+\bibitem{KulenovicLadas2002}
+M.~R.~S. Kulenovi\'c and G.~Ladas, \emph{Dynamics of Second Order Rational Difference Equations with Open Problems and Conjectures}, Chapman \& Hall/CRC, Boca Raton, FL, 2002, \texttt{doi:10.1201/9781420035384}.
+
+\bibitem{LemmensNussbaum2012}
+B.~Lemmens and R.~Nussbaum, \emph{Nonlinear Perron--Frobenius Theory}, Cambridge Tracts in Mathematics, vol.~189, Cambridge University Press, Cambridge, 2012, \texttt{doi:10.1017/CBO9781139026079} (Proposition~2.2.1, p.~35).
+
+\bibitem{Lean4}
+L.~de~Moura and S.~Ullrich, \emph{The Lean~4 theorem prover and programming language}, in \emph{Automated Deduction -- CADE~28}, Lecture Notes in Computer Science, vol.~12699, Springer, Cham, 2021, pp.~625--635, \texttt{doi:10.1007/978-3-030-79876-5\_37}.
+
+\bibitem{Mathlib}
+The mathlib Community, \emph{The Lean mathematical library}, in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP~2020)}, ACM, New York, 2020, pp.~367--381, \texttt{doi:10.1145/3372885.3373824}.
+
+\end{thebibliography}
+
+\end{document}
