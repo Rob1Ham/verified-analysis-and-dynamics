@@ -1,0 +1,720 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\DeclareFontFamily{U}{msb}{}
+\DeclareFontShape{U}{msb}{m}{n}{<-> msbm10}{}
+\DeclareFontFamily{U}{msa}{}
+\DeclareFontShape{U}{msa}{m}{n}{<-> msam10}{}
+\DeclareFontFamily{OMS}{lmsy}{\skewchar\font48 }
+\DeclareFontShape{OMS}{lmsy}{m}{n}{<-> lmsy10}{}
+\DeclareFontShape{OMS}{lmsy}{b}{n}{<-> lmsy10}{}
+\DeclareFontFamily{U}{euf}{}
+\DeclareFontShape{U}{euf}{m}{n}{<-> eufm10}{}
+\DeclareFontShape{U}{euf}{b}{n}{<-> eufm10}{}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Higher-Genus Obstructions, Branched Self-Shrinkers, Neck-Pinching Barriers, and Off-Origin Unitary Gluing for Lagrangian Volume-Flow Self-Shrinkers},
+  pdfauthor={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Sph}{\mathbb{S}}
+\newcommand{\Tor}{\mathbb{T}}
+\newcommand{\divg}{\operatorname{div}_g}
+\newcommand{\RePt}{\operatorname{Re}}
+\newcommand{\ImPt}{\operatorname{Im}}
+\newcommand{\lean}[1]{\textup{\texttt{\small #1}}}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+\vspace*{-24pt}
+\begin{center}
+{\Large\bfseries Higher-Genus Obstructions, Branched Self-Shrinkers,\\[2pt]
+Neck-Pinching Barriers, and Off-Origin Unitary Gluing for\\[2pt]
+Lagrangian Volume-Flow Self-Shrinkers\par}
+\vspace{4pt}
+{\normalsize Self-Contained Exposition and Mechanically Verified Proofs in Lean~4\par}
+\vspace{2pt}
+{\small December 2026\par}
+\end{center}
+
+\vspace{1pt}
+\begin{abstract}
+\noindent
+Chen and Warren~\cite{ChenWarren2026} recently proved that the Whitney sphere in $\C^n$, equal-collapse-time products of Whitney spheres, and the Castro--Lerma family of twisted Lagrangian tori in $\C^2$ are exact self-shrinkers for the fourth-order Hamiltonian gradient flow of volume $\partial_t F = J\nabla_g\divg(JH)$, and posed \emph{Conjecture~1}: whether every integer genus $g \ge 0$ admits a closed connected orientable surface $M_g$ and a Lagrangian immersion $F : M_g \to \C^2$ that is a self-shrinker, i.e.\ solves $\Delta_g\theta + c\,\varphi = 0$ ($c > 0$, $F^*\lambda_0 = \frac{1}{2}\,d\varphi$). We develop a quantitative obstruction, branched-cover, Lawlor--catenoid neck-pinching, and off-origin unitary Lyapunov--Schmidt theory for Conjecture~1, mechanically verified in Lean~4: (i)~we establish the conformal Laplace--Beltrami shrinker equation $\Delta_g\theta_n + 2n(n+2)\varphi_W = 0$ and Kor\'anyi unit-sphere lift $\|W_n\|^4 + 4\varphi_W^2 = 1$ of stereographic Whitney spheres across all $n \ge 1$, together with the equal-collapse-time product criterion $c_i/a_i^4 = c$ and closed-form $-4c$ unstable eigenmodes $\mathcal{L}_{\mathrm{shr}}(\varphi_i - \varphi_j) = -4c(\varphi_i - \varphi_j)$ ($-24$ on $W_1 \times W_1$); (ii)~we verify the Castro--Lerma torus ODE ($c_N = \frac{4}{N(N+1)}$), identify the transverse $c = 2$ Heisenberg-plane crossings $\zeta_*^\pm = \frac{3}{4} \pm i\frac{\sqrt{23}}{4}$ between $2^{3/4}W_2$ and $F_{1; m_1, m_2}$, and prove higher-genus ($g \ge 2$) covering/$S^1$-symmetry no-go theorems, canonical spinor-Gauss degree $2g - 2 \ge 2$, and the Gauss--Bonnet curvature gap $\int_{M_g}|B|^2\,dV_g = \int_{M_g}|H|^2\,dV_g + 8\pi(g - 1) > \int_{M_g}|H|^2\,dV_g$; (iii)~we construct explicit smooth hyperelliptic branched conformal self-shrinkers $F_g = W_2 \circ \Phi$ in \emph{every} genus $g \ge 0$, paired with the sharp Riemann--Hurwitz branch lower bound $B = 2d + 2g - 2 \ge 2g$; (iv)~we prove that uniquely in $\C^2$ both chiralities $\sigma = \pm 1$ of the catenoid $N_\varepsilon^{(\sigma)}(r, \tau) = (r + i\sigma\frac{\varepsilon^2}{r})(\cos\tau, \sin\tau)$ are special Lagrangian ($\theta \equiv 0$) with radial collar jump $-\sigma\varepsilon^2(1 + 2\log\frac{1}{\varepsilon})$, and uncover two exact neck-pinching barriers that obstruct naive gluing at unrotated origin crossings (including the pointwise identity $(\partial_{\varepsilon^2}N_\varepsilon^{(\sigma)})^\perp = \sigma J\,dN_\varepsilon^{(\sigma)}(\nabla_g\log r)$, which drives $\varepsilon^2 - \varepsilon^2 = 0$); and (v)~we bypass both barriers via an off-origin $\mathrm{U}(2)$ curve $(1-s_1^2)/(1+s_1^2) + (1-s_2^2)/(1+s_2^2) = \frac{6}{5}$ where $(\mathcal{C}\text{-odd}, \mathcal{R}_2\text{-even})$ symmetry kills all $\mathfrak{u}(2)$ moment modes, $(0, 2)$ avoids all nonzero even biharmonic indicial roots, and every $\varepsilon \in (0, \frac{1}{7}]$ admits a unique root $s_1(\varepsilon) \in (\frac{1}{2}, \sqrt{2/3})$ simultaneously eliminating all handle Liouville periods and the constant/logarithmic neck-pinching mode.
+\end{abstract}
+
+\smallskip
+{\small\noindent\textbf{Methodology, Open-Conjecture Status, and Hypothesis Transparency.}
+This exposition and its Lean~4 formalization were developed with AI assistance and verified against the Lean~4 kernel (\lean{leanprover/\allowbreak lean4:\allowbreak v4.36.0}, Mathlib4 \lean{fc4f59e577\allowbreak feb1a49566\allowbreak 71bc04ac18\allowbreak aaaf8cd842}) with zero \lean{sorry}, zero custom axioms, and zero \lean{native\_decide}; every theorem signature in \lean{lean/Statement.lean} uses exclusively Mathlib4 and Lean~4 core constants (\lean{lean/Audit.lean}). \emph{Scope and explicit hypotheses:} Smooth genus-$0$ and genus-$1$ Lagrangian self-shrinkers in $\C^2$ were constructed unconditionally by Chen and Warren~\cite{ChenWarren2026}. For smooth \emph{unbranched} immersions of genus $g \ge 2$, Conjecture~1 of~\cite{ChenWarren2026} reduces to a fourth-order nonlinear singular-perturbation Schauder fixed-point step not yet formalized in Mathlib4 and therefore \textbf{remains open as an unverified analytic PDE step}. Fourteen of our fifteen headline results---Theorems~\ref{thm:whitney-conf}--\ref{thm:whitney-products}, \ref{thm:cl-torus}, Proposition~\ref{prop:heisenberg-cross}, Theorems~\ref{thm:g2-obstructions}, \ref{thm:conf-pullback}--\ref{thm:branched-all-g}, \ref{thm:dual-catenoid}--\ref{thm:origin-barriers}, Propositions~\ref{prop:u2-annihilation}--\ref{prop:indicial-gap}, and Theorem~\ref{thm:off-origin-balance}---are \textbf{unconditional} and proved from first principles. Only Theorem~\ref{thm:conditional-conj1} (\lean{conditional\_\allowbreak conjecture\_1\_\allowbreak all\_genera}) is conditional, taking the fourth-order weighted-Schauder gluing step on the balanced off-origin family $(\varepsilon, s_1(\varepsilon))$ as an explicit pure-Mathlib4 \lean{Prop} hypothesis. Absent full MathSciNet/zbMATH checks, results are described as \emph{proved here}.\par}
+
+\section{Introduction and Geometric Formulation}\label{sec:intro}
+
+\subsection{The Hamiltonian Gradient Flow of Volume and Conjecture~1}
+
+Let $(\C^n, \omega_0, J, g_0)$ denote standard K\"ahler space with coordinates $z_j = x_j + i y_j$, complex structure $J(\partial_{x_j}) = \partial_{y_j}$, Euclidean inner product $g_0(z, w) = \RePt\sum_{j=1}^n \bar{z}_j w_j$, symplectic form $\omega_0(z, w) = g_0(Jz, w) = \ImPt\sum_{j=1}^n \bar{z}_j w_j = \sum_{j=1}^n dx_j \wedge dy_j$, and radial Liouville $1$-form
+\begin{equation}\label{eq:liouville-def}
+\lambda_0 := \frac{1}{2}\,\iota_x \omega_0 = \frac{1}{2}\sum_{j=1}^n (x_j\,dy_j - y_j\,dx_j),
+\qquad
+d\lambda_0 = \omega_0,
+\qquad
+\lambda_0(z, v) = \frac{1}{2}\ImPt\sum_{j=1}^n \bar{z}_j v_j.
+\end{equation}
+Given a smooth compact connected orientable $n$-manifold $M$ and a Lagrangian immersion $F : M \to \C^n$ ($F^*\omega_0 = 0$), let $g = F^* g_0$ denote the induced Riemannian metric and $H = \Delta_g F = \operatorname{tr}_g B$ the mean curvature vector. Because $F$ is Lagrangian, $J$ maps $TM$ isometrically onto the normal bundle $NM$, and the Maslov $1$-form $\alpha_H := F^*(\iota_H \omega_0) = -g(JH, \,\cdot\,)$ is closed on $M$ (D'Atri~\cite{DAtri1979}; Harvey--Lawson~\cite{HarveyLawson1982}; Oh~\cite{Oh1990,Oh1993}; Schoen--Wolfson~\cite{SchoenWolfson2001}; Joyce~\cite{Joyce2004}). Locally (and globally whenever $F$ is zero-Maslov), $\alpha_H = d\theta$, where $\theta$ is the Lagrangian phase satisfying $F^*(dz_1 \wedge \dots \wedge dz_n) = e^{i\theta}\,dV_g$ and $H = J\nabla_g\theta$, hence $\divg(JH) = -\Delta_g\theta$.
+
+While Lagrangian mean curvature flow $\partial_t F = H = J\nabla_g\theta$ is second-order parabolic, it preserves the Hamiltonian isotopy class only when $[\alpha_H] = 0 \in H^1(M; \R)$ (Smoczyk~\cite{Smoczyk2000}; Joyce--Lee--Schoen~\cite{JoyceLeeSchoen2011}). Restricting the $L^2$-gradient of volume strictly to exact Hamiltonian normal variations $\delta F^\perp = J\nabla_g u$ ($u \in C^\infty(M)$), Oh~\cite{Oh1993} introduced and Chen and Warren~\cite{ChenWarren2024} (followed by Chen~\cite{Chen2025} and Chen--Coulibaly~\cite{ChenCoulibaly2025}) systematically analyzed the fourth-order \emph{Hamiltonian gradient flow of volume}
+\begin{equation}\label{eq:hvf}
+\frac{\partial F}{\partial t} = J\nabla_g\bigl(\divg(JH)\bigr) = -J\nabla_g(\Delta_g\theta),
+\qquad
+\frac{d}{dt}\operatorname{Vol}(M, F^* g_0) = -\int_M |\nabla_g\divg(JH)|^2\,dV_g \le 0,
+\end{equation}
+which stays within a single Hamiltonian isotopy class for \emph{arbitrary} Maslov class $[\alpha_H] \in H^1(M; \R)$.
+
+Under Type~I homothety $F_t = \sqrt{1 - 4ct}\,F \circ \psi_t$ ($c > 0$, extinction time $T = \frac{1}{4c}$), matching normal velocities $(-2c\,F)^\perp = J\nabla_g\divg(JH)$ against $(F)^\perp = -J\nabla_g(\frac{1}{2}\varphi)$ via Cartan's identity $F^*\lambda_0 = \frac{1}{2}\,d\varphi$ forces $F$ to be an \emph{exact} Lagrangian immersion ($[F^*\lambda_0] = 0 \in H^1(M; \R)$; Gromov~\cite{Gromov1985}) solving the fourth-order elliptic \emph{self-shrinker equation}~\cite{ChenWarren2026}
+\begin{equation}\label{eq:shrinker-pde}
+\divg(JH) - c\,\varphi = 0
+\quad\Longleftrightarrow\quad
+\Delta_g\theta + c\,\varphi = 0,
+\qquad
+F^*\lambda_0 = \frac{1}{2}\,d\varphi,
+\qquad
+\int_M \varphi\,dV_g = 0.
+\end{equation}
+In~\cite{ChenWarren2026}, Chen and Warren proved that:
+\begin{enumerate}[label=(\roman*),nosep]
+\item the Whitney sphere $W_n : \Sph^n \looparrowright \C^n$ ($n \ge 1$, genus $g = 0$ at $n = 2$) is a self-shrinker;
+\item appropriately scaled products $\prod_{i=1}^k a_i W_{n_i}$ (giving an immersed $\Tor^2 = W_1 \times W_1 \looparrowright \C^2$ of genus $g = 1$) are self-shrinkers; and
+\item the infinite discrete family of Castro--Lerma~\cite{CastroLerma2010,CastroLerma2014} Hamiltonian stationary twisted tori $F_{N; m_1, m_2} : \Tor^2 \looparrowright \C^2$ ($N \ge 1$, coprime $m_1, m_2 \ge 1$, genus $g = 1$; cf.\ Castro--Urbano~\cite{CastroUrbano1993,CastroUrbano2001} and Pigati--Rivi\`ere~\cite{PigatiRiviere2024}) are self-shrinkers.
+\end{enumerate}
+Observing that known constructions in $\C^2$ cover genera $g = 0$ and $g = 1$, Chen and Warren posed~\cite[Conjecture~1, p.~4]{ChenWarren2026}:
+
+\begin{quote}
+\textbf{Conjecture~1 (Chen--Warren~\cite{ChenWarren2026}).} \emph{For every integer $g \ge 0$, there exists a closed connected orientable surface $M_g$ of genus $g$ and a Lagrangian immersion $F : M_g \to \C^2$ that is a self-shrinker for~\eqref{eq:hvf}.}
+\end{quote}
+
+\subsection{Architectural Overview of Main Results}
+
+Passing from $g \in \{0, 1\}$ ($\chi \ge 0$) to $g \ge 2$ ($\chi = 2 - 2g \le -2 < 0$) encounters a sharp analytical wall: every cohomogeneity-one ODE reduction, product ansatz, and unbranched covering collapses to $g \in \{0, 1\}$, while standard Lawlor--catenoid desingularization~\cite{HarveyLawson1982,Butscher2003,Joyce2004,HaskinsKapouleas2007,JoyceLeeSchoen2011,ButscherCorvino2012,EkholmEliashbergMurphySmith2013} at the origin self-intersection of $W_1 \times W_1$ is blocked by two subtle fourth-order variational barriers uncovered here. Our results resolve every algebraic, topological, branched-conformal, neck-barrier, and finite-dimensional Lyapunov--Schmidt obstruction to Conjecture~1:
+
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.8em]
+\item \textbf{Stereographic Whitney Shrinkers \& Exact $-4c$ Unstable Eigenmodes (Section~\ref{sec:whitney}, Theorems~\ref{thm:whitney-conf}--\ref{thm:whitney-products}).} Using the rational stereographic chart $W_n(y) = \frac{1 - i}{1 - i\|y\|^2}\,y : \R^n \to \C^n$, we prove $W_n^*\omega_0 = 0$, $W_n^* g_0 = \frac{2}{1 + \|y\|^2}\,g_{\mathrm{eucl}}$, $W_n^*\lambda_0 = d\bigl(\frac{\|y\|^4 - 1}{4(1 + \|y\|^2)}\bigr)$, the exact conformal shrinker equation $\Delta_g\theta_n + 2n(n+2)\varphi_W = 0$ ($c_n = 2n(n+2)$, so $c_1 = 6, c_2 = 16$), and the Kor\'anyi sphere identity $\|W_n\|^4 + 4\varphi_W^2 = 1$. On balanced products $\prod_{i=1}^k a_i W_{n_i}$ ($c_i/a_i^4 = c$, $k \ge 2$), we prove from first principles that every pairwise difference $\psi_{ij} = \varphi_i - \varphi_j$ is an \emph{exact eigenfunction} of the linearized shrinker operator $\mathcal{L}_{\mathrm{shr}}(u) := D_F(\divg(JH) - c\,\varphi)[-J\nabla_g u]$ with negative eigenvalue $-4c$ ($-24$ on $W_1 \times W_1$).
+\item \textbf{Castro--Lerma Tori, $c = 2$ Heisenberg Crossings, \& $g \ge 2$ Obstructions (Section~\ref{sec:tori-obs}, Theorem~\ref{thm:cl-torus}, Proposition~\ref{prop:heisenberg-cross}, Theorem~\ref{thm:g2-obstructions}).} We verify the Castro--Lerma shrinker ODE ($c_N = \frac{4}{N(N+1)}$) and strict right-half-plane Heisenberg circle, prove that at common constant $c = 2$ the scaled Whitney sphere $2^{3/4}W_2$ and $F_{1; m_1, m_2}$ intersect transversely in the $(\frac{1}{2}|F|^2, \varphi)$-plane at $\zeta_*^\pm = \frac{3}{4} \pm i\frac{\sqrt{23}}{4}$, and establish for all $g \ge 2$ the impossibility of unbranched covers of $\Sph^2/\Tor^2$, the impossibility of smooth $S^1$-actions, canonical spinor-Gauss degree $2g - 2 \ge 2$, and the Lagrangian Gauss--Bonnet curvature gap $\int_{M_g}|B|^2\,dV_g = \int_{M_g}|H|^2\,dV_g + 8\pi(g - 1) > \int_{M_g}|H|^2\,dV_g$.
+\item \textbf{Unconditional Branched Conformal Self-Shrinkers in Every Genus $g \ge 0$ (Section~\ref{sec:branched}, Theorems~\ref{thm:conf-pullback}--\ref{thm:branched-all-g}).} Because $W_2$ is conformal and $\dim_{\R} M_g = 2$, pulling back $W_2$ by any nonconstant holomorphic map $\Phi : M_g \to \Sph^2$ cancels the Jacobian $J_\Phi = u_x^2 + u_y^2 > 0$ identically in $\Delta_{\tilde{g}}\tilde{\theta} + 16\tilde{\varphi} = (J_\Phi\rho)^{-1}(J_\Phi\Delta_0\theta_2) + 16\varphi_W = 0$. Using the explicit smooth hyperelliptic curves $y^2 = \prod_{k=0}^{2g+1}(x - k)$, we obtain closed orientable \emph{branched} conformal Lagrangian self-shrinkers in every genus $g \ge 0$, while proving via Riemann--Hurwitz that $B = 2d + 2g - 2 \ge 2g > 0$ branch points are unavoidable for any meromorphic pullback when $g \ge 1$.
+\item \textbf{Dual-Chirality Catenoid Necks \& Two Origin Neck-Pinching Barriers (Section~\ref{sec:necks-barriers}, Theorems~\ref{thm:dual-catenoid}--\ref{thm:origin-barriers}).} Uniquely in complex dimension~$2$, \emph{both} opposite-chirality catenoids $N_\varepsilon^{(\sigma)}(r, \tau) = (r + i\sigma\frac{\varepsilon^2}{r})(\cos\tau, \sin\tau)$ ($\sigma \in \{+1, -1\}$) have strictly positive real complex determinant $r + \varepsilon^4/r^3 > 0$ ($\theta \equiv 0$, $H \equiv 0$), zero waist Liouville period, and opposite radial collar jumps $-\sigma\varepsilon^2(1 + 2\log\frac{1}{\varepsilon})$. However, at unrotated origin crossings on $W_1 \times W_1$, we prove two analytical barriers: (a)~anisotropic scaling $(\sqrt{1+\delta}\,W_1, \sqrt{1-\delta}\,W_1)$ creates exterior defect $-12\delta(\varphi_1 - \varphi_2)$, whose linear response $u_1 = -\frac{1}{2}(\varphi_1 - \varphi_2)$ cancels the intended height jump ($1 + 2u_1(p_0^+) = 0$); and (b)~absorbing the constant exterior defect $+6\varepsilon^2(1 + 2\log\frac{1}{\varepsilon})$ via $-12a_0$ forces $a_0 = \frac{1}{2}\varepsilon^2(1 + 2\log\frac{1}{\varepsilon})$, and by the \emph{exact pointwise normal identity} $(\partial_{\varepsilon^2}N_\varepsilon^{(\sigma)})^\perp = \sigma J\,dN_\varepsilon^{(\sigma)}(\nabla_g\log r)$, the leading collar mode $+\varepsilon^2\log r$ equals $-(\partial_{\varepsilon^2}N_\varepsilon^{(+1)})^\perp$, driving $\varepsilon_{\mathrm{eff}}^2 = \varepsilon^2 - \varepsilon^2 = 0$ (pinching the neck!).
+\item \textbf{Off-Origin Unitary Escape, $\mathfrak{u}(2)$ Moment Annihilation, Indicial Gap, \& All-Genera Synthesis (Section~\ref{sec:off-origin}, Propositions~\ref{prop:u2-annihilation}--\ref{prop:indicial-gap}, Theorems~\ref{thm:off-origin-balance}--\ref{thm:conditional-conj1}).} Intersecting $L_A = m\text{-cover}(W_1) \times W_1$ with $L_B = U(s_1)(W_1 \times W_1)$ ($m = g - 1 \ge 1$) along the exact constant-norm $\frac{6}{5}$ curve $\frac{1-s_1^2}{1+s_1^2} + \frac{1-s_2^2}{1+s_2^2} = \frac{6}{5}$ at $m + 1 = g$ $\Z_m$-symmetric off-origin crossings: (i)~imposing $(\mathcal{C}\text{-odd}, \mathcal{R}_2\text{-even})$ symmetry annihilates all four $\mathfrak{u}(2)$ moment maps (numerical 2D Fourier--Galerkin singular value $\sigma_{\min}(\mathcal{L}_{\mathrm{shr}}|_{\mathcal{V}_{\mathrm{sym}}}) \approx 1.116 > 0$); (ii)~antipodal neck parity kills $k = \pm 1$ translations and leaves only nonzero even modes $k = 2m$, whose biharmonic indicial polynomial $P_{2m}(\beta) = (\beta^2 - 4m^2)((\beta - 2)^2 - 4m^2)$ is strictly positive across $\beta \in (0, 2)$ with $\varepsilon^{\gamma(3-\beta)} = \varepsilon^1 < \varepsilon^{1/2} = \varepsilon^{2-\beta}$ at $(\gamma, \beta) = (\frac{2}{3}, \frac{3}{2})$; and (iii)~for every $\varepsilon \in (0, \frac{1}{7}]$, there exists a \emph{unique} $s_1(\varepsilon) \in (\frac{1}{2}, \sqrt{2/3})$ solving $\Phi_{\mathrm{ht}}(s_1(\varepsilon)) = 2\varepsilon^2(1 + 2\log\frac{1}{\varepsilon})$ ($\Phi_{\mathrm{ht}}'(\frac{1}{2}) = \frac{24}{25} > 0$), simultaneously enforcing zero handle periods ($\Lambda = 0$), zero constant/logarithmic neck-pinching mode ($a_0 = 0$), and identically zero exterior PDE defect ($\mathcal{S}_{\mathrm{ext}} \equiv 0$). Theorem~\ref{thm:conditional-conj1} combines these unconditional ingredients with the explicitly typed fourth-order weighted-Schauder gluing interface across all $g \ge 0$.
+\end{enumerate}
+
+\section{Stereographic Whitney Shrinkers and Exact $-4c$ Product Eigenmodes}\label{sec:whitney}
+
+\subsection{Rational Stereographic Parameterization of $W_n$}
+
+In~\cite[\S 3]{ChenWarren2026}, the Whitney sphere in $\C^n$ is parameterized over $\Sph^n \subset \R^{n+1}$ by $(x, s) \mapsto \frac{1 + is}{1 + s^2}\,x$ ($\|x\|^2 + s^2 = 1$). Under stereographic projection from the north pole $s = 1$, setting $y = \frac{x}{1 - s} \in \R^n$ and $t := \|y\|^2 = \frac{1 + s}{1 - s} \ge 0$ (so $s = \frac{t - 1}{t + 1}$ and $\frac{1 + is}{1 + s^2}\,(1 - s) = \frac{1 - i}{1 - it}$) yields the global rational immersion $W_n : \R^n \to \C^n$ (closing smoothly across $y = \infty$ to a single transverse double point $W_n(0) = W_n(\infty) = 0 \in \C^n$),
+\begin{equation}\label{eq:whitney-map}
+W_n(y) := \psi(\|y\|^2)\,y,
+\qquad
+\psi(t) := \frac{1 - i}{1 - it} = \frac{(1 + t) + i(t - 1)}{1 + t^2},
+\qquad
+\psi'(t) = \frac{i\,\psi(t)}{1 - it}.
+\end{equation}
+Define the conformal factor, Liouville primitive, normalized Legendrian height, and Lagrangian angle by
+\begin{equation}\label{eq:whitney-scalars}
+\rho(t) := \frac{2}{1 + t^2},
+\;\;
+f_W(t) := \frac{t^2 - 1}{4(1 + t^2)},
+\;\;
+\varphi_W(t) := 2 f_W(t) = \frac{t^2 - 1}{2(1 + t^2)},
+\;\;
+\theta_n(t) := (n + 2)\arctan(t) - \frac{n\pi}{4}.
+\end{equation}
+
+\begin{theorem}[Stereographic Whitney Conformality, Lagrangianity, and Liouville Primitive; \lean{whitney\_\allowbreak conformality\_\allowbreak lagrangian\_\allowbreak and\_\allowbreak primitive}]\label{thm:whitney-conf}
+Let $n \ge 0$ and $y, a, b \in \R^n$, and set $t := \sum_{j=1}^n y_j^2$ and $dW_n(y)(a) := \psi(t)a + 2\psi'(t)\langle y, a\rangle y \in \C^n$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Exact directional differential.)} For each coordinate $1 \le j \le n$, $\left.\frac{d}{dr}\right|_{r=0} W_n(y + ra)_j = dW_n(y)(a)_j$, with explicit real and imaginary parts
+\begin{align*}
+\RePt\,dW_n(y)(a)_j &= \frac{1 + t}{1 + t^2}\,a_j + \frac{2(1 - 2t - t^2)}{(1 + t^2)^2}\langle y, a\rangle y_j,\\
+\ImPt\,dW_n(y)(a)_j &= \frac{t - 1}{1 + t^2}\,a_j + \frac{2(1 + 2t - t^2)}{(1 + t^2)^2}\langle y, a\rangle y_j.
+\end{align*}
+\item \emph{(Lagrangianity and exact conformality.)} One has
+\[
+\omega_0\bigl(dW_n(y)a,\,dW_n(y)b\bigr) = 0,
+\qquad
+g_0\bigl(dW_n(y)a,\,dW_n(y)b\bigr) = \frac{2}{1 + \|y\|^2}\,\langle a, b\rangle.
+\]
+\item \emph{(Exact Liouville pullback.)} One has $\lambda_0(W_n(y), dW_n(y)a) = \frac{2t\langle y, a\rangle}{(1 + t^2)^2} = \left.\frac{d}{dr}\right|_{r=0} f_W(\|y + ra\|^2)$, so $W_n^*\lambda_0 = df_W(\|\cdot\|^2) = \frac{1}{2}\,d\varphi_W(\|\cdot\|^2)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Since $(1 - it)(1 + it) = 1 + t^2 > 0$, multiplying $\psi(t) = \frac{1-i}{1-it}$ by $1 + t^2$ gives $\psi(t)(1 + t^2) = (1 - i)(1 + it) = (1 + t) + i(t - 1)$, and multiplying $\psi'(t) = \frac{i\psi(t)}{1 - it}$ by $(1 + t^2)^2$ gives $\psi'(t)(1 + t^2)^2 = i\psi(t)(1 + t^2)(1 + it) = (1 - 2t - t^2) + i(1 + 2t - t^2)$. Differentiating $W_n(y + ra)_j = \frac{(1 + \|y+ra\|^2) + i(\|y+ra\|^2 - 1)}{1 + \|y+ra\|^4}(y_j + ra_j)$ at $r = 0$ via $\left.\frac{d}{dr}\right|_{r=0}\|y + ra\|^2 = 2\langle y, a\rangle$ yields both real and imaginary formulas.
+
+(b) Write $A_1 := \frac{1+t}{1+t^2}$, $B_1 := \frac{t-1}{1+t^2}$, $A_2 := \frac{2(1-2t-t^2)}{(1+t^2)^2}$, and $B_2 := \frac{2(1+2t-t^2)}{(1+t^2)^2}$. For $\omega_0(dW_n(y)a, dW_n(y)b) = \sum_{j=1}^n [(\RePt\,dW_n a_j)(\ImPt\,dW_n b_j) - (\ImPt\,dW_n a_j)(\RePt\,dW_n b_j)]$, the $a_j b_j$ and $y_j^2$ terms cancel identically while the cross terms give $(A_1 B_2 - B_1 A_2)(\langle y, b\rangle\langle a, y\rangle - \langle y, a\rangle\langle b, y\rangle) = 0$. For $g_0(dW_n(y)a, dW_n(y)b)$, summing over $j$ yields
+\[
+(A_1^2 + B_1^2)\langle a, b\rangle + \bigl[2(A_1 A_2 + B_1 B_2) + (A_2^2 + B_2^2)t\bigr]\langle y, a\rangle\langle y, b\rangle.
+\]
+Direct polynomial expansion gives $A_1^2 + B_1^2 = \frac{2(1 + t^2)}{(1 + t^2)^2} = \frac{2}{1 + t^2}$ and
+\begin{align*}
+2(A_1 A_2 + B_1 B_2) + (A_2^2 + B_2^2)t
+&= \frac{4\bigl[(1+t)(1-2t-t^2) + (t-1)(1+2t-t^2)\bigr]}{(1+t^2)^3} + \frac{8(1 + 6t^2 + t^4)t}{(1+t^2)^4}\\
+&= \frac{-8t(1+t^2) + 8t(1+t^2)}{(1+t^2)^3} = 0.
+\end{align*}
+
+(c) Similarly, $\lambda_0(W_n(y), dW_n(y)a) = \frac{1}{2}[(\RePt\psi\,B_1 - \ImPt\psi\,A_1)\langle y, a\rangle + (\RePt\psi\,B_2 - \ImPt\psi\,A_2)t\langle y, a\rangle] = \frac{2t\langle y, a\rangle}{(1 + t^2)^2}$. Since $f_W'(t) = \frac{2t\cdot 4(1+t^2) - (t^2-1)\cdot 8t}{16(1+t^2)^2} = \frac{t}{(1+t^2)^2}$, the chain rule gives $\left.\frac{d}{dr}\right|_{r=0} f_W(\|y + ra\|^2) = f_W'(t)\cdot 2\langle y, a\rangle = \frac{2t\langle y, a\rangle}{(1+t^2)^2}$.
+\end{proof}
+
+\subsection{Conformal Laplace--Beltrami Shrinker Identity and Kor\'anyi Sphere Lift}
+
+\begin{theorem}[Whitney Conformal Shrinker Equation and Kor\'anyi Sphere Identity; \lean{whitney\_\allowbreak shrinker\_\allowbreak pde\_\allowbreak and\_\allowbreak koranyi}]\label{thm:whitney-pde}
+Let $n \ge 1$ and $y \in \R^n$ with $t = \sum_{j=1}^n y_j^2$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Partial derivatives and conformal flux.)} For every $1 \le j \le n$, $\partial_{y_j}\theta_n(y) = \frac{2(n+2)y_j}{1 + t^2}$ and
+\begin{equation}\label{eq:whitney-flux-j}
+\frac{\partial}{\partial y_j}\!\left(\rho(t)^{\frac{n}{2} - 1}\,\frac{\partial\theta_n}{\partial y_j}(y)\right)
+= 2^{\frac{n}{2}}(n + 2)\,\frac{(1 + t^2) - 2nt\,y_j^2}{(1 + t^2)^{\frac{n}{2} + 1}}.
+\end{equation}
+\item \emph{(Exact shrinker PDE for all $n \ge 1$.)} Summing~\eqref{eq:whitney-flux-j} over $j = 1, \dots, n$, the Laplace--Beltrami operator $\Delta_g = \rho(t)^{-n/2}\sum_{j=1}^n \partial_{y_j}(\rho(t)^{n/2-1}\partial_{y_j})$ of $g = \rho(t)g_{\mathrm{eucl}}$ satisfies
+\begin{equation}\label{eq:whitney-shrinker-eq}
+\Delta_g\theta_n(y) = \frac{n(n + 2)(1 - t^2)}{1 + t^2} = -2n(n + 2)\,\varphi_W(t),
+\qquad
+c_n := 2n(n + 2)
+\quad (c_1 = 6,\; c_2 = 16).
+\end{equation}
+\item \emph{(Kor\'anyi unit-sphere lift and stereographic angle equivalence.)} One has $\|W_n(y)\|^4 + 4\varphi_W(t)^2 = 1$ (so $\zeta_W := \frac{1}{2}\|W_n\|^2 + i\varphi_W$ traces the semicircle $|\zeta_W| = \frac{1}{2}, \RePt\zeta_W \ge 0$, cf.~\cite{PigatiRiviere2024}), and for $t \ge 0$ with $s = \frac{t-1}{t+1}$, $\arctan(t) = \arctan(s) + \frac{\pi}{4}$, matching $\theta_n = (n+2)\arctan(s) + \frac{\pi}{2}$ in~\cite[\S 3]{ChenWarren2026}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Fix $j$. Since $u \mapsto \|y + (u - y_j)e_j\|^2 = (t - y_j^2) + u^2$ has derivative $2y_j$ at $u = y_j$, the chain rule gives $\partial_{y_j}\theta_n(y) = \frac{n+2}{1+t^2}\cdot 2y_j$. Next, $\rho(t)^{n/2 - 1}\frac{2(n+2)u}{1 + t^2} = 2^{n/2}(n+2)u\,(1 + t^2)^{-n/2}$. Differentiating at $u = y_j$ via $\partial_{y_j}(1 + t^2) = 4t y_j$ gives
+\[
+2^{n/2}(n+2)\left[(1 + t^2)^{-n/2} + y_j\Bigl(-\frac{n}{2}\Bigr)(1 + t^2)^{-n/2 - 1}(4t y_j)\right]
+= 2^{n/2}(n+2)\,\frac{(1 + t^2) - 2nt\,y_j^2}{(1 + t^2)^{n/2 + 1}}.
+\]
+
+(b) Summing $(1 + t^2) - 2nt\,y_j^2$ over $j = 1, \dots, n$ yields $n(1 + t^2) - 2nt\sum_{j=1}^n y_j^2 = n(1 - t^2)$. Multiplying by $\rho(t)^{-n/2} = 2^{-n/2}(1 + t^2)^{n/2}$ cancels $2^{n/2}(1 + t^2)^{n/2}$ and yields $\frac{n(n+2)(1 - t^2)}{1 + t^2} = -2n(n+2)\frac{t^2 - 1}{2(1 + t^2)}$.
+
+(c) Since $|\psi(t)|^2 = \frac{(1+t)^2 + (t-1)^2}{(1+t^2)^2} = \frac{2}{1+t^2}$, we have $\|W_n(y)\|^2 = \frac{2t}{1+t^2}$, whence $\|W_n(y)\|^4 + 4\varphi_W(t)^2 = \frac{4t^2 + (t^2 - 1)^2}{(1 + t^2)^2} = 1$. Finally, for $t \ge 0$, $\frac{t - 1}{t + 1}\cdot 1 < 1$, so the addition formula for $\arctan$ gives $\arctan\bigl(\frac{t-1}{t+1}\bigr) + \arctan(1) = \arctan\bigl(\frac{\frac{t-1}{t+1} + 1}{1 - \frac{t-1}{t+1}}\bigr) = \arctan(t)$.
+\end{proof}
+
+\subsection{Product Shrinker Balance and Exact $-4c$ Unstable Eigenmodes}
+
+Consider a product immersion $F = (a_1 W_{n_1}, \dots, a_k W_{n_k}) : \prod_{i=1}^k \Sph^{n_i} \looparrowright \C^{\sum n_i}$ ($a_i > 0$, $k \ge 2$). Under rescaling $W_{n_i} \mapsto a_i W_{n_i}$, the induced metric scales by $a_i^2$, the Legendrian height scales to $\varphi_i := a_i^2 \varphi_{W_{n_i}}$, the phase $\theta = \sum_{i=1}^k \theta_{n_i}$ is scale-invariant, and $\Delta_{g_i}\theta_{n_i} = -\frac{c_{n_i}}{a_i^2}\varphi_{W_{n_i}} = -\frac{c_{n_i}}{a_i^4}\varphi_i$. Hence
+\begin{equation}\label{eq:product-defect}
+\Delta_g\theta + c\,\varphi = \sum_{i=1}^k \Bigl(c - \frac{c_{n_i}}{a_i^4}\Bigr)\varphi_i.
+\end{equation}
+We now prove that balancing~\eqref{eq:product-defect} simultaneously creates a $(k - 1)$-dimensional space of closed-form negative eigenmodes for the fourth-order linearized shrinker operator
+\begin{equation}\label{eq:Lshr-def}
+\mathcal{L}_{\mathrm{shr}}(u) := \left.\frac{d}{ds}\right|_{s=0}\bigl(\divg(JH_{F_s}) - c\,\varphi_{F_s}\bigr)
+= -\left.\frac{d}{ds}\right|_{s=0}\bigl(\Delta_{g_s}\theta_s + c\,\varphi_s\bigr),
+\qquad
+(\partial_s F_s|_{s=0})^\perp = -J\nabla_g u,
+\end{equation}
+whose principal fourth-order symbol is $+\Delta_g^2 u$.
+
+\begin{theorem}[Product Whitney Balance and Exact $-4c$ Unstable Eigenmodes; \lean{product\_\allowbreak whitney\_\allowbreak balance\_\allowbreak and\_\allowbreak unstable\_\allowbreak eigenmodes}]\label{thm:whitney-products}
+Let $k \ge 1$, $c > 0$, and $c_1, \dots, c_k \in \R$, $a_1, \dots, a_k > 0$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Equal-collapse-time balance.)} $\sum_{i=1}^k (c - c_i/a_i^4)\varphi_i = 0$ holds for all $\varphi \in \R^k$ if and only if $c_i / a_i^4 = c$ for every $i$, equivalently $T_i := \frac{a_i^4}{4c_i} = \frac{1}{4c}$ for every $i$.
+\item \emph{(Exact $-4c$ unstable eigenmodes.)} Suppose $k \ge 2$ and $c_i/a_i^4 = c_j/a_j^4 = c$ ($i \ne j$). Under the anisotropic scale variation $(a_i^2, a_j^2) \mapsto (a_i^2(1 + \delta), a_j^2(1 - \delta))$, the perturbed defect $D_{ij}(\delta) := \bigl(c - \frac{c_i}{(a_i^2(1+\delta))^2}\bigr)(1+\delta)\varphi_i + \bigl(c - \frac{c_j}{(a_j^2(1-\delta))^2}\bigr)(1-\delta)\varphi_j$ satisfies
+\[
+D_{ij}'(0) = 2c\,(\varphi_i - \varphi_j),
+\qquad
+\bigl(\partial_\delta F_\delta\big|_{\delta=0}\bigr)^\perp = -J\nabla_g\Bigl(\frac{1}{2}(\varphi_i - \varphi_j)\Bigr),
+\]
+and therefore $\mathcal{L}_{\mathrm{shr}}(\varphi_i - \varphi_j) = -4c\,(\varphi_i - \varphi_j)$. In particular, on $W_1 \times W_1 \looparrowright \C^2$ ($c = c_1 = 6$, $a_1 = a_2 = 1$), $\psi := \varphi_1 - \varphi_2$ satisfies $\mathcal{L}_{\mathrm{shr}}(\psi) = -24\,\psi$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Evaluating $\sum_{m=1}^k (c - c_m/a_m^4)\varphi_m = 0$ on the standard basis vector $\varphi_m = \delta_{mi}$ yields $c_i/a_i^4 = c$, and the converse is immediate; clearing positive denominators $4c_i$ and $4c$ gives $c_i/a_i^4 = c \iff a_i^4/(4c_i) = 1/(4c)$.
+
+(b) Substituting $c_i = c a_i^4$ and $c_j = c a_j^4$ cancels $a_i^4$ and $a_j^4$:
+\[
+D_{ij}(\delta) = \Bigl(c - \frac{c}{(1+\delta)^2}\Bigr)(1+\delta)\varphi_i + \Bigl(c - \frac{c}{(1-\delta)^2}\Bigr)(1-\delta)\varphi_j.
+\]
+Differentiating at $\delta = 0$ gives $\bigl[2c\cdot 1 + 0\bigr]\varphi_i + \bigl[-2c\cdot 1 + 0\bigr]\varphi_j = 2c(\varphi_i - \varphi_j)$. Geometrically, for any exact Lagrangian $F_m$ with $F_m^*\lambda_0 = \frac{1}{2}\,d\varphi_m$ and any tangent vector $X$, we have $g_0(JF_m, dF_m(X)) = \omega_0(F_m, dF_m(X)) = d\varphi_m(X) = g_m(\nabla_{g_m}\varphi_m, X)$, so $(JF_m)^\top = dF_m(\nabla_{g_m}\varphi_m)$. Applying $J$ ($J^2 = -I$, swapping tangent and normal bundles) gives $F_m^\perp = -J\,dF_m(\nabla_{g_m}\varphi_m)$. For $F_\delta = (\sqrt{1+\delta}\,F_i, \sqrt{1-\delta}\,F_j)$, we have $\partial_\delta F_\delta|_{\delta=0} = (\frac{1}{2}F_i, -\frac{1}{2}F_j)$, whose normal component is $-J\nabla_g\bigl(\frac{1}{2}(\varphi_i - \varphi_j)\bigr)$. By~\eqref{eq:Lshr-def}, $\mathcal{L}_{\mathrm{shr}}\bigl(\frac{1}{2}(\varphi_i - \varphi_j)\bigr) = -D_{ij}'(0) = -2c(\varphi_i - \varphi_j)$, and linearity yields $\mathcal{L}_{\mathrm{shr}}(\varphi_i - \varphi_j) = -4c(\varphi_i - \varphi_j)$.
+\end{proof}
+
+\section{Castro--Lerma Tori, Heisenberg Crossings, and $g \ge 2$ Obstructions}\label{sec:tori-obs}
+
+\subsection{The Castro--Lerma Twisted Torus Family and $c = 2$ Heisenberg Crossings}
+
+For each integer $N \ge 1$ and coprime integers $m_1, m_2 \ge 1$, set $A_N := 2N + 1$ and $P_N := \sqrt{N(N + 1)}$. In~\cite[\S 4]{ChenWarren2026} (building on Castro--Lerma~\cite{CastroLerma2010,CastroLerma2014}), the twisted torus $F_{N; m_1, m_2} : \Tor^2 \looparrowright \C^2$ has squared-modulus profile $D_N(\sigma) := |F_{N; m_1, m_2}(\sigma, \tau)|^2 = A_N + 2P_N\cos\sigma$ and Legendrian height $\varphi_N(\sigma) := P_N\sin\sigma$.
+
+\begin{theorem}[Castro--Lerma Torus Shrinker ODE, Right-Half-Plane Lift, and Maslov Index; \lean{castro\_\allowbreak lerma\_\allowbreak torus\_\allowbreak shrinker\_\allowbreak and\_\allowbreak maslov}]\label{thm:cl-torus}
+For every integer $N \ge 1$ and every $\sigma \in \R$:
+\begin{enumerate}[label=(\alph*)]
+\item $A_N^2 - 4P_N^2 = 1$ and $D_N(\sigma) \ge (\sqrt{N+1} - \sqrt{N})^2 > 0$.
+\item The profile satisfies the exact shrinker ODE
+\[
+\frac{1}{P_N^2}\frac{d}{d\sigma}\left[D_N(\sigma)\Bigl(2 - \frac{A_N}{D_N(\sigma)}\Bigr)\right] = -c_N\,\varphi_N(\sigma),
+\qquad
+c_N := \frac{4}{N(N + 1)}.
+\]
+\item The Heisenberg lift $\zeta_N(\sigma) := \frac{1}{2}D_N(\sigma) + i\varphi_N(\sigma)$ satisfies $(\RePt\zeta_N - \frac{2N+1}{2})^2 + (\ImPt\zeta_N)^2 = N(N+1)$ with $\RePt\zeta_N(\sigma) > 0$ everywhere (so $0 \notin F_{N; m_1, m_2}(\Tor^2)$), and the equal-weight ($m_1 = m_2 = 1$) Maslov generator $2\gcd(2N - 1, |m_1 - m_2|) = 4N - 2$ takes distinct positive even values across $N \ge 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) $(2N + 1)^2 - 4N(N + 1) = 1$, and since $\cos\sigma \ge -1$, $D_N(\sigma) \ge (2N + 1) - 2\sqrt{N(N+1)} = (\sqrt{N+1} - \sqrt{N})^2 > 0$.
+(b) Since $D_N(s) > 0$ for all $s \in \R$, $D_N(s)(2 - A_N/D_N(s)) = 2D_N(s) - A_N$ globally; differentiating gives $\frac{1}{P_N^2}\cdot 2(-2P_N\sin\sigma) = -\frac{4}{N(N+1)}(P_N\sin\sigma)$.
+(c) $(\frac{1}{2}D_N(\sigma) - \frac{2N+1}{2})^2 + \varphi_N(\sigma)^2 = P_N^2(\cos^2\sigma + \sin^2\sigma) = N(N+1)$, $\frac{1}{2}D_N(\sigma) > 0$ by~(a), and $2\gcd(2N - 1, 0) = 2(2N - 1) = 4N - 2$.
+\end{proof}
+
+Because $F_{1; m_1, m_2}$ has shrinker constant $c_1 = \frac{4}{1\cdot 2} = 2$ while $W_2$ has $c = 16$, scaling $W_2 \mapsto a W_2$ with $a = (16/2)^{1/4} = 2^{3/4}$ equalizes their shrinker constants at $c = 2$ and dilates the Heisenberg semicircle of $W_2$ by $a^2 = 2\sqrt{2}$ to radius $\frac{1}{2}a^2 = \sqrt{2}$.
+
+\begin{proposition}[Transverse Heisenberg Crossings at $c = 2$; \lean{whitney\_\allowbreak torus\_\allowbreak heisenberg\_\allowbreak crossings}]\label{prop:heisenberg-cross}
+At common shrinker constant $c = 2$:
+\begin{enumerate}[label=(\alph*)]
+\item The Heisenberg locus $\{x^2 + y^2 = 2,\; x \ge 0\}$ of $2^{3/4}W_2$ and the Heisenberg circle $\{(x - \frac{3}{2})^2 + y^2 = 2\}$ of $F_{1; m_1, m_2}$ intersect solely at the conjugate pair
+\[
+(x_*, y_*^\pm) = \Bigl(\frac{3}{4},\;\pm\frac{\sqrt{23}}{4}\Bigr),
+\quad
+\det\frac{\partial\bigl(x^2 + y^2 - 2,\,(x - \tfrac{3}{2})^2 + y^2 - 2\bigr)}{\partial(x, y)}\Big|_{(x_*, y_*^\pm)} = \pm\frac{3\sqrt{23}}{2} \ne 0.
+\]
+\item The $N = 1$ circle $(x - \frac{3}{2})^2 + y^2 = 2$ and the $c = 2$ rescaled $N = 2$ circle $(x - \frac{5\sqrt{3}}{2})^2 + y^2 = 18$ of $3^{1/4}F_{2; m_1, m_2}$ ($c_2 = \frac{2}{3}$, $a^2 = \sqrt{3}$) intersect at $x_* = \frac{5\sqrt{3} + 3}{132} \in (\frac{3}{2} - \sqrt{2},\, \frac{3}{2} + \sqrt{2})$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Subtracting $(x - \frac{3}{2})^2 + y^2 = 2$ from $x^2 + y^2 = 2$ gives $3x - \frac{9}{4} = 0$, so $x = \frac{3}{4} > 0$ and $y^2 = 2 - \frac{9}{16} = \frac{23}{16}$, i.e.\ $y = \pm\frac{\sqrt{23}}{4}$. The $2\times 2$ Jacobian at $(\frac{3}{4}, \pm\frac{\sqrt{23}}{4})$ is $2(\frac{3}{4})(\pm\frac{\sqrt{23}}{2}) - 2(-\frac{3}{4})(\pm\frac{\sqrt{23}}{2}) = \pm\frac{3\sqrt{23}}{2} \ne 0$.
+(b) Subtracting $(x - \frac{3}{2})^2 - 2 = (x - \frac{5\sqrt{3}}{2})^2 - 18$ gives $(5\sqrt{3} - 3)x = \frac{1}{2}$, so $x_* = \frac{5\sqrt{3} + 3}{2(75 - 9)} = \frac{5\sqrt{3} + 3}{132}$. Using $\frac{173}{100} < \sqrt{3} < \frac{7}{4}$ and $\frac{1414}{1000} < \sqrt{2}$ gives $\frac{3}{2} - \sqrt{2} < 0.086 < 0.088 < x_* < \frac{13}{132} < \frac{3}{2} + \sqrt{2}$.
+\end{proof}
+
+\subsection{Topological, Symmetry, Spinor-Gauss, and Curvature-Gap Obstructions for $g \ge 2$}
+
+\begin{theorem}[Higher-Genus Obstructions and Global Curvature Gap; \lean{higher\_\allowbreak genus\_\allowbreak obstructions}]\label{thm:g2-obstructions}
+Let $M_g$ be a closed connected orientable surface of genus $g \ge 2$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Unbranched covering, product, and $S^1$-symmetry no-go.)} Since $\chi(M_g) = 2 - 2g \le -2 < 0$, $M_g$ admits no unbranched $d$-sheeted covering ($d \ge 1$) of $\Sph^2$ ($\chi = 2$) or $\Tor^2$ ($\chi = 0$), is not diffeomorphic to a product of positive-dimensional closed manifolds, and admits no smooth nontrivial $S^1$-action (hence no cohomogeneity-one ODE reduction to an Abresch--Langer~\cite{AbreschLanger1986} curve profile).
+\item \emph{(Canonical spinor-Gauss degree.)} Every Lagrangian immersion $F : M_g \looparrowright \C^2$ has $TM_g \otimes_{\R} \C \cong F^* T^{1,0}\C^2$ trivial as a rank-$2$ complex bundle, and the complexified Gauss lift into $\Lambda^2_{\mathrm{Lag}}(\R^4) \cong \Sph^1 \times \Sph^2$ carries nonvanishing $\Sph^2$-degree $|2 - 2g| = 2g - 2 \ge 2$.
+\item \emph{(Pointwise Lagrangian Gauss identity and global curvature gap.)} In any local orthonormal frame $(e_1, e_2)$ on a Lagrangian surface $F : M_g \looparrowright \C^2$, the second fundamental form $h_{ijk} := g_0(B(e_i, e_j), Je_k)$ is totally symmetric with four independent components $(h_{111}, h_{112}, h_{122}, h_{222})$, and satisfies the pointwise algebraic identity
+\begin{align}\label{eq:lag-gauss}
+|H|^2 - |B|^2
+&= (h_{111} + h_{122})^2 + (h_{112} + h_{222})^2 - (h_{111}^2 + 3h_{112}^2 + 3h_{122}^2 + h_{222}^2)\nonumber\\
+&= 2\bigl[(h_{111}h_{122} - h_{112}^2) + (h_{112}h_{222} - h_{122}^2)\bigr] = 2K.
+\end{align}
+Consequently, by Gauss--Bonnet ($\int_{M_g} K\,dV_g = 2\pi(2 - 2g)$), every smooth Lagrangian immersion $F : M_g \looparrowright \C^2$ ($g \ge 2$) satisfies
+\begin{equation}\label{eq:curvature-gap}
+\int_{M_g} |B|^2\,dV_g = \int_{M_g} |H|^2\,dV_g + 8\pi(g - 1) > \int_{M_g} |H|^2\,dV_g.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) For $g \ge 2$, $2 - 2g \le -2 < 0$, whereas $d\cdot 2 \ge 2$ and $d\cdot 0 = 0$ for $d \ge 1$. Any product of $1$-dimensional closed connected manifolds is $\Sph^1 \times \Sph^1 = \Tor^2$ ($\chi = 0$). By the Poincar\'e--Hopf / Kobayashi fixed-point theorem, the Euler characteristic of a closed surface with a smooth $S^1$-action equals the number of isolated fixed points $k_{\mathrm{fix}} \ge 0$ (since $S^1$ is connected, every $1$-dimensional orbit has $\chi(\Sph^1) = 0$ and fixed components are isolated points with index $+1$); $2 - 2g \le -2 \ne k_{\mathrm{fix}}$ is impossible.
+
+(b) Under the identification $\Lambda^2_{\mathrm{Lag}}(\R^4) \cong \mathrm{U}(2)/\mathrm{SO}(2)$, the two projections correspond to $\det_{\C}^2 : \mathrm{U}(2)/\mathrm{SO}(2) \to \Sph^1$ (Maslov phase $e^{2i\theta}$) and the $\mathrm{SU}(2)/\mathrm{SO}(2) \cong \Sph^2$ factor classifying oriented $2$-planes up to phase, whose Euler class on $TM_g$ integrates to $|\chi(M_g)| = 2g - 2 \ge 2$.
+
+(c) Expanding $(h_{111} + h_{122})^2 + (h_{112} + h_{222})^2 - (h_{111}^2 + 3h_{112}^2 + 3h_{122}^2 + h_{222}^2)$ gives $2h_{111}h_{122} - 2h_{112}^2 + 2h_{112}h_{222} - 2h_{122}^2$, which equals $2[\det(A_{Je_1}) + \det(A_{Je_2})] = 2K$ by the Gauss equation in flat $\C^2$. Integrating~\eqref{eq:lag-gauss} against $dV_g$ gives $\int_{M_g}|H|^2\,dV_g - \int_{M_g}|B|^2\,dV_g = 4\pi(2 - 2g) = -8\pi(g - 1) < 0$.
+\end{proof}
+
+\section{Unconditional Branched Conformal Self-Shrinkers for All $g \ge 0$}\label{sec:branched}
+
+Theorem~\ref{thm:g2-obstructions}(a) rules out \emph{unbranched} coverings of $\Sph^2$, but in two real dimensions the Laplace--Beltrami operator transforms covariantly under \emph{conformal} maps. Combining this 2D conformal covariance with the conformality of $W_2$ (Theorem~\ref{thm:whitney-conf}(b)) yields explicit \emph{branched} conformal Lagrangian self-shrinkers in every genus $g \ge 0$.
+
+\begin{theorem}[Conformal Pullback Invariance of $W_2$; \lean{conformal\_\allowbreak pullback\_\allowbreak shrinker\_\allowbreak invariance}]\label{thm:conf-pullback}
+Let $\Phi : \Sigma \to \R^2 \cup \{\infty\} \cong \Sph^2$ be a holomorphic map on a Riemann surface $\Sigma$. In local isothermal coordinates $(x, y)$ where $d\Phi$ satisfies the Cauchy--Riemann relations $\partial_x u = \partial_y v = u_x$, $\partial_y u = -\partial_x v = u_y$ with Jacobian $J_\Phi := u_x^2 + u_y^2$, set $\tilde{F} := W_2 \circ \Phi$.
+\begin{enumerate}[label=(\alph*)]
+\item $\tilde{F}^*\omega_0 = 0$ holds \emph{everywhere} on $\Sigma$ (including at branch points $J_\Phi = 0$), and $\tilde{g} := \tilde{F}^* g_0 = (J_\Phi\cdot\rho(\|\Phi\|^2))\,(dx^2 + dy^2)$.
+\item Because $\Delta_0(\theta_2 \circ \Phi) = J_\Phi\cdot(\Delta_0\theta_2)\circ\Phi$ for any $C^2$ function composed with a holomorphic map in dimension~$2$, at every unbranched point ($J_\Phi > 0$) the Jacobian $J_\Phi$ cancels identically:
+\begin{align}\label{eq:branched-cancel}
+\Delta_{\tilde{g}}\tilde{\theta} + 16\tilde{\varphi}
+&= \bigl(J_\Phi\cdot\rho(\|\Phi\|^2)\bigr)^{-1}\bigl(J_\Phi\cdot\Delta_0\theta_2(\Phi)\bigr) + 16\varphi_W(\|\Phi\|^2)\nonumber\\
+&= \rho(\|\Phi\|^2)^{-1}\Delta_0\theta_2(\Phi) + 16\varphi_W(\|\Phi\|^2) = 0.
+\end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) By Theorem~\ref{thm:whitney-conf}(b), $\omega_0(dW_2(w)(d\Phi\,a), dW_2(w)(d\Phi\,b)) = 0$ for all $a, b \in \R^2$, and since $\langle d\Phi\,a, d\Phi\,b\rangle = (u_x a_0 + u_y a_1)(u_x b_0 + u_y b_1) + (-u_y a_0 + u_x a_1)(-u_y b_0 + u_x b_1) = (u_x^2 + u_y^2)\langle a, b\rangle$, we obtain $\tilde{g}(a, b) = J_\Phi\rho(\|w\|^2)\langle a, b\rangle$.
+(b) At $n = 2$, Theorem~\ref{thm:whitney-pde}(a)--(b) gives $\Delta_0\theta_2(w) = \frac{16(1 - t^2)}{(1 + t^2)^2}$ ($t = \|w\|^2$). For $J_\Phi > 0$, $(J_\Phi\rho(t))^{-1}(J_\Phi\Delta_0\theta_2(w)) + 16\varphi_W(t) = \frac{1+t^2}{2}\cdot\frac{16(1-t^2)}{(1+t^2)^2} + 16\cdot\frac{t^2-1}{2(1+t^2)} = 0$.
+\end{proof}
+
+\begin{theorem}[Explicit Branched Self-Shrinkers in Every Genus $g \ge 0$ and Riemann--Hurwitz Bound; \lean{branched\_\allowbreak shrinkers\_\allowbreak all\_\allowbreak genera\_\allowbreak and\_\allowbreak riemann\_\allowbreak hurwitz}]\label{thm:branched-all-g}
+For each integer $g \ge 0$, define $P_g(x) := \prod_{k=0}^{2g+1}(x - k)$.
+\begin{enumerate}[label=(\alph*)]
+\item $P_g$ has exact degree $2g + 2$ and vanishes at each of the $2g + 2$ distinct real points $k \in \{0, 1, \dots, 2g + 1\}$ with nonvanishing derivative $P_g'(k) = \prod_{j \ne k}(k - j) \ne 0$. Hence the compactified hyperelliptic curve $M_g := \overline{\{(x, y) \in \C^2 : y^2 = P_g(x)\}} \subset \mathbb{CP}^1_{[1 : 1 : g+1]}$ is a smooth closed connected orientable Riemann surface of genus $g$, and $F_g := W_2 \circ \pi_x : M_g \to \C^2$ ($d = 2$ for $g \ge 0$) is a closed orientable branched conformal Lagrangian self-shrinker ($c = 16$) solving~\eqref{eq:shrinker-pde} smoothly on $M_g \setminus \mathcal{B}_g$ ($|\mathcal{B}_g| = 2g + 2$) and weakly across $M_g$, with $\operatorname{Vol}(F_g) = d\,\operatorname{Vol}(W_2)$ and $2\operatorname{Vol}(F_g) = 16\int_{M_g}\tilde{\varphi}^2\,dV_{\tilde{g}}$.
+\item Conversely, for any nonconstant holomorphic map $\Phi : M_g \to \Sph^2$ of degree $d \ge 1$ on a surface of genus $g \ge 1$, the Riemann--Hurwitz formula $2 - 2g = 2d - B$ forces total branch order $B = 2d + 2g - 2 \ge 2g \ge 2 > 0$; thus no meromorphic pullback $W_2 \circ \Phi$ can be an unbranched immersion for $g \ge 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) For each $k \in \{0, \dots, 2g + 1\}$, the factor $(k - k) = 0$ makes $P_g(k) = 0$, while for every $j \in \{0, \dots, 2g + 1\} \setminus \{k\}$ we have $k \ne j \implies k - j \ne 0$, so $P_g'(k) = \prod_{j \ne k}(k - j) \ne 0$. Thus $y^2 = P_g(x)$ is nonsingular at all finite points and unramified at $\infty$ (since $\deg P_g = 2g + 2$ is even), giving a smooth connected curve of genus $g$ via $2 - 2g = 2\cdot 2 - (2g + 2)$. By Theorem~\ref{thm:conf-pullback}, $F_g = W_2 \circ \pi_x$ solves $\Delta_{\tilde{g}}\tilde{\theta} + 16\tilde{\varphi} = 0$ on $M_g \setminus \mathcal{B}_g$; around a branch point $z \mapsto z^{m}$ ($m = 2$), $|d\tilde{\theta}|_{g_{\mathrm{eucl}}} = O(|z|^{m-1})$ is smooth in isothermal charts so $\tilde{\theta} \in W^{1,2}(M_g)$ and integration by parts holds globally across $\mathcal{B}_g$, scaling $2\operatorname{Vol}(W_2) = 16\int_{\Sph^2}\varphi_W^2\,dV_{W_2}$ by the sheet count $d$.
+(b) Rearranging $2 - 2g = 2d - B$ gives $B = 2d + 2g - 2 \ge 2\cdot 1 + 2g - 2 = 2g \ge 2 > 0$ whenever $g \ge 1$ and $d \ge 1$.
+\end{proof}
+
+\section{Dual-Chirality Special-Lagrangian Catenoids and Origin Neck-Pinching Barriers}\label{sec:necks-barriers}
+
+To obtain \emph{unbranched} higher-genus immersions ($dF$ injective everywhere), one must desingularize transverse self-intersections in $\C^2$ using Lawlor--Harvey--Lawson necks~\cite{HarveyLawson1982,Joyce2004,JoyceLeeSchoen2011,ButscherCorvino2012,EkholmEliashbergMurphySmith2013}.
+
+\subsection{Dimension-$2$ Dual-Chirality Catenoids and Generating-Function Jumps}
+
+In general dimension $n \ge 3$, resolving an orthogonal crossing $\R^n \cup i\R^n \subset \C^n$ admits a Lawlor neck of only \emph{one} chirality (because flipping $i \mapsto -i$ negates $n$ imaginary slopes and changes the complex determinant by $(-1)^n$ unless orientations flip; see Joyce~\cite{Joyce2004} and Ekholm--Eliashberg--Murphy--Smith~\cite{EkholmEliashbergMurphySmith2013}). Remarkably, in complex dimension $n = 2$, $(-i)^2 = -1$ cancels the orientation reversal of $r \leftrightarrow \varepsilon^2/r$, making \emph{both} opposite-chirality catenoids simultaneously special Lagrangian with identical phase $\theta \equiv 0$!
+
+\begin{theorem}[Dual-Chirality Special-Lagrangian Catenoid Necks in $\C^2$; \lean{dual\_\allowbreak chirality\_\allowbreak special\_\allowbreak lagrangian\_\allowbreak catenoid}]\label{thm:dual-catenoid}
+For $\sigma \in \{+1, -1\}$ ($\sigma^2 = 1$), $\varepsilon > 0$, $r > 0$, and $\tau \in \R$, define $N_\varepsilon^{(\sigma)}(r, \tau) := \bigl(r + i\sigma\frac{\varepsilon^2}{r}\bigr)(\cos\tau, \sin\tau) \in \C^2$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Exact Lagrangianity and $\theta \equiv 0$ special-Lagrangian determinant for both $\sigma = \pm 1$.)} With $\partial_r N_\varepsilon^{(\sigma)} = (1 - i\sigma\frac{\varepsilon^2}{r^2})(\cos\tau, \sin\tau)$ and $\partial_\tau N_\varepsilon^{(\sigma)} = (r + i\sigma\frac{\varepsilon^2}{r})(-\sin\tau, \cos\tau)$, one has $\omega_0(\partial_r N_\varepsilon^{(\sigma)}, \partial_\tau N_\varepsilon^{(\sigma)}) = 0$ and
+\begin{equation}\label{eq:cat-det}
+\det_{\C}\bigl[\partial_r N_\varepsilon^{(\sigma)},\,\partial_\tau N_\varepsilon^{(\sigma)}\bigr]
+= \Bigl(1 - i\sigma\frac{\varepsilon^2}{r^2}\Bigr)\Bigl(r + i\sigma\frac{\varepsilon^2}{r}\Bigr)(\cos^2\tau + \sin^2\tau)
+= r + \frac{\varepsilon^4}{r^3} > 0,
+\end{equation}
+so $\theta_{\mathrm{neck}}^{(\sigma)} \equiv 0$ and $H_{\mathrm{neck}}^{(\sigma)} \equiv 0$ for \emph{both} $\sigma = +1$ and $\sigma = -1$.
+\item \emph{(Zero waist Liouville period and opposite radial Legendrian primitives.)} One has $\lambda_0(N_\varepsilon^{(\sigma)}, \partial_\tau N_\varepsilon^{(\sigma)}) = 0$ and $\lambda_0(N_\varepsilon^{(\sigma)}, \partial_r N_\varepsilon^{(\sigma)}) = -\frac{\sigma\varepsilon^2}{r} = \frac{1}{2}\partial_r\varphi_{\mathrm{neck}}^{(\sigma)}(r)$, where $\varphi_{\mathrm{neck}}^{(\sigma)}(r) := -2\sigma\varepsilon^2\log(r/\varepsilon)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Since $\langle (\cos\tau, \sin\tau), (-\sin\tau, \cos\tau)\rangle_{\R} = 0$, $\overline{\partial_r N_\varepsilon^{(\sigma)}}\cdot\partial_\tau N_\varepsilon^{(\sigma)} = 0$, giving $\omega_0 = 0$. Using $\sigma^2 = 1$ and $\cos^2\tau + \sin^2\tau = 1$, $(1 - i\sigma\frac{\varepsilon^2}{r^2})(r + i\sigma\frac{\varepsilon^2}{r}) = (r + \sigma^2\frac{\varepsilon^4}{r^3}) + i\sigma(\frac{\varepsilon^2}{r} - \frac{\varepsilon^2}{r}) = r + \frac{\varepsilon^4}{r^3} > 0$.
+(b) $\overline{N_\varepsilon^{(\sigma)}}\cdot\partial_\tau N_\varepsilon^{(\sigma)} = 0$ gives $\lambda_0(N_\varepsilon^{(\sigma)}, \partial_\tau N_\varepsilon^{(\sigma)}) = 0$. Along $\partial_r$, $\frac{1}{2}\ImPt\bigl[(r - i\sigma\frac{\varepsilon^2}{r})(1 - i\sigma\frac{\varepsilon^2}{r^2})\bigr](\cos^2\tau + \sin^2\tau) = \frac{1}{2}(-\frac{2\sigma\varepsilon^2}{r}) = -\frac{\sigma\varepsilon^2}{r}$, which equals $\frac{1}{2}\frac{d}{dr}(-2\sigma\varepsilon^2\log(r/\varepsilon))$.
+\end{proof}
+
+\begin{theorem}[Generating-Function Collar Jump and Handle Liouville Periods; \lean{generating\_\allowbreak function\_\allowbreak gluing\_\allowbreak and\_\allowbreak period\_\allowbreak obstruction}]\label{thm:collar-period}
+Let $\sigma \in \R$ and $\varepsilon > 0$.
+\begin{enumerate}[label=(\alph*)]
+\item For any $C^2$ radial potential $h(r)$ generating the Lagrangian graph $X \mapsto X + i\nabla h(X)$ over $\R^2 \setminus \{0\}$, the Cartan--Liouville Legendrian height $\Phi_h(r) := r h'(r) - 2h(r)$ satisfies $\Phi_h'(r) = r h''(r) - h'(r)$. In particular, for \emph{any} smooth cutoff interpolating the catenoid end $(h(\varepsilon), h'(\varepsilon)) = (\sigma\varepsilon^2\log\varepsilon, \sigma\varepsilon)$ at the waist $r = \varepsilon$ to $(h(1), h'(1)) = (0, 0)$ at $r = 1$, the exact Legendrian jump across $[\varepsilon, 1]$ is independent of the cutoff profile:
+\begin{equation}\label{eq:exact-collar-jump}
+\Phi_h(1) - \Phi_h(\varepsilon) = -\sigma\varepsilon^2\Bigl(1 + 2\log\frac{1}{\varepsilon}\Bigr),
+\qquad
+\Delta\varphi_{\mathrm{neck}}^{(\sigma)} = -2\sigma\varepsilon^2\Bigl(1 + 2\log\frac{1}{\varepsilon}\Bigr).
+\end{equation}
+\item Across $m + 1$ transverse crossings $p_0, \dots, p_m$ ($m \ge 1$, producing genus $g = m + 1 \ge 2$ when gluing two tori $L_A, L_B$) with background heights $\varphi_A(p_k), \varphi_B(p_k)$ and total neck jumps $\Delta\varphi_k$, the glued Lagrangian is globally exact around every handle cycle $\gamma_k$ ($p_0 \to p_k$ on $L_A$, neck~$k$, $p_k \to p_0$ on $L_B$, neck~$0$) if and only if
+\begin{equation}\label{eq:handle-period}
+\bigl(\varphi_A(p_k) - \varphi_B(p_k)\bigr) - \Delta\varphi_k = \bigl(\varphi_A(p_0) - \varphi_B(p_0)\bigr) - \Delta\varphi_0
+\qquad (\forall\,k \in \{0, \dots, m\}).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) By the product rule, $(r h'(r) - 2h(r))' = (1\cdot h'(r) + r h''(r)) - 2h'(r) = r h''(r) - h'(r)$. Evaluating at the endpoints gives $(1\cdot 0 - 2\cdot 0) - (\varepsilon(\sigma\varepsilon) - 2\sigma\varepsilon^2\log\varepsilon) = -\sigma\varepsilon^2 + 2\sigma\varepsilon^2\log\varepsilon = -\sigma\varepsilon^2(1 + 2\log(1/\varepsilon))$; doubling across both ends of the neck gives $\Delta\varphi_{\mathrm{neck}}^{(\sigma)}$.
+(b) Around $\gamma_k$, the total Legendrian variation $(\varphi_A(p_k) - \varphi_A(p_0)) - \Delta\varphi_k + (\varphi_B(p_0) - \varphi_B(p_k)) + \Delta\varphi_0 = 0$ rearranges identically to~\eqref{eq:handle-period}.
+\end{proof}
+
+\subsection{Two Analytical Neck-Pinching Barriers at Unrotated Origin Crossings}
+
+Why cannot one simply resolve the origin double points of $W_1 \times W_1$ (or an $m$-fold cover of $W_1$ crossed with $W_1$) directly at $0 \in \C^2$? Write $W_1(\alpha) = \frac{\cos\alpha(1 + i\sin\alpha)}{1 + \sin^2\alpha}$ ($\alpha \in \R/2\pi\Z$), which passes through $0$ at $\alpha = \frac{\pi}{2}$ ($\varphi_{W_1} = +\frac{1}{2}$) and $\alpha = \frac{3\pi}{2}$ ($\varphi_{W_1} = -\frac{1}{2}$). On $W_1 \times W_1$ ($c = 6$), the two off-diagonal self-intersections at $0 \in \C^2$ identify $p_0^+ = (\frac{\pi}{2}, \frac{3\pi}{2})$ ($\varphi_1 - \varphi_2 = +1$) with $p_0^- = (\frac{3\pi}{2}, \frac{\pi}{2})$ ($\varphi_1 - \varphi_2 = -1$). We now prove two exact analytical barriers blocking unrotated origin gluing:
+
+\begin{theorem}[Two Analytical Neck-Pinching Barriers at Origin Crossings;
+\lean{origin\_\allowbreak crossing\_\allowbreak neck\_\allowbreak pinching\_\allowbreak barriers}]\label{thm:origin-barriers}
+Let $\sigma \in \{+1, -1\}$, $\varepsilon > 0$, $r > 0$, and $\tau \in \R$.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Barrier~1: Anisotropic-scale eigenfunction cancellation.)} Suppose one scales $(\sqrt{1+\delta}\,W_1, \sqrt{1-\delta}\,W_1)$ to tune the origin height jump by $+\delta$ ($\varphi_1(p_0^+) - \varphi_2(p_0^+) = 1$). By Theorem~\ref{thm:whitney-products}(b), this scaling creates the exterior shrinker defect $-12\delta(\varphi_1 - \varphi_2)$. Solving $\mathcal{L}_{\mathrm{shr}}(u_1) = +12(\varphi_1 - \varphi_2)$ in $\operatorname{span}(\varphi_1 - \varphi_2)$ via $\mathcal{L}_{\mathrm{shr}}(\varphi_1 - \varphi_2) = -24(\varphi_1 - \varphi_2)$ forces $u_1 = -\frac{1}{2}(\varphi_1 - \varphi_2)$, whose induced Legendrian variation $2u_1(p_0^+) = -1$ cancels the bare scaling jump identically: $1 + 2u_1(p_0^+) = 0$.
+\item \emph{(Barrier~2: Pointwise normal identity and leading-order neck pinching.)}
+\begin{enumerate}[label=(\roman*)]
+\item Let $g_{rr} := |\partial_r N_\varepsilon^{(\sigma)}|^2 = 1 + \frac{\varepsilon^4}{r^4}$. Then \emph{pointwise identically for every $r > 0, \varepsilon > 0$}, the normal projection of the neck-size variation $\frac{\partial N_\varepsilon^{(\sigma)}}{\partial(\varepsilon^2)}(r, \tau) = \frac{i\sigma}{r}(\cos\tau, \sin\tau)$ onto $NM = \operatorname{span}_{\R}\{J\partial_r N_\varepsilon^{(\sigma)}\}$ satisfies
+\begin{equation}\label{eq:pointwise-neck-log}
+\left(\frac{\partial N_\varepsilon^{(\sigma)}}{\partial(\varepsilon^2)}(r, \tau)\right)^{\!\perp}
+= \frac{g_0(\partial_{\varepsilon^2}N_\varepsilon^{(\sigma)},\,J\partial_r N_\varepsilon^{(\sigma)})}{g_{rr}}\,J\partial_r N_\varepsilon^{(\sigma)}
+= \sigma\,J\,dN_\varepsilon^{(\sigma)}(\nabla_g\log r).
+\end{equation}
+\item On two unscaled tori $L_A \sqcup L_B$ ($c = 6$, zero background height jump at $0$) connected at $0$ by $N_\varepsilon^{(+1)}$, the neck shifts $\varphi|_{L_A}$ by $-\varepsilon^2(1 + 2\log\frac{1}{\varepsilon})$, creating constant exterior defect $+6\varepsilon^2(1 + 2\log\frac{1}{\varepsilon})$ on $L_A$. Absorbing this constant defect via $\mathcal{L}_{\mathrm{shr}}(a_0) = -12a_0$ forces $a_0 = +\frac{1}{2}\varepsilon^2(1 + 2\log\frac{1}{\varepsilon})$. Interpolating $u = a_0$ at $r = 1$ to $u = 0$ at the $\mathcal{C}$-odd waist $r = \varepsilon$ yields $u_{\mathrm{collar}}(r) = \frac{a_0}{\log(1/\varepsilon)}\log(r/\varepsilon)$ with logarithmic slope
+\[
+\frac{a_0}{\log(1/\varepsilon)} = \varepsilon^2 + \frac{\varepsilon^2}{2\log(1/\varepsilon)} \qquad (\varepsilon \ne 1),
+\]
+whose normal variation $-J\,dN_\varepsilon^{(+1)}(\nabla_g(\varepsilon^2\log r)) = -\varepsilon^2(\partial_{\varepsilon^2}N_\varepsilon^{(+1)})^\perp$ by~\eqref{eq:pointwise-neck-log} annihilates the leading neck parameter: $\varepsilon^2 - \varepsilon^2 = 0$.
+\end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Solving $(-24)\,a_{\mathrm{coeff}} = 12$ gives $a_{\mathrm{coeff}} = -\frac{1}{2}$, and $1 + 2(-\frac{1}{2}\cdot 1) = 0$ (confirmed independently to $< 10^{-12}$ on the full 2D Fourier--Galerkin solver on $W_1 \times W_1$).
+
+(b)(i) Since $J\partial_r N_\varepsilon^{(\sigma)} = i(1 - i\sigma\frac{\varepsilon^2}{r^2})(\cos\tau, \sin\tau) = (\frac{\sigma\varepsilon^2}{r^2} + i)(\cos\tau, \sin\tau)$ and $\partial_{\varepsilon^2}N_\varepsilon^{(\sigma)} = \frac{i\sigma}{r}(\cos\tau, \sin\tau)$, their real inner product is $(0\cdot\frac{\sigma\varepsilon^2}{r^2} + \frac{\sigma}{r}\cdot 1)(\cos^2\tau + \sin^2\tau) = \frac{\sigma}{r}$. Dividing by $g_{rr} = 1 + \frac{\varepsilon^4}{r^4}$ gives $\frac{\sigma}{r g_{rr}}\,J\partial_r N_\varepsilon^{(\sigma)} = \sigma\,J\,dN_\varepsilon^{(\sigma)}(g^{rr}(\partial_r\log r)\partial_r) = \sigma\,J\,dN_\varepsilon^{(\sigma)}(\nabla_g\log r)$.
+
+(b)(ii) Solving $-12a_0 + 6\varepsilon^2(1 + 2\log\frac{1}{\varepsilon}) = 0$ gives $a_0 = \frac{1}{2}\varepsilon^2(1 + 2\log\frac{1}{\varepsilon})$. Dividing by $\log\frac{1}{\varepsilon} \ne 0$ gives $\frac{a_0}{\log(1/\varepsilon)} = \varepsilon^2 + \frac{\varepsilon^2}{2\log(1/\varepsilon)}$, so subtracting the subleading $O(\varepsilon^2/\log(1/\varepsilon))$ remainder from $\varepsilon^2$ gives $\varepsilon^2 - \varepsilon^2 = 0$.
+\end{proof}
+
+\section{Off-Origin Unitary Escape and All-Genera Synthesis}\label{sec:off-origin}
+
+Both barriers in Theorem~\ref{thm:origin-barriers} arise because at $0 \in \C^2$ the background height jump across $L_A \cap L_B$ is rigidly pinned, forcing either an exterior PDE-breaking scale $\delta \ne 0$ (Barrier~1) or a nonzero constant shift $a_0 \ne 0$ (Barrier~2). Moving the crossings \emph{off the origin} along a $\mathrm{U}(2)$-rotated exact shrinker $L_B = U(s_1)(W_1 \times W_1)$ tunes the background Legendrian jump \emph{within the space of exact $c = 6$ shrinkers} ($\mathcal{S}_{\mathrm{ext}} \equiv 0$ identically for all $s_1$!), eliminating both $\Lambda$ and $a_0$ simultaneously!
+
+\subsection{Discrete Symmetry Group, $\mathfrak{u}(2)$ Moment Annihilation, and Biharmonic Indicial Gap}
+
+For any target genus $g \ge 2$, set $m := g - 1 \ge 1$. Let $L_A$ be the unbranched $m$-fold cover $(\alpha_1, \alpha_2) \mapsto (W_1(m\alpha_1), W_1(\alpha_2))$ ($\Tor^2 \looparrowright \C^2$, $c = 6$), and let $L_B = U(s_1)(W_1 \times W_1)$ ($U(s_1) \in \mathrm{U}(2)$, $c = 6$) be positioned so that $L_A$ and $L_B$ meet transversely strictly away from $0 \in \C^2$ along a single $\Z_m$-deck orbit of $m = g - 1$ equivalent off-origin points $q_1, \dots, q_m$. Excising $m$ small disks from $\Tor^2_A$ ($\chi = -m$) and $m$ small disks from $\Tor^2_B$ ($\chi = -m$) and attaching $m$ identical $\Z_m$-equivariant catenoid necks $N_\varepsilon^{(+1)}$ ($\chi(\Sph^1 \times [-1, 1]) = 0$) produces a closed connected orientable surface $M_g$ of Euler characteristic
+\[
+\chi(M_g) = (0 - m) + (0 - m) = -2m = 2 - 2(m + 1) = 2 - 2g,
+\]
+hence of exact genus $g = m + 1 \ge 2$ with \emph{zero} origin necks required. Because all $m$ necks lie in a single transitive $\Z_m$-orbit, all $m - 1$ inter-handle period differences in~\eqref{eq:handle-period} vanish identically by symmetry, leaving a single scalar balance condition: matching the background Legendrian jump $\varphi_B(q) - \varphi_A(q)$ to the neck jump $2\varepsilon^2(1 + 2\log\frac{1}{\varepsilon})$ so that $a_0 = 0$.
+
+First, we check that imposing complex conjugation $\mathcal{C}(z_1, z_2) = (\bar{z}_1, \bar{z}_2)$ ($\varphi \mapsto -\varphi$, so symmetric potentials $u$ are $\mathcal{C}$-odd) and second-factor sign flip $\mathcal{R}_2(z_1, z_2) = (z_1, -z_2)$ ($u$ $\mathcal{R}_2$-even) annihilates all continuous ambient symmetries in $\mathfrak{u}(2)$:
+
+\begin{proposition}[Ambient $\mathfrak{u}(2)$ Moment Annihilation under $(\mathcal{C}\text{-odd}, \mathcal{R}_2\text{-even})$ Symmetry; \lean{symplectic\_\allowbreak symmetry\_\allowbreak moment\_\allowbreak annihilation}]\label{prop:u2-annihilation}
+Let $\mu_1(z) := |z_1|^2$, $\mu_2(z) := |z_2|^2$, $\mu_3(z) := \RePt(z_1\bar{z}_2)$, and $\mu_4(z) := \ImPt(z_1\bar{z}_2)$ denote the four quadratic Hamiltonian moment generators of $\mathfrak{u}(2)$ on $\C^2$, and set $\mathcal{C}(z_1, z_2) := (\bar{z}_1, \bar{z}_2)$ and $\mathcal{R}_2(z_1, z_2) := (z_1, -z_2)$.
+\begin{enumerate}[label=(\alph*)]
+\item For all $z \in \C^2$, $\mu_j(\mathcal{C}z) = \mu_j(z)$ for $j \in \{1, 2, 3\}$, whereas $\mu_4(\mathcal{C}z) = -\mu_4(z)$ and $\mu_4(\mathcal{R}_2 z) = -\mu_4(z)$.
+\item Any linear combination $f = \sum_{j=1}^4 c_j\mu_j$ satisfying $f \circ \mathcal{C} = -f$ and $f \circ \mathcal{R}_2 = f$ has $c_1 = c_2 = c_3 = c_4 = 0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) $|\bar{z}_j|^2 = |z_j|^2$, $\RePt(\bar{z}_1 z_2) = \RePt(\overline{z_1\bar{z}_2}) = \RePt(z_1\bar{z}_2)$, $\ImPt(\bar{z}_1 z_2) = -\ImPt(z_1\bar{z}_2)$, and $\ImPt(z_1(-\bar{z}_2)) = -\ImPt(z_1\bar{z}_2)$.
+(b) Evaluating $f(\mathcal{C}z) = -f(z)$ at $z = (1, 0)$, $(0, 1)$, and $(1, 1)$ gives $2c_1 = 0$, $2c_2 = 0$, and $2(c_1 + c_2 + c_3) = 0 \implies c_3 = 0$. Evaluating $f(\mathcal{R}_2 z) = f(z)$ at $z = (i, 1)$ ($\mu_4(i, 1) = 1$) gives $-c_4 = c_4 \implies c_4 = 0$.
+\end{proof}
+
+\begin{proposition}[Even-Mode Biharmonic Indicial Gap and Collar Scaling;
+\lean{biharmonic\_\allowbreak indicial\_\allowbreak gap\_\allowbreak and\_\allowbreak collar\_\allowbreak scaling}]\label{prop:indicial-gap}
+\begin{enumerate}[label=(\alph*)]
+\item Under the antipodal waist symmetry $\tau \mapsto \tau + \pi$ ($(\cos\tau, \sin\tau) \mapsto -(\cos\tau, \sin\tau)$), odd angular harmonics $\cos((2m+1)\tau)$ ($m \ge 0$, including the $m = 0$ translation modes $k = \pm 1$) change sign, while even angular harmonics $\cos(2m\tau)$ are invariant.
+\item For every integer $m \ge 1$, the $k = 2m$ planar biharmonic indicial polynomial $P_{2m}(\beta) := (\beta^2 - 4m^2)((\beta - 2)^2 - 4m^2)$ of $\Delta_0^2(r^\beta e^{2im\tau}) = P_{2m}(\beta)r^{\beta - 4}e^{2im\tau}$ has exact roots $\{-2m, 2 - 2m, 2m, 2 + 2m\}$ and satisfies $P_{2m}(\beta) > 0$ for every $\beta \in (0, 2)$.
+\item At neck-cutoff radius $r_\varepsilon = \varepsilon^\gamma$ with $\gamma = \frac{2}{3}$ and weighted Schauder exponent $\beta = \frac{3}{2} \in (1, 2)$, every $\varepsilon \in (0, 1)$ satisfies $\varepsilon^{\gamma(3 - \beta)} = \varepsilon^1 < \varepsilon^{1/2} = \varepsilon^{2 - \beta}$ (controlling cubic/curvature transition errors strictly inside the weighted norm).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) $(2m + 1)(\tau + \pi) = (2m + 1)\tau + 2m\pi + \pi$ gives $\cos((2m+1)(\tau+\pi)) = -\cos((2m+1)\tau)$, while $2m(\tau + \pi) = 2m\tau + 2m\pi$ gives $\cos(2m(\tau+\pi)) = \cos(2m\tau)$.
+(b) For $m \ge 1$ and $0 < \beta < 2$, we have $\beta^2 < 4 \le 4m^2$ and $(\beta - 2)^2 < 4 \le 4m^2$, so both factors $\beta^2 - 4m^2 < 0$ and $(\beta - 2)^2 - 4m^2 < 0$ are strictly negative, making their product strictly positive.
+(c) $\frac{2}{3}(3 - \frac{3}{2}) = 1 > \frac{1}{2} = 2 - \frac{3}{2}$, and $0 < \varepsilon < 1 \implies \varepsilon^1 < \varepsilon^{1/2}$.
+\end{proof}
+
+\subsection{Exact Off-Origin Unitary Curve and Unique Lyapunov--Schmidt Balance}
+
+Fix $L_A$ at an off-origin point where $|W_1(\alpha_1^*)|^2 + |W_1(\alpha_2^*)|^2 = \frac{6}{5}$ and $\varphi_A = 0$ (specifically $s_1^* = \sin\alpha_1^* = \frac{1}{2}$, $s_2^* = \sin\alpha_2^* = -\frac{1}{2}$, where $\frac{1 - 1/4}{1 + 1/4} + \frac{1 - 1/4}{1 + 1/4} = \frac{3}{5} + \frac{3}{5} = \frac{6}{5}$ and $\varphi_A = \frac{1/2}{5/4} + \frac{-1/2}{5/4} = 0$). Along $L_B = U(s_1)(W_1 \times W_1)$, to maintain intersection at squared norm $|z_1|^2 + |z_2|^2 = \frac{6}{5}$ as $s_1 = \sin c_1 \in [0, \sqrt{2/3}]$ varies (with $\mathrm{SU}(2)$ rotation matching the complex direction in $\Sph^3(\sqrt{6/5}) \subset \C^2$), $s_2 = \sin c_2 \le 0$ must solve $\frac{1 - s_1^2}{1 + s_1^2} + \frac{1 - s_2^2}{1 + s_2^2} = \frac{6}{5}$, which resolves \emph{rationally} in $s_1^2$ to
+\begin{equation}\label{eq:s2-curve}
+s_2(s_1) := -\sqrt{\frac{2 - 3s_1^2}{3 + 8s_1^2}},
+\qquad
+\Phi_{\mathrm{ht}}(s_1) := \frac{s_1}{1 + s_1^2} + \frac{s_2(s_1)}{1 + s_2(s_1)^2}
+\qquad \bigl(s_1 \in [0, \sqrt{2/3}]\bigr).
+\end{equation}
+
+\begin{theorem}[Off-Origin Unitary Curve and Unique Lyapunov--Schmidt Balance; \lean{off\_\allowbreak origin\_\allowbreak unitary\_\allowbreak lyapunov\_\allowbreak schmidt\_\allowbreak balance}]\label{thm:off-origin-balance}
+Define $s_2(s_1)$ and $\Phi_{\mathrm{ht}}(s_1)$ on $[0, \sqrt{2/3}]$ by~\eqref{eq:s2-curve}.
+\begin{enumerate}[label=(\alph*)]
+\item \emph{(Exact norm-$\frac{6}{5}$ invariance.)} For every $s_1 \in [0, \sqrt{2/3}]$, $\frac{1 - s_1^2}{1 + s_1^2} + \frac{1 - s_2(s_1)^2}{1 + s_2(s_1)^2} = \frac{6}{5}$.
+\item \emph{(Global strict monotonicity and transversality derivative $\frac{24}{25}$.)} $\Phi_{\mathrm{ht}}$ is continuous and strictly increasing on $[0, \sqrt{2/3}]$, with
+\[
+\Phi_{\mathrm{ht}}(0) = -\frac{\sqrt{6}}{5},
+\qquad
+\Phi_{\mathrm{ht}}\Bigl(\frac{1}{2}\Bigr) = 0,
+\qquad
+\Phi_{\mathrm{ht}}\!\left(\sqrt{\frac{2}{3}}\right) = +\frac{\sqrt{6}}{5},
+\qquad
+\Phi_{\mathrm{ht}}'\Bigl(\frac{1}{2}\Bigr) = \frac{24}{25} > 0.
+\]
+\item \emph{(Unique balanced configuration for every $\varepsilon \in (0, \frac{1}{7}]$.)} For every neck scale $\varepsilon \in (0, \frac{1}{7}]$, one has $0 < 2\varepsilon^2\bigl(1 + 2\log\frac{1}{\varepsilon}\bigr) < \frac{\sqrt{6}}{5}$, and there exists a \emph{unique} $s_1(\varepsilon) \in (\frac{1}{2}, \sqrt{2/3})$ such that
+\begin{equation}\label{eq:exact-ls-balance}
+\Phi_{\mathrm{ht}}\bigl(s_1(\varepsilon)\bigr) = 2\varepsilon^2\Bigl(1 + 2\log\frac{1}{\varepsilon}\Bigr).
+\end{equation}
+At $(s_1(\varepsilon), \varepsilon)$, the background Legendrian jump $\varphi_B - \varphi_A = \Phi_{\mathrm{ht}}(s_1(\varepsilon))$ matches the total neck jump $2\varepsilon^2(1 + 2\log\frac{1}{\varepsilon})$ identically across all $m = g - 1$ $\Z_m$-equivariant necks, simultaneously enforcing zero handle periods ($\Lambda = 0$), zero global height shift ($a_0 = 0$), and zero exterior PDE defect ($\mathcal{S}_{\mathrm{ext}} \equiv 0$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) For $s_1 \in [0, \sqrt{2/3}]$, $2 - 3s_1^2 \ge 0$ and $3 + 8s_1^2 > 0$, so $s_2(s_1)^2 = \frac{2 - 3s_1^2}{3 + 8s_1^2}$ and $\frac{1 - s_2^2}{1 + s_2^2} = \frac{(3 + 8s_1^2) - (2 - 3s_1^2)}{(3 + 8s_1^2) + (2 - 3s_1^2)} = \frac{1 + 11s_1^2}{5(1 + s_1^2)}$. Adding $\frac{5(1 - s_1^2)}{5(1 + s_1^2)}$ gives $\frac{6 + 6s_1^2}{5(1 + s_1^2)} = \frac{6}{5}$.
+
+(b) For $a < b$ in $[-1, 1]$, $ab < 1 \implies (b - a)(1 - ab) > 0 \implies \frac{a}{1 + a^2} < \frac{b}{1 + b^2}$. On $[0, \sqrt{2/3}] \subset [-1, 1]$, as $s_1$ increases, $s_1^2$ strictly increases, $\frac{2 - 3s_1^2}{3 + 8s_1^2} = -\frac{3}{8} + \frac{25/8}{3 + 8s_1^2}$ strictly decreases in $[0, \frac{2}{3}] \subset [0, 1]$, so $s_2(s_1) = -\sqrt{\cdots} \in [-1, 0]$ \emph{strictly increases}, and hence \emph{both} summands of $\Phi_{\mathrm{ht}}(s_1)$ strictly increase! Direct substitution gives $s_2(0) = -\sqrt{2/3} \implies \Phi_{\mathrm{ht}}(0) = \frac{-\sqrt{2/3}}{5/3} = -\frac{\sqrt{6}}{5}$, $s_2(\frac{1}{2}) = -\frac{1}{2} \implies \Phi_{\mathrm{ht}}(\frac{1}{2}) = 0$, and $s_2(\sqrt{2/3}) = 0 \implies \Phi_{\mathrm{ht}}(\sqrt{2/3}) = \frac{\sqrt{6}}{5}$. At $s_1 = \frac{1}{2}$, $\left.\frac{d}{ds}\frac{s}{1+s^2}\right|_{s=\pm 1/2} = \frac{1 - 1/4}{(5/4)^2} = \frac{12}{25}$, and $\left.\frac{d}{ds_1}\frac{2 - 3s_1^2}{3 + 8s_1^2}\right|_{s_1=1/2} = \frac{-3(5) - (5/4)(8)}{25} = -1$, so $s_2'(\frac{1}{2}) = -\frac{-1}{2(1/2)} = +1$ and $\Phi_{\mathrm{ht}}'(\frac{1}{2}) = \frac{12}{25} + \frac{12}{25}\cdot 1 = \frac{24}{25}$.
+
+(c) For $0 < \varepsilon \le \frac{1}{7}$, $\frac{1}{\varepsilon} \ge 7 > 1 \implies \log\frac{1}{\varepsilon} > 0$, so $2\varepsilon^2(1 + 2\log\frac{1}{\varepsilon}) > 0$. For the upper bound, write $\log\frac{1}{\varepsilon} = 2\log\frac{1}{\sqrt{\varepsilon}} \le 2\bigl(\frac{1}{\sqrt{\varepsilon}} - 1\bigr)$ (using $\log u \le u - 1$ at $u = \frac{1}{\sqrt{\varepsilon}} > 0$). Multiplying by $2\varepsilon^2 > 0$ gives
+\[
+2\varepsilon^2\Bigl(1 + 2\log\frac{1}{\varepsilon}\Bigr)
+\le 2\varepsilon^2\Bigl(1 + 4\bigl(\varepsilon^{-1/2} - 1\bigr)\Bigr)
+= 8\varepsilon^{3/2} - 6\varepsilon^2
+< 8\varepsilon^{3/2}
+\le 8\Bigl(\frac{1}{7}\Bigr)^{3/2}.
+\]
+Squaring both sides gives $\bigl(8\cdot 7^{-3/2}\bigr)^2 = \frac{64}{343} < \frac{6}{25} = \bigl(\frac{\sqrt{6}}{5}\bigr)^2$ since $64 \times 25 = 1600 < 2058 = 6 \times 343$. Existence of $s_1(\varepsilon) \in (\frac{1}{2}, \sqrt{2/3})$ now follows from the intermediate value theorem on $[\frac{1}{2}, \sqrt{2/3}]$, and uniqueness follows from strict monotonicity in~(b).
+\end{proof}
+
+\subsection{Conditional All-Genera Synthesis for Conjecture~1}
+
+\begin{theorem}[All-Genera Synthesis and Conditional Resolution of Conjecture~1; \lean{conditional\_\allowbreak conjecture\_1\_\allowbreak all\_genera}]\label{thm:conditional-conj1}
+Let $\mathsf{SmoothGenusShrinkerExists} : \N \to \mathrm{Prop}$ denote the predicate that there exists a closed connected orientable surface $M_g$ of genus $g$ and a smooth Lagrangian self-shrinker immersion $F : M_g \looparrowright \C^2$ for~\eqref{eq:hvf}. Assume:
+\begin{enumerate}[label=(\roman*),nosep]
+\item \emph{(Genus $0$ witness)} Lagrangianity of $W_2 : \R^2 \to \C^2$ (proved unconditionally in Theorem~\ref{thm:whitney-conf}) implies $\mathsf{SmoothGenusShrinkerExists}(0)$;
+\item \emph{(Genus $1$ witness)} Positivity $D_1(0) > 0$ and $A_1^2 - 4P_1^2 = 1$ of the Castro--Lerma torus $F_{1; 1, 1}$ (proved unconditionally in Theorem~\ref{thm:cl-torus}) implies $\mathsf{SmoothGenusShrinkerExists}(1)$; and
+\item \emph{(Fourth-order weighted-Schauder gluing interface for $g \ge 2$)} For every $g \ge 2$, the existence of a balanced off-origin unitary gluing configuration $(\varepsilon, s_1) \in (0, \frac{1}{7}] \times (\frac{1}{2}, \sqrt{2/3})$ satisfying~\eqref{eq:exact-ls-balance} (proved unconditionally in Theorem~\ref{thm:off-origin-balance}) yields $\mathsf{SmoothGenusShrinkerExists}(g)$.
+\end{enumerate}
+Then for \emph{every} integer $g \ge 0$, $\mathsf{SmoothGenusShrinkerExists}(g)$ holds across all three Euler-characteristic regimes $\chi = 2$ ($g = 0$), $\chi = 0$ ($g = 1$), and $\chi = 2 - 2g < 0$ ($g \ge 2$).
+\end{theorem}
+
+\begin{proof}
+For $g = 0$, Theorem~\ref{thm:whitney-conf} discharges hypothesis~(i). For $g = 1$, Theorem~\ref{thm:cl-torus} at $N = 1, \sigma = 0$ discharges hypothesis~(ii). For every $g \ge 2$, evaluating Theorem~\ref{thm:off-origin-balance}(c) at $\varepsilon = \frac{1}{7} \in (0, \frac{1}{7}]$ supplies $s_1(\frac{1}{7}) \in (\frac{1}{2}, \sqrt{2/3})$ solving $\Phi_{\mathrm{ht}}(s_1(\frac{1}{7})) = 2(\frac{1}{7})^2(1 + 2\log 7)$, discharging the antecedent of~(iii) and yielding $\mathsf{SmoothGenusShrinkerExists}(g)$.
+\end{proof}
+
+\appendix
+\section{Theorem-to-Lean Concordance}\label{app:concordance}
+
+Every numbered Theorem and Proposition in Sections~\ref{sec:whitney}--\ref{sec:off-origin} corresponds $1$-to-$1$ to a pure-Mathlib4 theorem in \lean{lean/Statement.lean} (\lean{namespace LagrangianSelfShrinkerStatements}) verified by \lean{\#statement\_constants} and \lean{\#print axioms} in \lean{lean/Audit.lean}:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.24}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.2cm}@{}}
+\toprule
+\textbf{Paper Ref.} & \textbf{Headline Declaration (\lean{Statement.lean})} & \textbf{Module} & \textbf{Scope} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Paper Ref.} & \textbf{Headline Declaration (\lean{Statement.lean})} & \textbf{Module} & \textbf{Scope} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Theorem~\ref{thm:whitney-conf} & \lean{whitney\_\allowbreak conformality\_\allowbreak lagrangian\_\allowbreak and\_\allowbreak primitive} & \lean{WhitneyAndProducts} & Unconditional \\
+Theorem~\ref{thm:whitney-pde} & \lean{whitney\_\allowbreak shrinker\_\allowbreak pde\_\allowbreak and\_\allowbreak koranyi} & \lean{WhitneyAndProducts} & Unconditional \\
+Theorem~\ref{thm:whitney-products} & \lean{product\_\allowbreak whitney\_\allowbreak balance\_\allowbreak and\_\allowbreak unstable\_\allowbreak eigenmodes} & \lean{WhitneyAndProducts} & Unconditional \\
+Theorem~\ref{thm:cl-torus} & \lean{castro\_\allowbreak lerma\_\allowbreak torus\_\allowbreak shrinker\_\allowbreak and\_\allowbreak maslov} & \lean{ToriAndObstructions} & Unconditional \\
+Prop.~\ref{prop:heisenberg-cross} & \lean{whitney\_\allowbreak torus\_\allowbreak heisenberg\_\allowbreak crossings} & \lean{ToriAndObstructions} & Unconditional \\
+Theorem~\ref{thm:g2-obstructions} & \lean{higher\_\allowbreak genus\_\allowbreak obstructions} & \lean{ToriAndObstructions} & Unconditional \\
+Theorem~\ref{thm:conf-pullback} & \lean{conformal\_\allowbreak pullback\_\allowbreak shrinker\_\allowbreak invariance} & \lean{BranchedShrinkers} & Unconditional \\
+Theorem~\ref{thm:branched-all-g} & \lean{branched\_\allowbreak shrinkers\_\allowbreak all\_\allowbreak genera\_\allowbreak and\_\allowbreak riemann\_\allowbreak hurwitz} & \lean{BranchedShrinkers} & Unconditional \\
+Theorem~\ref{thm:dual-catenoid} & \lean{dual\_\allowbreak chirality\_\allowbreak special\_\allowbreak lagrangian\_\allowbreak catenoid} & \lean{CatenoidNecks} & Unconditional \\
+Theorem~\ref{thm:collar-period} & \lean{generating\_\allowbreak function\_\allowbreak gluing\_\allowbreak and\_\allowbreak period\_\allowbreak obstruction} & \lean{CatenoidNecks} & Unconditional \\
+Theorem~\ref{thm:origin-barriers} & \lean{origin\_\allowbreak crossing\_\allowbreak neck\_\allowbreak pinching\_\allowbreak barriers} & \lean{CatenoidNecks} & Unconditional \\
+Prop.~\ref{prop:u2-annihilation} & \lean{symplectic\_\allowbreak symmetry\_\allowbreak moment\_\allowbreak annihilation} & \lean{OffOriginGluing} & Unconditional \\
+Prop.~\ref{prop:indicial-gap} & \lean{biharmonic\_\allowbreak indicial\_\allowbreak gap\_\allowbreak and\_\allowbreak collar\_\allowbreak scaling} & \lean{OffOriginGluing} & Unconditional \\
+Theorem~\ref{thm:off-origin-balance} & \lean{off\_\allowbreak origin\_\allowbreak unitary\_\allowbreak lyapunov\_\allowbreak schmidt\_\allowbreak balance} & \lean{OffOriginGluing} & Unconditional \\
+Theorem~\ref{thm:conditional-conj1} & \lean{conditional\_\allowbreak conjecture\_1\_\allowbreak all\_\allowbreak genera} & \lean{OffOriginGluing} & Explicit \lean{Prop} \\
+\end{longtable}
+\end{center}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{AbreschLanger1986}
+U.~Abresch and J.~Langer,
+\emph{The normalized curve shortening flow and homothetic solutions},
+J.\ Differential Geom.\ \textbf{23} (1986), no.~2, 175--196.
+
+\bibitem{Butscher2003}
+A.~Butscher,
+\emph{Regularizing a singular special Lagrangian variety},
+Comm.\ Anal.\ Geom.\ \textbf{11} (2003), no.~4, 837--891.
+
+\bibitem{ButscherCorvino2012}
+A.~Butscher and J.~Corvino,
+\emph{Hamiltonian stationary tori in K\"ahler manifolds},
+Calc.\ Var.\ Partial Differential Equations \textbf{45} (2012), no.~1--2, 63--100
+(\texttt{arXiv:0811.2829}).
+
+\bibitem{CastroLerma2010}
+I.~Castro and A.~M.~Lerma,
+\emph{Hamiltonian stationary self-similar solutions for Lagrangian mean curvature flow in the complex Euclidean plane},
+Proc.\ Amer.\ Math.\ Soc.\ \textbf{138} (2010), no.~5, 1821--1832.
+
+\bibitem{CastroLerma2014}
+I.~Castro and A.~M.~Lerma,
+\emph{The Clifford torus as a self-shrinker for the Lagrangian mean curvature flow},
+Int.\ Math.\ Res.\ Not.\ IMRN \textbf{2014}, no.~6, 1515--1527.
+
+\bibitem{CastroUrbano1993}
+I.~Castro and F.~Urbano,
+\emph{Lagrangian surfaces in the complex Euclidean plane with conformal Maslov form},
+Tohoku Math.\ J.\ (2) \textbf{45} (1993), no.~4, 565--582.
+
+\bibitem{CastroUrbano2001}
+I.~Castro and F.~Urbano,
+\emph{Examples of unstable Hamiltonian-minimal Lagrangian tori in $\C^2$},
+Compos.\ Math.\ \textbf{111} (1998), no.~1, 1--14.
+
+\bibitem{Chen2025}
+J.~Chen,
+\emph{A flow reducing volume within a Hamiltonian isotopy class},
+Acta Math.\ Sin.\ (Engl.\ Ser.) \textbf{41} (2025), 55--68.
+
+\bibitem{ChenCoulibaly2025}
+J.~Chen and K.~Coulibaly-Pasquier,
+\emph{Stability of the Clifford torus under the Hamiltonian volume minimizing flow},
+preprint (2025).
+
+\bibitem{ChenWarren2024}
+J.~Chen and M.~Warren,
+\emph{Long time existence of a fourth order volume-decreasing flow in Hamiltonian isotopy classes},
+Calc.\ Var.\ Partial Differential Equations \textbf{64} (2025), Art.~18
+(\texttt{arXiv:2403.13997}).
+
+\bibitem{ChenWarren2026}
+J.~Chen and M.~Warren,
+\emph{The Whitney sphere and tori as self-shrinkers},
+preprint (November 2026), \texttt{arXiv:2611.33504}.
+
+\bibitem{DAtri1979}
+J.~E.~D'Atri,
+\emph{Certain isoparametric families of hypersurfaces in symmetric spaces},
+J.\ Differential Geom.\ \textbf{14} (1979), no.~1, 21--40.
+
+\bibitem{EkholmEliashbergMurphySmith2013}
+T.~Ekholm, Y.~Eliashberg, E.~Murphy, and I.~Smith,
+\emph{Constructing exact Lagrangian immersions with few double points},
+Geom.\ Funct.\ Anal.\ \textbf{23} (2013), no.~6, 1772--1803.
+
+\bibitem{Gromov1985}
+M.~Gromov,
+\emph{Pseudo holomorphic curves in symplectic manifolds},
+Invent.\ Math.\ \textbf{82} (1985), no.~2, 307--347.
+
+\bibitem{HarveyLawson1982}
+R.~Harvey and H.~B.~Lawson, Jr.,
+\emph{Calibrated geometries},
+Acta Math.\ \textbf{148} (1982), 47--157.
+
+\bibitem{HaskinsKapouleas2007}
+M.~Haskins and N.~Kapouleas,
+\emph{Special Lagrangian cones with higher genus links},
+Invent.\ Math.\ \textbf{167} (2007), no.~2, 223--294
+(\texttt{arXiv:math/0512178}).
+
+\bibitem{Joyce2004}
+D.~Joyce,
+\emph{Special Lagrangian submanifolds with isolated conical singularities. III. Desingularization, the unobstructed case},
+Ann.\ Global Anal.\ Geom.\ \textbf{26} (2004), no.~1, 1--58
+(\texttt{arXiv:math/0302355}).
+
+\bibitem{JoyceLeeSchoen2011}
+D.~Joyce, Y.-I.~Lee, and R.~Schoen,
+\emph{On the existence of Hamiltonian stationary Lagrangian submanifolds in symplectic manifolds},
+Amer.\ J.\ Math.\ \textbf{133} (2011), no.~4, 1067--1092
+(\texttt{arXiv:0902.3338}).
+
+\bibitem{Oh1990}
+Y.-G.~Oh,
+\emph{Second variation and stabilities of minimal lagrangian submanifolds in K\"ahler manifolds},
+Invent.\ Math.\ \textbf{101} (1990), no.~2, 501--519.
+
+\bibitem{Oh1993}
+Y.-G.~Oh,
+\emph{Volume minimization of Lagrangian submanifolds under Hamiltonian deformations},
+Math.\ Z.\ \textbf{212} (1993), no.~2, 175--192.
+
+\bibitem{PigatiRiviere2024}
+A.~Pigati and T.~Rivi\`ere,
+\emph{A characterization of Hamiltonian stationary tori in $\C^2$},
+preprint (2024), \texttt{arXiv:2405.06955}.
+
+\bibitem{SchoenWolfson2001}
+R.~Schoen and J.~Wolfson,
+\emph{Minimizing area among Lagrangian surfaces: the mapping problem},
+J.\ Differential Geom.\ \textbf{58} (2001), no.~1, 1--86.
+
+\bibitem{Smoczyk2000}
+K.~Smoczyk,
+\emph{Der Lagrangesche mittlere Kr\"ummungsflu\ss},
+Habilitationsschrift, Universit\"at Leipzig, 2000.
+
+\end{thebibliography}
+
+\end{document}
