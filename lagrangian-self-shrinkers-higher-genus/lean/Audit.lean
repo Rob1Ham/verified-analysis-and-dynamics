@@ -31,10 +31,11 @@ elab "#statement_constants " id:ident : command => do
     throwError "the statement of '{name}' uses constants from outside Mathlib: {foreign}"
   logInfo m!"statement of '{name}': {consts.size} constants, all declared in {roots.toList}"
 
--- 1. Statement-level purity check on all 15 headline theorems in `Statement.lean`
+-- 1. Statement-level purity check on all 20 headline theorems in `Statement.lean`
 #statement_constants LagrangianSelfShrinkerStatements.whitney_conformality_lagrangian_and_primitive
 #statement_constants LagrangianSelfShrinkerStatements.whitney_shrinker_pde_and_koranyi
 #statement_constants LagrangianSelfShrinkerStatements.product_whitney_balance_and_unstable_eigenmodes
+#statement_constants LagrangianSelfShrinkerStatements.lagrangian_shrinker_criterion_and_homothety
 #statement_constants LagrangianSelfShrinkerStatements.castro_lerma_torus_shrinker_and_maslov
 #statement_constants LagrangianSelfShrinkerStatements.whitney_torus_heisenberg_crossings
 #statement_constants LagrangianSelfShrinkerStatements.higher_genus_obstructions
@@ -46,12 +47,17 @@ elab "#statement_constants " id:ident : command => do
 #statement_constants LagrangianSelfShrinkerStatements.symplectic_symmetry_moment_annihilation
 #statement_constants LagrangianSelfShrinkerStatements.biharmonic_indicial_gap_and_collar_scaling
 #statement_constants LagrangianSelfShrinkerStatements.off_origin_unitary_lyapunov_schmidt_balance
-#statement_constants LagrangianSelfShrinkerStatements.conditional_conjecture_1_all_genera
+#statement_constants LagrangianSelfShrinkerStatements.unbranched_cover_genus_two_to_all_genera
+#statement_constants LagrangianSelfShrinkerStatements.weinstein_graph_lagrangian_immersion
+#statement_constants LagrangianSelfShrinkerStatements.hyperkahler_lawlor_neck_and_cswap_jacobian
+#statement_constants LagrangianSelfShrinkerStatements.parametric_banach_ift_perturbation
+#statement_constants LagrangianSelfShrinkerStatements.conjecture_1_all_genera_via_genus_two_and_covers
 
--- 2. Axiom audit on all 15 headline theorems in `Statement.lean`
+-- 2. Axiom audit on all 20 headline theorems in `Statement.lean`
 #print axioms LagrangianSelfShrinkerStatements.whitney_conformality_lagrangian_and_primitive
 #print axioms LagrangianSelfShrinkerStatements.whitney_shrinker_pde_and_koranyi
 #print axioms LagrangianSelfShrinkerStatements.product_whitney_balance_and_unstable_eigenmodes
+#print axioms LagrangianSelfShrinkerStatements.lagrangian_shrinker_criterion_and_homothety
 #print axioms LagrangianSelfShrinkerStatements.castro_lerma_torus_shrinker_and_maslov
 #print axioms LagrangianSelfShrinkerStatements.whitney_torus_heisenberg_crossings
 #print axioms LagrangianSelfShrinkerStatements.higher_genus_obstructions
@@ -63,13 +69,19 @@ elab "#statement_constants " id:ident : command => do
 #print axioms LagrangianSelfShrinkerStatements.symplectic_symmetry_moment_annihilation
 #print axioms LagrangianSelfShrinkerStatements.biharmonic_indicial_gap_and_collar_scaling
 #print axioms LagrangianSelfShrinkerStatements.off_origin_unitary_lyapunov_schmidt_balance
-#print axioms LagrangianSelfShrinkerStatements.conditional_conjecture_1_all_genera
+#print axioms LagrangianSelfShrinkerStatements.unbranched_cover_genus_two_to_all_genera
+#print axioms LagrangianSelfShrinkerStatements.weinstein_graph_lagrangian_immersion
+#print axioms LagrangianSelfShrinkerStatements.hyperkahler_lawlor_neck_and_cswap_jacobian
+#print axioms LagrangianSelfShrinkerStatements.parametric_banach_ift_perturbation
+#print axioms LagrangianSelfShrinkerStatements.conjecture_1_all_genera_via_genus_two_and_covers
 
--- 3. Axiom audit on all 17 core library theorems & lemmas across the 5 `HigherGenusShrinkers` modules
+-- 3. Axiom audit on all 23 core library theorems & lemmas across the 6 `HigherGenusShrinkers` modules
 #print axioms HigherGenusShrinkers.hasDerivAt_whitneyMap_coord
 #print axioms HigherGenusShrinkers.whitney_conformality_lagrangian_and_primitive
 #print axioms HigherGenusShrinkers.whitney_shrinker_pde_and_koranyi
 #print axioms HigherGenusShrinkers.product_whitney_balance_and_unstable_eigenmodes
+#print axioms HigherGenusShrinkers.eq_zero_of_lagrangian_frame
+#print axioms HigherGenusShrinkers.lagrangian_shrinker_criterion_and_homothety
 #print axioms HigherGenusShrinkers.torusD_lower_bound
 #print axioms HigherGenusShrinkers.castro_lerma_torus_shrinker_and_maslov
 #print axioms HigherGenusShrinkers.whitney_torus_heisenberg_crossings
@@ -82,4 +94,8 @@ elab "#statement_constants " id:ident : command => do
 #print axioms HigherGenusShrinkers.symplectic_symmetry_moment_annihilation
 #print axioms HigherGenusShrinkers.biharmonic_indicial_gap_and_collar_scaling
 #print axioms HigherGenusShrinkers.off_origin_unitary_lyapunov_schmidt_balance
-#print axioms HigherGenusShrinkers.conditional_conjecture_1_all_genera
+#print axioms HigherGenusShrinkers.unbranched_cover_genus_two_to_all_genera
+#print axioms HigherGenusShrinkers.weinstein_graph_lagrangian_immersion
+#print axioms HigherGenusShrinkers.hyperkahler_lawlor_neck_and_cswap_jacobian
+#print axioms HigherGenusShrinkers.parametric_banach_ift_perturbation
+#print axioms HigherGenusShrinkers.conjecture_1_all_genera_via_genus_two_and_covers
