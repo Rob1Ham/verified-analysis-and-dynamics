@@ -31,7 +31,7 @@ elab "#statement_constants " id:ident : command => do
     throwError "the statement of '{name}' uses constants from outside Mathlib: {foreign}"
   logInfo m!"statement of '{name}': {consts.size} constants, all declared in {roots.toList}"
 
--- 1. Statement-level purity check on all 20 headline theorems in `Statement.lean`
+-- 1. Statement-level purity check on all 21 headline theorems in `Statement.lean`
 #statement_constants LagrangianSelfShrinkerStatements.whitney_conformality_lagrangian_and_primitive
 #statement_constants LagrangianSelfShrinkerStatements.whitney_shrinker_pde_and_koranyi
 #statement_constants LagrangianSelfShrinkerStatements.product_whitney_balance_and_unstable_eigenmodes
@@ -51,9 +51,10 @@ elab "#statement_constants " id:ident : command => do
 #statement_constants LagrangianSelfShrinkerStatements.weinstein_graph_lagrangian_immersion
 #statement_constants LagrangianSelfShrinkerStatements.hyperkahler_lawlor_neck_and_cswap_jacobian
 #statement_constants LagrangianSelfShrinkerStatements.parametric_banach_ift_perturbation
+#statement_constants LagrangianSelfShrinkerStatements.arclength_linearized_garding_and_spliced_parametrix
 #statement_constants LagrangianSelfShrinkerStatements.conjecture_1_all_genera_via_genus_two_and_covers
 
--- 2. Axiom audit on all 20 headline theorems in `Statement.lean`
+-- 2. Axiom audit on all 21 headline theorems in `Statement.lean`
 #print axioms LagrangianSelfShrinkerStatements.whitney_conformality_lagrangian_and_primitive
 #print axioms LagrangianSelfShrinkerStatements.whitney_shrinker_pde_and_koranyi
 #print axioms LagrangianSelfShrinkerStatements.product_whitney_balance_and_unstable_eigenmodes
@@ -73,9 +74,10 @@ elab "#statement_constants " id:ident : command => do
 #print axioms LagrangianSelfShrinkerStatements.weinstein_graph_lagrangian_immersion
 #print axioms LagrangianSelfShrinkerStatements.hyperkahler_lawlor_neck_and_cswap_jacobian
 #print axioms LagrangianSelfShrinkerStatements.parametric_banach_ift_perturbation
+#print axioms LagrangianSelfShrinkerStatements.arclength_linearized_garding_and_spliced_parametrix
 #print axioms LagrangianSelfShrinkerStatements.conjecture_1_all_genera_via_genus_two_and_covers
 
--- 3. Axiom audit on all 23 core library theorems & lemmas across the 6 `HigherGenusShrinkers` modules
+-- 3. Axiom audit on all 41 core library theorems & lemmas across the 11 `HigherGenusShrinkers` modules
 #print axioms HigherGenusShrinkers.hasDerivAt_whitneyMap_coord
 #print axioms HigherGenusShrinkers.whitney_conformality_lagrangian_and_primitive
 #print axioms HigherGenusShrinkers.whitney_shrinker_pde_and_koranyi
@@ -99,3 +101,21 @@ elab "#statement_constants " id:ident : command => do
 #print axioms HigherGenusShrinkers.hyperkahler_lawlor_neck_and_cswap_jacobian
 #print axioms HigherGenusShrinkers.parametric_banach_ift_perturbation
 #print axioms HigherGenusShrinkers.conjecture_1_all_genera_via_genus_two_and_covers
+#print axioms HigherGenusShrinkers.flowPot_comp
+#print axioms HigherGenusShrinkers.isLagImmersion_and_isShrinker_of_param
+#print axioms HigherGenusShrinkers.isLagImmersion_and_isShrinker_comp_localDiffeo
+#print axioms HigherGenusShrinkers.instIsManifoldRegularSurface
+#print axioms HigherGenusShrinkers.isOrientedManifold_regularSurface
+#print axioms HigherGenusShrinkers.whitneyRad_lagImmersion_and_shrinker
+#print axioms HigherGenusShrinkers.whitneySphere_manifold_shrinker
+#print axioms HigherGenusShrinkers.productWhitneyTorus_manifold_shrinker
+#print axioms HigherGenusShrinkers.instCompactSpaceGenusSurface
+#print axioms HigherGenusShrinkers.instConnectedSpaceGenusSurface
+#print axioms HigherGenusShrinkers.isOrientedManifold_genusSurface
+#print axioms HigherGenusShrinkers.genusSurface_schottky_boundary_circles
+#print axioms HigherGenusShrinkers.coverMap_smooth_and_localDiffeo
+#print axioms HigherGenusShrinkers.coverMap_fiber_card_and_surjective
+#print axioms HigherGenusShrinkers.genusSurface_unbranched_cover_pullback
+#print axioms HigherGenusShrinkers.banach_spliced_parametrix_isomorphism
+#print axioms HigherGenusShrinkers.arclength_linearized_garding_and_spliced_parametrix
+#print axioms HigherGenusShrinkers.conjecture_1_all_genera_manifold_synthesis

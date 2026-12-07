@@ -4,7 +4,7 @@ for `lagrangian-self-shrinkers-higher-genus`.
 
 Uses exclusively the Python 3 standard library (`cmath`, `fractions`, `itertools`, `json`, `math`)
 and runs in < 4s under `python3 -B -I`.
-Verifies all 20 theorems and propositions of the paper:
+Verifies all 21 theorems and propositions of the paper:
   1. Stereographic Whitney shrinkers W_n, Koranyi sphere lift, exact -4c product eigenmodes,
      half-dimensional Lagrangian shrinker criterion, and homothetic collapse radius ODE.
   2. Castro-Lerma twisted tori, c = 2 Whitney-torus Heisenberg crossings, and g >= 2 obstructions.
@@ -636,10 +636,69 @@ def check_sec6_lawlor_weinstein_and_covers() -> dict[str, object]:
     sv_min = compute_v_sym_min_singular_value(n_grid=32)
     assert sv_min > 1.0, f"sv_min={sv_min}"
 
+    # Proposition 6.8: Exact C_swap-Lawlor involution (r, tau) -> (7/(25r), pi - tau),
+    # full-spectrum (odd & even modes) indicial bound |P_k(3/2)| >= 9/16, and 2D Garding identity
+    r_waist = math.sqrt(7.0) / 5.0
+    assert abs(7.0 / (25.0 * r_waist) - r_waist) < 1e-15
+    for eps_c, r_c, tau_c in [(0.09, 0.37, 0.85), (0.04, 1.42, 2.25)]:
+        w1_fn = lambda rad, ang: complex(eps_c * (7.0 / 24.0) * (rad - 1.0 / rad), eps_c * rad) * math.cos(ang)
+        w2_fn = lambda rad, ang: complex(eps_c * (7.0 / 24.0) * (rad + 1.0 / rad), -eps_c * rad) * math.sin(ang)
+        rp_c, tp_c = 7.0 / (25.0 * r_c), math.pi - tau_c
+        assert abs(w1_fn(r_c, tau_c).conjugate() * eig_pos - w1_fn(rp_c, tp_c)) < 1e-15
+        assert abs(w2_fn(r_c, tau_c).conjugate() * eig_neg - w2_fn(rp_c, tp_c)) < 1e-15
+
+    for k_mode in range(0, 12):
+        pk = Fraction(9, 4) - k_mode * k_mode
+        qk = Fraction(1, 4) - k_mode * k_mode
+        ind_k = pk * qk
+        assert abs(ind_k) >= Fraction(9, 16)
+    assert Fraction(432, 625) * (1 - 5 * Fraction(3, 10)) == Fraction(-216, 625)
+
+    # Numerical periodic integration check on [0, 2*pi]^2 of eq. (670) Garding identity
+    n_g = 32
+    dg_step = 2.0 * math.pi / n_g
+    lhs_gard = 0.0
+    rhs_gard = 0.0
+    for i in range(n_g):
+        x1 = i * dg_step
+        k1, dk1, ddk1 = math.sin(2 * x1), 2 * math.cos(2 * x1), -4 * math.sin(2 * x1)
+        t1, dt1 = math.cos(x1), -math.sin(x1)
+        for j in range(n_g):
+            x2 = j * dg_step
+            k2, dk2, ddk2 = math.cos(2 * x2), -2 * math.sin(2 * x2), -4 * math.cos(2 * x2)
+            t2, dt2 = math.sin(x2), math.cos(x2)
+            u_v = math.sin(x1) * math.sin(x2)
+            u1_v = math.cos(x1) * math.sin(x2)
+            u2_v = math.sin(x1) * math.cos(x2)
+            u11_v = -u_v
+            u22_v = -u_v
+            u12_v = math.cos(x1) * math.cos(x2)
+            lap_v = u11_v + u22_v
+            bilap_v = 4.0 * u_v
+            lshr_v = (
+                bilap_v
+                + (2 * k1 * dk1 * u1_v + k1 * k1 * u11_v)
+                + (k1 * dk1 + 6 * t1) * u1_v
+                + (2 * k2 * dk2 * u2_v + k2 * k2 * u22_v)
+                + (k2 * dk2 + 6 * t2) * u2_v
+                - 2 * k1 * k2 * u12_v
+                - 12 * u_v
+            )
+            lhs_gard += lshr_v * u_v * dg_step * dg_step
+            rhs_gard += (
+                lap_v * lap_v
+                - (k1 * u1_v - k2 * u2_v) ** 2
+                - 12 * u_v * u_v
+                - 0.5 * ((dk1 * dk1 + k1 * ddk1 + 6 * dt1) + (dk2 * dk2 + k2 * ddk2 + 6 * dt2) + 2 * dk1 * dk2) * u_v * u_v
+            ) * dg_step * dg_step
+    assert abs(lhs_gard - rhs_gard) < 1e-12
+
     return {
         "phi_ht_deriv_at_half": 0.96,
         "v_sym_min_singular_value": round(sv_min, 6),
         "lawlor_kahler_slope_alpha": "24/7",
+        "lawlor_cswap_waist_radius": round(r_waist, 8),
+        "garding_energy_identity_err": round(abs(lhs_gard - rhs_gard), 15),
         "mu_bar": round(mu_bar, 8),
         "u2_neck_jet_det_M4": round(det_m4_true, 8),
         "sample_s1_roots": roots_table,

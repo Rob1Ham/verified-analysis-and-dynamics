@@ -3,18 +3,18 @@
 ## 1. Cold Out-of-Tree Bundle Build & SHA-256 Digest
 
 - **Archive:** `lagrangian-self-shrinkers-higher-genus-lean.zip`
-- **SHA-256:** `89fb3439f1aae9201ba6f1e452ad6044dc7326c6f086c9f1d9940f5d88d50f21`
+- **SHA-256:** `621df681140c467406a324b6cc3dfbc0a5f8e10750c9741a74bc51559bea946b`
 - **Lean Package Name (`lakefile.toml` & `lake-manifest.json`):** `lagrangian_self_shrinkers_higher_genus`
 - **Toolchain:** `leanprover/lean4:v4.36.0`
 - **Mathlib4 Revision:** `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`
 - **Cold Extraction Path:** `/tmp/verify-lagrangian-self-shrinkers-higher-genus/lagrangian-self-shrinkers-higher-genus-lean`
-- **Dependency Cache Note:** The source-only archive was extracted with an empty project `.lake/build` directory and `.lake/packages` linked to a prebuilt Mathlib4 package cache pinned at commit `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`, so every module in `HigherGenusShrinkers/` (all `6` files), `Statement.lean`, and `Audit.lean` was compiled from scratch out-of-tree.
+- **Dependency Cache Note:** The source-only archive was extracted with an empty project `.lake/build` directory and `.lake/packages` linked to a prebuilt Mathlib4 package cache pinned at commit `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`, so every module in `HigherGenusShrinkers/` (all `11` files), `Statement.lean`, and `Audit.lean` was compiled from scratch out-of-tree.
 - **Build Command:** `lake -d /tmp/verify-lagrangian-self-shrinkers-higher-genus/lagrangian-self-shrinkers-higher-genus-lean build` (logged to `/tmp/verify-lagrangian-self-shrinkers-higher-genus/cold_build.log`)
-- **Result:** `Build completed successfully (5201 jobs)`, `0` errors, `0` `sorry`, `0` custom `axiom`, `0` `native_decide`.
+- **Result:** `Build completed successfully (5365 jobs)`, `0` errors, `0` `sorry`, `0` custom `axiom`, `0` `native_decide`.
 
 ## 2. Mechanical Statement Purity & Axiom Audit (`lean/Audit.lean`)
 
-All **20** headline theorems in `lean/Statement.lean` (`0` local `def` wrappers) passed `#statement_constants` (100% of constants in `[Init, Mathlib]`) and all **43** audited declarations (the `20` headline theorems in `LagrangianSelfShrinkerStatements` plus `23` core library theorems and lemmas across the `6` `HigherGenusShrinkers` modules) passed `#print axioms` with standard axioms `[propext, Classical.choice, Quot.sound]` only (`AUDIT_OK (43 declarations verified, standard axioms only)`):
+All **21** headline theorems in `lean/Statement.lean` (`0` local `def` wrappers) passed `#statement_constants` (100% of constants in `[Init, Mathlib]`) and all **62** audited declarations (the `21` headline theorems in `LagrangianSelfShrinkerStatements` plus `41` core library theorems and lemmas across the `11` `HigherGenusShrinkers` modules) passed `#print axioms` with standard axioms `[propext, Classical.choice, Quot.sound]` only (`AUDIT_OK (62 declarations verified, standard axioms only)`):
 
 | Declaration | `#statement_constants` | `#print axioms` | Lean Scope |
 |---|---|---|---|
@@ -37,7 +37,8 @@ All **20** headline theorems in `lean/Statement.lean` (`0` local `def` wrappers)
 | `LagrangianSelfShrinkerStatements.weinstein_graph_lagrangian_immersion` | `[Mathlib, Init]` (`84` consts) | `[propext, Classical.choice, Quot.sound]` | Unconditional |
 | `LagrangianSelfShrinkerStatements.hyperkahler_lawlor_neck_and_cswap_jacobian` | `[Init, Mathlib]` (`93` consts) | `[propext, Classical.choice, Quot.sound]` | Unconditional |
 | `LagrangianSelfShrinkerStatements.parametric_banach_ift_perturbation` | `[Mathlib, Init]` (`69` consts) | `[propext, Classical.choice, Quot.sound]` | Unconditional |
-| `LagrangianSelfShrinkerStatements.conjecture_1_all_genera_via_genus_two_and_covers` | `[Init, Mathlib]` (`82` consts) | `[propext, Classical.choice, Quot.sound]` | Explicit genus-2 & cover `Prop` interfaces |
+| `LagrangianSelfShrinkerStatements.arclength_linearized_garding_and_spliced_parametrix` | `[Init, Mathlib]` (`126` consts) | `[propext, Classical.choice, Quot.sound]` | Unconditional |
+| `LagrangianSelfShrinkerStatements.conjecture_1_all_genera_via_genus_two_and_covers` | `[Mathlib, Init]` (`296` consts) | `[propext, Classical.choice, Quot.sound]` | Closed smooth 2-manifolds (`g = 0, 1` & covers unconditional; `g = 2` Schauder hyp.) |
 
 ## 3. Independent Symbolic, Rational, Lawlor-Neck, & Spectral Suite (`checks/`)
 
@@ -47,13 +48,13 @@ All **20** headline theorems in `lean/Statement.lean` (`0` local `def` wrappers)
   2. `sec3_tori_crossings_and_obstructions`: twisted torus profile positivity $D_N(\sigma) \ge (\sqrt{N+1} - \sqrt{N})^2 > 0$ and shrinker ODE residual $< 10^{-14}$ across $1 \le N \le 6$, transverse $c = 2$ Heisenberg crossings $\zeta_*^\pm = \frac{3}{4} \pm i\frac{\sqrt{23}}{4}$, $N = 1, 2$ profile intersection $x_* = (5\sqrt{3} + 3)/132$, and higher-genus Gauss–Bonnet curvature gap $8\pi(g - 1) > 0$.
   3. `sec4_branched_conformal_shrinkers`: Cauchy–Riemann conformal pullback invariance $\Delta_{\tilde{g}}\tilde{\theta} + 16\tilde{\varphi} = 0$ (residual $< 10^{-15}$), hyperelliptic separability across $0 \le g \le 5$, and Riemann–Hurwitz branch-order positivity $2d + 2g - 2 \ge 2g > 0$ for $g \ge 1$.
   4. `sec5_catenoid_necks_and_origin_barriers`: dual-chirality special-Lagrangian catenoid necks $N_\varepsilon^{(\sigma)}$ ($\sigma = \pm 1$) with $\theta \equiv 0$, waist period $0$, radial collar jump $-\sigma\varepsilon^2(1 + 2\log(1/\varepsilon))$, eigenfunction cancellation $1 + 2(-1/2) = 0$, pointwise normal identity $(\partial_{\varepsilon^2} N_\varepsilon^{(\sigma)})^\perp = \sigma J\,dN_\varepsilon^{(\sigma)}(\nabla_g\log r)$ to $< 10^{-15}$, and leading-order neck pinching $\varepsilon^2 - \varepsilon^2 = 0$.
-  5. `sec6_lawlor_weinstein_and_covers`: $(g - 1)$-sheeted unbranched covering Euler reduction $(g - 1)(-2) = 2 - 2g$, curved Weinstein cotangent-graph Lagrangian immersion verification, closed-form hyperkähler special-Lagrangian Lawlor neck $N_{\varepsilon, 24/7}$ identities to $< 10^{-14}$, $\mathcal{C}_{\mathrm{swap}}$ $(7 \pm 24i)/25$ Kähler angle diagonalization on $(t_{A,1}, t_{A,2})$ ($\det_{\mathbb{C}} = -i$), exact rational $4 \times 4$ $\mathfrak{u}(2)$ neck-jet determinant $\det M_4(m) = \frac{432}{625}(1 - 5m) \approx 0.44400369 > 0$ ($\bar{\mu} \approx 0.22847329$), $32 \times 32$ Fourier spectral verification $\sigma_{\min}(\mathcal{L}_{\mathrm{shr}}\vert_{V_{\mathrm{sym}}}) \approx 1.116011 > 1.0$, and unique Lyapunov–Schmidt root $s_1(\varepsilon) \in (1/2, \sqrt{2/3})$ across $\varepsilon \in (0, 1/7]$.
+  5. `sec6_lawlor_weinstein_and_covers`: $(g - 1)$-sheeted unbranched covering Euler reduction $(g - 1)(-2) = 2 - 2g$, curved Weinstein cotangent-graph Lagrangian immersion verification, closed-form hyperkähler special-Lagrangian Lawlor neck $N_{\varepsilon, 24/7}$ identities to $< 10^{-14}$, $\mathcal{C}_{\mathrm{swap}}$ $(7 \pm 24i)/25$ Kähler angle diagonalization on $(t_{A,1}, t_{A,2})$ ($\det_{\mathbb{C}} = -i$), exact $\mathcal{C}_{\mathrm{swap}}$-Lawlor neck involution $(r, \tau) \mapsto (\frac{7}{25 r}, \pi - \tau)$ with fixed waist circle $r_* = \frac{\sqrt{7}}{5}$, full-spectrum non-antipodal biharmonic indicial bound $\vert P_k(\frac{3}{2})\vert \ge \frac{9}{16}$ across $0 \le k \le 11$, 2D periodic arclength Gårding energy identity to $1.4 \times 10^{-14}$, exact rational $4 \times 4$ $\mathfrak{u}(2)$ neck-jet determinant $\det M_4(m) = \frac{432}{625}(1 - 5m) \approx 0.44400369 > 0$ ($\bar{\mu} \approx 0.22847329$), $32 \times 32$ Fourier spectral verification $\sigma_{\min}(\mathcal{L}_{\mathrm{shr}}\vert_{V_{\mathrm{sym}}}) \approx 1.116011 > 1.0$, and unique Lyapunov–Schmidt root $s_1(\varepsilon) \in (1/2, \sqrt{2/3})$ across $\varepsilon \in (0, 1/7]$.
 
 ## 4. White Paper Compilation (`paper/`)
 
 - **Compiler:** `tectonic`
-- **Output:** `paper/lagrangian-self-shrinkers-higher-genus.pdf` (`21` pages, `0` errors, `0` undefined references or citations).
+- **Output:** `paper/lagrangian-self-shrinkers-higher-genus.pdf` (`22` pages, `0` errors, `0` undefined references or citations).
 
 ## 5. Verification Summary
 
-- **Status:** **`PASS`** — Cold out-of-tree `lake build` of `lagrangian-self-shrinkers-higher-genus-lean.zip` (`5201` jobs), `#statement_constants` purity (`[Init, Mathlib]` only) across all `20` theorems in `lean/Statement.lean`, `#print axioms` verification (`[propext, Classical.choice, Quot.sound]` only) across all `43` declarations in `lean/Audit.lean`, independent standard-library check script in `checks/`, and compiled white paper `paper/lagrangian-self-shrinkers-higher-genus.pdf` (`21` pages) all verified.
+- **Status:** **`PASS`** — Cold out-of-tree `lake build` of `lagrangian-self-shrinkers-higher-genus-lean.zip` (`5365` jobs), `#statement_constants` purity (`[Init, Mathlib]` only) across all `21` theorems in `lean/Statement.lean`, `#print axioms` verification (`[propext, Classical.choice, Quot.sound]` only) across all `62` declarations in `lean/Audit.lean`, independent standard-library check script in `checks/`, and compiled white paper `paper/lagrangian-self-shrinkers-higher-genus.pdf` (`22` pages) all verified.
